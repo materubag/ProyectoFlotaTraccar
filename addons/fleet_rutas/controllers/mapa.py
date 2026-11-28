@@ -505,6 +505,8 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
             'trail': [[p.latitud, p.longitud] for p in reversed(recientes)],
             'incidents': incidencias,
             'pending_incidents': len(trip.incidencia_ids.filtered(lambda i: not i.resuelta)),
+            # Lecturas recientes (más nueva primero) para medir la frecuencia de envío.
+            'samples': [[str(p.timestamp), p.velocidad_kmh] for p in recientes[:20]],
         }
 
     @http.route('/fleet_rutas/asignar_ruta', auth='user', type='http',

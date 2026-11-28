@@ -84,6 +84,12 @@ caso('usa las paradas registradas aunque estén archivadas, en orden', () => {
   assert.equal(filas[1].planned.toISOString(), '2026-11-20T13:30:00.000Z');
   assert.equal(filas[1].real, null);
 });
+caso('distingue la hora estimada de la medida', () => {
+  const check = (id, extra) => ({ parada_id: [id, ''], cumplida: true, retraso_min: 0,
+    timestamp_llegada: '2026-11-20 13:00:30', ...extra });
+  const filas = h.stopRows(hecho, paradas, [check(10, {}), check(11, { llegada_estimada: true })]);
+  assert.deepEqual(filas.map((f) => f.estimated), [false, true]);
+});
 caso('sin registros usa las paradas activas de la ruta', () =>
   assert.deepEqual(h.stopRows(hecho, paradas, []).map((f) => f.id), [10, 11]));
 caso('cuenta incidencias por recorrido', () =>

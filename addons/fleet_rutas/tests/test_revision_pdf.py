@@ -31,6 +31,8 @@ def method(file, name):
     namespace['__name__'] = 'audit_models.method'
     import sys
     sys.modules['audit_models.fleet_algoritmos'] = fleet_algoritmos
+    import fleet_paso
+    sys.modules['audit_models.fleet_paso'] = fleet_paso
     exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), str(MODELS / file), 'exec'), namespace)
     return namespace[name]
 
@@ -118,30 +120,38 @@ class Records(list):
 
 
 class FirstSlice:
-    """Imita `recordset[:1]`, que en Odoo devuelve el primer registro."""
-    def __init__(self, first):
-        self.first = first
+    """Paradas del recorrido: recorribles, y su primer tramo es la primera parada."""
+
+    def __init__(self, first, todas=()):
+        self.first, self.todas = first, list(todas)
+
+    def __iter__(self):
+        return iter(self.todas)
 
     def __getitem__(self, _):
         return self.first
 
 
 def test_stop_schedule_follows_assigned_shift():
-    first = SimpleNamespace(hora_prevista=8, secuencia=1)
+    first = SimpleNamespace(id=1, hora_prevista=8, secuencia=1, latitud=-1.1, longitud=-78,
+                            radio_proximidad_m=50)
     stop = SimpleNamespace(id=2, hora_prevista=8.25, secuencia=2, latitud=-1, longitud=-78,
                            radio_proximidad_m=50, tolerancia_min=5, name='Parada')
     compliance = SimpleNamespace(cumplida=False, parada_id=stop, timestamp_llegada=False)
     compliance.write = lambda vals: compliance.__dict__.update(vals)
     rec = SimpleNamespace(id=1, name='Turno de tarde', fecha_inicio=datetime(2026, 11, 4, 19),
-                          ruta_id=SimpleNamespace(zona_horaria='America/Guayaquil', parada_ids=Records([first, stop])),
+                          ruta_id=SimpleNamespace(zona_horaria='America/Guayaquil', parada_ids=Records([first, stop]),
+                                                  puntos_referencia=lambda: []),
                           cumplimiento_parada_ids=Records([compliance]))
     # La hora programada la calcula el método real; solo se sustituye el acceso a las paradas.
     rec.ensure_one = lambda: None
-    rec.paradas_del_recorrido = lambda: FirstSlice(first)
+    rec.paradas_del_recorrido = lambda: FirstSlice(first, [first, stop])
     rec.hora_programada = MethodType(method('fleet_automatico.py', 'hora_programada'), rec)
     rec._es_destino_sin_recorrer = lambda parada: False
     pos = SimpleNamespace(id=1, latitud=-1, longitud=-78, timestamp=datetime(2026, 11, 4, 19, 23))
-    method('fleet_posicion_gps.py', '_verificar_paradas')(SimpleNamespace(env=MagicMock()), rec, pos)
+    modelo = SimpleNamespace(env=MagicMock(), search=lambda *a, **k: None)
+    modelo._marcar_visita = MethodType(method('fleet_posicion_gps.py', '_marcar_visita'), modelo)
+    method('fleet_posicion_gps.py', '_verificar_paradas')(modelo, rec, pos)
     assert compliance.retraso_min == 8
 
 

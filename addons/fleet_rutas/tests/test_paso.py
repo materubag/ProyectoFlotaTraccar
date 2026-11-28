@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""Paso por paradas con posiciones espaciadas (sin Odoo)."""
+import math
+from datetime import datetime, timedelta
+
+from fleet_paso import avance_en_ruta, compatible_con_avance, paradas_cruzadas
+
+LAT0, LON0 = -1.34, -78.59
+M = 6371000 * math.pi / 180
+T0 = datetime(2026, 11, 28, 22, 0)
+
+
+def geo(x, y=0):
+    return LAT0 + y / M, LON0 + x / (M * math.cos(math.radians(LAT0)))
+
+
+RECTA = [geo(0), geo(1500)]
+# Ida y vuelta: el último tramo pasa a 30 m del primero.
+LAZO = [geo(0), geo(600), geo(600, 400), geo(300, 400), geo(300, 30)]
+
+
+def lectura(segundo, x, y=0, linea=RECTA, previo=None, hace=None):
+    lat, lon = geo(x, y)
+    return {'timestamp': T0 + timedelta(seconds=segundo), 'lat': lat, 'lon': lon,
+            'avance': avance_en_ruta(linea, lat, lon, previo, hace)}
+
+
+def parada(i, avance, separacion=0, radio=50):
+    return {'id': i, 'avance': avance, 'separacion': separacion, 'radio': radio}
+
+
+PARADAS = [parada(i, i * 300) for i in range(6)]
+
+
+def ids(a, b, paradas=PARADAS):
+    return [i for i, _ in paradas_cruzadas(a, b, paradas)]
+
+
+def test_marca_las_paradas_entre_dos_lecturas_con_hora_interpolada():
+    cruces = paradas_cruzadas(lectura(0, 100), lectura(60, 700), PARADAS)
+    assert [i for i, _ in cruces] == [1, 2]
+    assert abs((cruces[0][1] - T0).total_seconds() - 20) <= 1
+    assert abs((cruces[1][1] - T0).total_seconds() - 50) <= 1
+
+
+def test_no_rellena_un_hueco_mayor_que_la_perdida_de_senal():
+    assert ids(lectura(0, 100), lectura(121, 700)) == []
+    assert ids(lectura(0, 100), lectura(120, 700)) == [1, 2]
+
+
+def test_no_rellena_si_una_lectura_esta_fuera_de_la_ruta():
+    assert lectura(30, 700, 90)['avance'] is None
+    assert ids(lectura(0, 100), lectura(30, 700, 90)) == []
+
+
+def test_no_rellena_con_velocidad_imposible_ni_hacia_atras():
+    assert ids(lectura(0, 100), lectura(5, 700)) == []
+    assert ids(lectura(0, 700), lectura(60, 100)) == []
+
+
+def test_ignora_una_parada_alejada_del_trazado():
+    assert ids(lectura(0, 100), lectura(60, 700), [parada(1, 300, separacion=80)]) == []
+
+
+def test_en_una_calle_recorrida_dos_veces_elige_el_primer_paso():
+    avance = avance_en_ruta(LAZO, *geo(300, 15))
+    assert abs(avance - 300) < 40
+    assert not compatible_con_avance(avance, 1670, 50)
+    assert compatible_con_avance(avance, 320, 50)
+
+
+def test_no_salta_a_un_tramo_posterior_en_pocos_segundos():
+    assert avance_en_ruta(LAZO, *geo(450, 400), previo=100, segundos=5) is None
+    assert avance_en_ruta(LAZO, *geo(450, 400), previo=100, segundos=120) is not None
+
+
+def test_sin_avance_conocido_no_descarta_la_lectura_en_el_radio():
+    assert compatible_con_avance(None, 1670, 50)

@@ -70,6 +70,11 @@
     const parts = [el('h2', {}, vehicle.name), el('span', { class: 'badge ' + state.tone }, state.label),
       el('dl', {}, ...pairs.flatMap(([name, value]) => [el('dt', {}, name), el('dd', {}, value)]))];
     if (trip) {
+      const rate = Logic.sendingRate(trip.samples);
+      if (rate && rate.slow) {
+        parts.push(el('p', { class: 'warning', role: 'status' }, 'El teléfono envía una posición cada ' + rate.seconds +
+          ' s. Pueden faltar detalles del recorrido: revise la ubicación y el ahorro de batería en Traccar Client.'));
+      }
       const control = Logic.checkpoints(trip);
       const words = { visited: 'visitado', next: 'siguiente', missed: 'sin visitar', pending: 'pendiente' };
       parts.push(el('h3', {}, trip.ruta_name + (trip.simulated ? ' (simulado)' : '')),

@@ -46,6 +46,7 @@ main { flex: 1; display: grid; grid-template-columns: 290px minmax(0, 1fr); min-
 .controls li.next { border: 2px solid var(--primary); font-weight: 600; }
 .controls li.missed { background: #fbe1e1; border-color: #f0b4b4; color: #a2191f; }
 .incidents { margin: 0; padding-left: 18px; }
+.warning { margin: 10px 0 0; padding: 8px; background: #fdebc8; color: #684e00; font-size: 12px; }
 #assign { margin-top: 12px; border-top: 1px solid #dde3ee; padding-top: 10px; }
 #assign label { display: block; font-weight: 600; margin-bottom: 4px; }
 #assign select { width: 100%; padding: 7px; border: 1px solid #c9d1de; border-radius: 6px; background: #fff; }

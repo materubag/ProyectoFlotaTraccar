@@ -94,7 +94,9 @@ def cron_primero():
 def ids_distintos():
     v = vehiculo(3)
     webhook(punto(v, 0, 700300), punto(v, 0, 700301))
-    comprobar('C6', 'Dos id reales distintos a la misma hora: se conservan', 2, len(filas(v)))
+    comprobar('C6', 'La misma lectura reintentada con otro id: una sola', 1, len(filas(v)))
+    webhook(punto(v, 0, 700302, lat=-1.30))
+    comprobar('C6b', 'Mismo segundo en otro lugar: es otra lectura', 2, len(filas(v)))
 
 
 def lugares_distintos():

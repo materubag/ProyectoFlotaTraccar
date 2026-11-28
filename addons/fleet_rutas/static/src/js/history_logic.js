@@ -109,6 +109,7 @@ export function stopRows(trip, stops, checks) {
       planned: start ? new Date(start.getTime() + offset * MINUTE) : null,
       real: visited ? toDate(check.timestamp_llegada) : null,
       delay: visited ? check.retraso_min : null,
+      estimated: visited && !!check.llegada_estimada,
       tolerance: stop.tolerancia_min,
       status: stopStatus(check, stop.tolerancia_min, trip.estado),
     };

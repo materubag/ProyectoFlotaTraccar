@@ -64,6 +64,26 @@
     return { items, visited: items.filter(i => i.state === 'visited').length, total: items.length };
   }
 
-  const api = { STALE_MS, ago, vehicleState, counts, visibleVehicles, checkpoints };
+  // Con el bus en marcha, huecos mayores dejan tramos largos sin observar.
+  const SLOW_SECONDS = 20;
+
+  /**
+   * Segundos típicos (mediana) entre lecturas distintas mientras se movía, a partir de
+   * pares [hora, km/h] de la más nueva a la más antigua. null: sin muestra suficiente.
+   */
+  function sendingRate(samples) {
+    const gaps = [];
+    for (let i = 0; i + 1 < (samples || []).length; i++) {
+      const seconds = (toTime(samples[i][0]) - toTime(samples[i + 1][0])) / 1000;
+      if (seconds > 0 && Number(samples[i][1]) > 5) gaps.push(seconds);
+    }
+    if (gaps.length < 3) return null;
+    gaps.sort((a, b) => a - b);
+    const middle = Math.floor(gaps.length / 2);
+    const seconds = Math.round(gaps.length % 2 ? gaps[middle] : (gaps[middle - 1] + gaps[middle]) / 2);
+    return { seconds, slow: seconds > SLOW_SECONDS };
+  }
+
+  const api = { STALE_MS, ago, vehicleState, counts, visibleVehicles, checkpoints, sendingRate };
   root.MonitorLogic = api;
 })(typeof window === 'undefined' ? globalThis : window);

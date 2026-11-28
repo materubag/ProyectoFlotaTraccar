@@ -8,6 +8,9 @@ if ($existe) { throw "Ya existe la base '$db'. Revísela y elimínela antes de r
 try {
     docker exec flota-db sh -c "createdb -U postgres -O odoo $db && pg_dump -U postgres odoo_flota | psql -U postgres -q -v ON_ERROR_STOP=1 -d $db >/dev/null && psql -U postgres -q -d $db -c 'update ir_cron set active=false'"
     if ($LASTEXITCODE) { throw 'Falló la copia' }
+    docker exec flota-odoo /entrypoint.sh odoo -d $db -u fleet_rutas --stop-after-init --no-http --max-cron-threads=0 --log-level=error
+    if ($LASTEXITCODE) { throw 'Falló la actualización de módulos' }
+    docker exec flota-db psql -U postgres -q -d $db -c 'update ir_cron set active=false'
     $salidaShell = Get-Content -Raw -Encoding utf8 "$PSScriptRoot/prueba_posiciones.py" |
         docker exec -i flota-odoo /entrypoint.sh odoo shell -d $db --no-http --max-cron-threads=0 --log-level=critical 2>&1
     $r = $salidaShell | Where-Object { "$_" -like 'RESULT:*' } | Select-Object -Last 1

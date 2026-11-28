@@ -49,7 +49,7 @@ export class TripHistory extends Component {
         args: [],
         kwargs: {
           domain: [["recorrido_id", "=", trip.id]],
-          fields: ["parada_id", "cumplida", "timestamp_llegada", "retraso_min"],
+          fields: ["parada_id", "cumplida", "timestamp_llegada", "retraso_min", "llegada_estimada"],
         },
       });
       if (request !== this.request) return;
@@ -279,7 +279,8 @@ TripHistory.template = xml/* xml */`
             <thead><tr><th scope="col">#</th><th scope="col">Parada</th><th scope="col">Prevista</th><th scope="col">Real</th><th scope="col">Diferencia</th><th scope="col">Estado</th></tr></thead>
             <tbody>
               <tr t-foreach="d.stops" t-as="p" t-key="p.id">
-                <td t-esc="p_index + 1" /><td t-esc="p.name" /><td t-esc="time(p.planned)" /><td t-esc="time(p.real)" />
+                <td t-esc="p_index + 1" /><td t-esc="p.name" /><td t-esc="time(p.planned)" />
+                <td><t t-esc="time(p.real)" /><div class="lb" t-if="p.estimated" title="Deducida entre dos posiciones GPS">Estimada</div></td>
                 <td><t t-esc="delay(p.delay)" /><div class="lb">Tolerancia <t t-esc="p.tolerance" /> min</div></td>
                 <td><span t-att-class="'pill ' + p.status.tone" t-esc="p.status.label" /></td>
               </tr>

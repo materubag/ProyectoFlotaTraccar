@@ -558,7 +558,44 @@ Los clics se cuentan sobre la interfaz; el tiempo y los errores de personas aún
 
 **Actuar.** Instancia actualizada con respaldo. Limitación: el formulario genérico ("Ver registros") no aplica estas reglas de cruce. Pendiente: prueba de usabilidad con participantes.
 
- y calidad (actividades 5 y 9)
+### Ciclo 3g — realizado (28/11/2026): paradas con posiciones espaciadas
+
+**Hallazgo en prueba real.** Dos recorridos reales con el mismo dispositivo, ambos con datos móviles, sobre la versión `develop`. Datos exportados de Traccar y registros de Odoo.
+
+| | Prueba A (16:39–16:47) | Prueba B (17:21–17:30) |
+|---|---|---|
+| Envíos recibidos por Traccar | 395 | 87 |
+| Posiciones distintas | 384 | 11 |
+| Intervalo entre posiciones (mediana) | 1 s | 50 s (máximo 88 s) |
+| Distancia media entre posiciones | 7 m | 258 m |
+| Precisión media del GPS | 3,4 m | 32 m |
+| Paradas registradas | 7 de 7 | 4 de 7 |
+
+**Analizar (causa raíz).**
+- Origen: en la prueba B el teléfono dejó de generar posiciones seguidas, con peor precisión. La configuración de Traccar Client era correcta (precisión máxima, 1 m, 3 s). Se sospecha una restricción de ubicación o batería; **no está comprobado**.
+- Defecto del sistema: una parada solo se marcaba si una posición caía dentro de su radio. Consecuencias observadas: omisiones falsas con sus avisos y recorrido sin cierre automático (2 de 5 intermedias).
+- Defecto adicional (reproducido): una parada posterior junto a un tramo anterior se marcaba antes de tiempo.
+- La misma lectura reenviada con otro ID se guardaba varias veces.
+
+**Hacer.**
+- Entre dos posiciones que siguen el trazado se marcan las paradas intermedias, con hora interpolada e identificada como **estimada**. No se rellena con huecos de más de 120 s, lecturas a más de 60 m de la ruta o avances no creíbles.
+- Una lectura dentro de un radio solo cuenta si el vehículo va por esa parte de la ruta.
+- La misma lectura (vehículo, segundo y lugar) se guarda una vez, aunque cambie su ID.
+- El monitoreo avisa si, en marcha, llega una posición cada más de 20 s.
+
+**Verificar.**
+
+| Paso por 6 paradas a 28 km/h, radio 50 m (copia de la base) | Antes | Después |
+|---|---|---|
+| Envío cada 30 s | 4 de 6 | 6 de 6 |
+| Envío cada 60 s | 3 de 6 | 6 de 6 |
+
+- Integración 16/16 (`ciclo_paso/pruebas.json`), 119 pruebas unitarias y las suites anteriores aprobadas; los 11 escenarios no cambian de resultado.
+- Repetición de la prueba B: 7 de 7 paradas. Es una **aproximación**: la ruta se reconstruyó con la traza de la prueba A y las paradas con sus llegadas, porque no se dispone de las coordenadas reales. Con la lógica anterior esa reconstrucción detecta 3 (en el servidor fueron 4).
+
+**Actuar.** Instancia local actualizada; falta desplegar en el servidor de pruebas y repetir un recorrido real. Antes de cada prueba: comprobar en Traccar una posición nueva cada pocos segundos. Límites: la hora estimada supone velocidad constante en el tramo; sin trazado por calles las curvas quedan fuera del corredor y no se rellenan. Pendiente: estimación de llegada, avisos de la app y recálculo de métricas al validar incidencias.
+
+### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|
 | P | Quality Gate: 0 bugs y vulnerabilidades críticas, cobertura ≥ 70 % en lógica propia, duplicación ≤ 3 % |

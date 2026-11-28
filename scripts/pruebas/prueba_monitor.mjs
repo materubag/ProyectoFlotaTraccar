@@ -46,6 +46,16 @@ caso('puntos de control: visitados, omitido, siguiente y pendiente', () => {
 });
 caso('antes de salir el primer punto es el siguiente', () =>
   assert.deepEqual(m.checkpoints({ stops: [{}, {}] }).items.map((i) => i.state), ['next', 'pending']));
+const lecturas = (cada, kmh, n = 6) => Array.from({ length: n }, (_, i) =>
+  [new Date(ahora - i * cada * 1000).toISOString().slice(0, 19).replace('T', ' '), kmh]);
+caso('mide la frecuencia de envío en marcha', () => {
+  assert.deepEqual(m.sendingRate(lecturas(1, 28)), { seconds: 1, slow: false });
+  assert.deepEqual(m.sendingRate(lecturas(50, 28)), { seconds: 50, slow: true });
+});
+caso('un bus detenido o con pocas lecturas no genera aviso', () => {
+  assert.equal(m.sendingRate(lecturas(60, 0)), null);
+  assert.equal(m.sendingRate(lecturas(50, 28, 3)), null);
+});
 caso('sin recorrido no hay puntos', () => assert.equal(m.checkpoints(null).total, 0));
 
 let fallos = 0;
