@@ -111,6 +111,15 @@ class FleetMobile(http.Controller):
         except (TypeError, ValueError, UserError):
             raise BadRequest('La ruta no está disponible.')
 
+    @http.route('/flota/api/stop', auth='user', type='http', methods=['POST'])
+    def stop(self, route_id=None, stop_id=None, notify=None, minutes=None, **kw):
+        user = mobile_user()
+        try:
+            return json_response(self._app()._elegir_parada(
+                user, int(route_id), int(stop_id or 0), notify == '1', int(minutes or 5)))
+        except (TypeError, ValueError, UserError):
+            raise BadRequest('No se pudo guardar la parada.')
+
     @http.route('/flota/api/history', auth='user', type='http', methods=['GET'])
     def history(self, **kw):
         user = mobile_user()

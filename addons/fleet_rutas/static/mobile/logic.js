@@ -91,10 +91,17 @@
       if (stop && stop.state === 'omitida') {
         return { tone: 'warn', title: 'Sin registro en ' + stop.name, detail: 'El bus continuó su recorrido' };
       }
+      if (stop && stop.estimated && stop.unconfirmed) {
+        return {
+          tone: 'warn', title: 'Esperando señal cerca de ' + stop.name,
+          detail: 'Última posición ' + age(vehicle.position.at, now) + '; ya debería haber llegado',
+        };
+      }
       if (stop && stop.estimated) {
+        const old = vehicle.eta.signal_age > 45 ? ' · con señal de hace ' + vehicle.eta.signal_age + ' s' : '';
         return {
           tone: stop.late ? 'late' : 'live', title: 'Llega a ' + stop.name + ' ' + minutesText(stop.minutes),
-          detail: clock(stop.estimated) + ' · ' + (stop.late ? 'atrasado ' + Math.round(stop.delay) + ' min' : 'a tiempo'),
+          detail: clock(stop.estimated) + ' · ' + (stop.late ? 'atrasado ' + Math.round(stop.delay) + ' min' : 'a tiempo') + old,
         };
       }
       return { tone: 'info', title: 'Bus en recorrido', detail: (vehicle.eta && vehicle.eta.reason) || 'Esperando la primera posición' };

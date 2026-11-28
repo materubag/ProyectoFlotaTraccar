@@ -3,7 +3,8 @@
 import math
 from datetime import datetime, timedelta
 
-from fleet_paso import avance_en_ruta, compatible_con_avance, paradas_cruzadas
+from fleet_paso import (avance_en_ruta, compatible_con_avance, factor_de_ritmo, paradas_cruzadas,
+                        proyectar_intervalos)
 
 LAT0, LON0 = -1.34, -78.59
 M = 6371000 * math.pi / 180
@@ -76,3 +77,18 @@ def test_no_salta_a_un_tramo_posterior_en_pocos_segundos():
 
 def test_sin_avance_conocido_no_descarta_la_lectura_en_el_radio():
     assert compatible_con_avance(None, 1670, 50)
+
+
+def test_el_ritmo_observado_se_acota_y_tolera_ruido():
+    assert factor_de_ritmo(5, 5.3) == 1.0
+    assert factor_de_ritmo(4, 6) == 1.5
+    assert factor_de_ritmo(1, 6) == 2.0
+    assert factor_de_ritmo(20, 5) == 0.5
+    assert factor_de_ritmo(None, 5) == 1.0
+
+
+def test_el_ritmo_pesa_menos_en_las_paradas_lejanas():
+    tramos = proyectar_intervalos([100, 100, 100], 1.5)
+    assert tramos == sorted(tramos, reverse=True)
+    assert abs(tramos[0] - 130) < 1e-6 and 100 < tramos[-1] < 115
+    assert proyectar_intervalos([100, 100], 1.0) == [100, 100]

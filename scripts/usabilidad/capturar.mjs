@@ -218,6 +218,12 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await foto('16b_app_inicio_tres');
   await js(`document.querySelector('#followed .card .summary.live, #followed .card .summary.late')?.closest('.card').click()`);
   await dormir(6000); await foto('16c_app_ruta_en_vivo');
+  await js(`[...document.querySelectorAll('.stop-pick')][2]?.click()`);
+  await dormir(6000);
+  await app(`!document.getElementById('my-stop').hidden && !!document.querySelector('.stop-pick.mine')`, 'No guardó mi parada');
+  await app(`document.getElementById('minutes').value === '5' && document.getElementById('notify').checked`, 'La parada nueva no usa el aviso de 5 minutos');
+  await js(`document.getElementById('my-stop').scrollIntoView({block: 'center'})`);
+  await dormir(1500); await foto('16d_app_mi_parada');
   await clic('.bottom-nav [data-view="alerts"]', '', 3000); await foto('17_app_avisos');
   await clic('.bottom-nav [data-view="trips"]', '', 4000); await foto('18_app_viajes');
   // Peticiones que escriben exigen CSRF y las rutas ajenas no se pueden consultar.

@@ -76,3 +76,27 @@ def compatible_con_avance(avance_vehiculo, avance_parada, radio):
     ruta. Sin avance conocido (fuera del trazado) no se descarta.
     """
     return avance_vehiculo is None or abs(avance_parada - avance_vehiculo) <= radio + MARGEN_M
+
+
+# Diferencias de ritmo menores se consideran ruido.
+RITMO_TOLERANCIA = 0.10
+# Cada tramo más lejano conserva esta parte de la diferencia observada.
+RITMO_PERSISTENCIA = 0.6
+
+
+def factor_de_ritmo(velocidad_observada, velocidad_prevista):
+    """Cuánto más (>1) o menos (<1) tarda el bus respecto del horario, acotado."""
+    if not velocidad_observada or not velocidad_prevista:
+        return 1.0
+    factor = velocidad_prevista / velocidad_observada
+    if abs(factor - 1) <= RITMO_TOLERANCIA:
+        return 1.0
+    return min(max(factor, 0.5), 2.0)
+
+
+def proyectar_intervalos(intervalos_s, factor):
+    """
+    Segundos estimados para cada tramo posterior a la próxima parada. El ritmo
+    observado pesa mucho en el tramo siguiente y se acerca al horario con la distancia.
+    """
+    return [s * (1 + (factor - 1) * RITMO_PERSISTENCIA ** n) for n, s in enumerate(intervalos_s, 1)]

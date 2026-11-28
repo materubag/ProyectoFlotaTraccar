@@ -41,18 +41,49 @@ class FleetMobileApp(models.AbstractModel):
         if not ruta:
             raise UserError('La ruta no está disponible.')
         ruta.write({'mobile_user_ids': [(4 if seguir else 3, user.id)]})
+        if not seguir:
+            self._elecciones(user).filtered(lambda e: e.ruta_id == ruta).unlink()
         return {'ok': True, 'followed': bool(seguir)}
+
+    # ── Mi parada ────────────────────────────────────────────────────────
+
+    def _elecciones(self, user):
+        return self.env['fleet.mobile.parada'].sudo().search([('user_id', '=', user.id)])
+
+    def _elegir_parada(self, user, route_id, stop_id, avisar, minutos):
+        """Guarda (o quita, sin parada) la parada del usuario. Elegirla sigue la ruta."""
+        from .fleet_mobile_parada import MINUTOS_AVISO
+        ruta = self._ruta_publicada(route_id)
+        if not ruta:
+            raise UserError('La ruta no está disponible.')
+        actual = self._elecciones(user).filtered(lambda e: e.ruta_id == ruta)
+        if not stop_id:
+            actual.unlink()
+            return {'ok': True}
+        parada = ruta.parada_ids.filtered(lambda p: p.id == int(stop_id) and p.active)
+        if not parada:
+            raise UserError('La parada no pertenece a la ruta.')
+        if int(minutos) not in MINUTOS_AVISO:
+            raise UserError('Anticipación no válida.')
+        valores = {'parada_id': parada.id, 'avisar': bool(avisar), 'minutos': int(minutos)}
+        if actual:
+            actual.write(valores)
+        else:
+            self.env['fleet.mobile.parada'].sudo().create(dict(valores, user_id=user.id, ruta_id=ruta.id))
+        ruta.write({'mobile_user_ids': [(4, user.id)]})
+        return {'ok': True}
 
     # ── Vehículos en recorrido ───────────────────────────────────────────
 
     def _llegadas(self, recorrido, ahora):
         """Estimación para el pasajero: solo nombres, horas y estado de cada parada."""
         resultado = recorrido.estimar_llegadas(ahora=ahora)
-        return {'reason': resultado['motivo'], 'stops': [{
+        return {'reason': resultado['motivo'], 'signal_age': resultado.get('senal_s'), 'stops': [{
             'id': s['id'], 'name': s['nombre'], 'state': s['estado'],
             'scheduled': iso(s['programada']), 'arrived': iso(s['llegada']),
             'estimated': iso(s['estimada']), 'minutes': s['minutos'], 'delay': s['retraso_min'],
             'late': s['retraso_min'] is not None and s['retraso_min'] > s['tolerancia_min'],
+            'unconfirmed': s['por_confirmar'],
         } for s in resultado['paradas']]}
 
     def _en_vivo(self, rutas, ahora):
@@ -90,6 +121,7 @@ class FleetMobileApp(models.AbstractModel):
         rutas = self._publicadas()
         seguidas = self._seguidas(user)
         proximas = self._proximas_salidas(rutas, ahora)
+        elegidas = {e.ruta_id.id: e for e in self._elecciones(user)}
         en_curso = {}
         for r in self.env['fleet.recorrido'].sudo().search(
                 [('ruta_id', 'in', rutas.ids), ('estado', '=', 'en_curso')]):
@@ -100,6 +132,9 @@ class FleetMobileApp(models.AbstractModel):
                 'id': r.id, 'name': r.name, 'code': r.code, 'origin': r.origen, 'destination': r.destino,
                 'status': r.estado, 'duration': r.duracion_estimada_min,
                 'followed': r in seguidas, 'live': en_curso.get(r.id, 0), 'next': proximas.get(r.id),
+                'my_stop': elegidas[r.id].parada_id.id if r.id in elegidas else None,
+                'notify': elegidas[r.id].avisar if r.id in elegidas else True,
+                'notify_minutes': elegidas[r.id].minutos if r.id in elegidas else 5,
                 'stops': [{'id': p.id, 'name': p.name, 'lat': p.latitud, 'lng': p.longitud,
                            'time': p.hora_prevista_str} for p in r.parada_ids.sorted('secuencia')],
             } for r in rutas],

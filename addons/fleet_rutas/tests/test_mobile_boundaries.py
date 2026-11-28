@@ -72,7 +72,7 @@ def test_app_service_methods_cannot_be_called_by_rpc():
     assert methods and all(name.startswith('_') for name in methods)
 
 
-@pytest.mark.parametrize('name', ['state', 'route_detail', 'follow', 'history', 'track', 'push'])
+@pytest.mark.parametrize('name', ['state', 'route_detail', 'follow', 'stop', 'history', 'track', 'push'])
 def test_every_api_endpoint_checks_the_role_first(name):
     tree = ast.parse((ROOT / 'controllers/mobile.py').read_text(encoding='utf-8'))
     fn = next(n for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body

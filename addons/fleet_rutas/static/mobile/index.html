@@ -51,6 +51,14 @@
       <div id="map" aria-label="Mapa de la ruta y sus vehículos"></div>
       <p id="map-note" class="muted"></p>
       <div id="route-live" aria-live="polite"></div>
+      <form id="my-stop" class="notice-card" hidden>
+        <p><b id="my-stop-name"></b></p>
+        <label class="check"><input type="checkbox" id="notify"> Avisarme cuando el bus esté por llegar</label>
+        <label class="inline">Con anticipación de
+          <select id="minutes"><option value="3">3 min</option><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
+        <p id="notify-help" class="muted" hidden>Para recibirlo con la app cerrada, activa las notificaciones en Avisos.</p>
+        <button type="button" id="clear-stop" class="secondary">Quitar mi parada</button>
+      </form>
       <div id="route-extra">
         <h2>Salidas de hoy</h2>
         <ul id="schedule" class="schedule"></ul>

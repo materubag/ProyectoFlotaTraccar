@@ -80,3 +80,11 @@ button.card:hover{border-color:var(--blue)}
 .stop-marker{border-radius:50%;background:#fff;border:3px solid var(--blue);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:750;font-size:12px}
 .leaflet-popup-content{font:14px system-ui}
 @media(min-width:800px){.cards{grid-template-columns:1fr 1fr}#alerts .cards{grid-template-columns:1fr}.bottom-nav{justify-content:center}.bottom-nav button{flex:0 0 160px}}
+
+.stop-pick{background:var(--surface);color:var(--blue);padding:6px 12px;font-size:.8rem}
+.stop-pick.mine{background:var(--blue);color:#fff}
+.stops li[data-stop]:has(.mine){border-color:var(--blue);background:#f0f5ff}
+#my-stop{margin:12px 0 0}
+#my-stop label{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}
+#my-stop input{width:22px;height:22px}
+#my-stop select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surface)}

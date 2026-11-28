@@ -8,7 +8,6 @@ import time
 from datetime import timedelta
 
 from odoo import fields
-from odoo.addons.fleet_rutas.controllers.mobile import arrivals
 
 assert env.cr.dbname == 'prueba_flota', 'Solo se permite la base temporal prueba_flota'
 LAT0, LON0 = -1.25, -78.62
@@ -109,9 +108,9 @@ def detenido():
     p = proxima(estimar(rec, 600))
     comprobar('E9', 'Detenido: usa la velocidad prevista y anuncia atraso', [True, True],
               [200 < (p['estimada'] - T).total_seconds() - 600 < 260, p['retraso_min'] > 5])
-    datos = arrivals(rec, T + timedelta(seconds=600))
+    datos = env['fleet.mobile.app']._llegadas(rec, T + timedelta(seconds=600))
     comprobar('E10', 'La app recibe solo datos públicos de las paradas',
-              ['arrived', 'delay', 'estimated', 'id', 'late', 'minutes', 'name', 'scheduled', 'state'],
+              ['arrived', 'delay', 'estimated', 'id', 'late', 'minutes', 'name', 'scheduled', 'state', 'unconfirmed'],
               sorted(datos['stops'][0]))
     comprobar('E11', 'La app marca la parada como atrasada', True, datos['stops'][1]['late'])
 

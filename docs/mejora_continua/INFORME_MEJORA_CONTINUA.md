@@ -612,6 +612,32 @@ Los clics se cuentan sobre la interfaz; el tiempo y los errores de personas aún
 
 **Actuar.** Pendiente: parada propia y aviso de llegada (ciclo 5b) y prueba de usabilidad con estudiantes.
 
+### Ciclo 5b — realizado (28/11/2026): mi parada, estimación y aviso de llegada (O1, H18)
+
+**Planificar.** La app anunciaba la próxima parada del bus, no la del estudiante, y no avisaba de su llegada. La estimación aplicaba la velocidad solo a la próxima parada (entre las demás sumaba el horario) y con la señal atrasada mostraba «Está llegando · A tiempo».
+
+**Hacer.**
+- Cada usuario elige **su parada** por ruta; Inicio muestra cuándo llega a ella.
+- Aviso «tu bus está por llegar» con 3, 5, 10 o 15 minutos de anticipación; uno por recorrido, parada y dispositivo; se descarta si la parada ya se visitó, la preferencia cambió o pasaron 10 minutos.
+- El ritmo observado corrige también los tramos siguientes, con menos peso cuanto más lejanos (diferencias menores del 10 % se ignoran).
+- Si según la última señal ya debería haber llegado, se indica que falta confirmación; se muestra la antigüedad de la señal.
+
+**Verificar.**
+
+| Error medio en paradas posteriores a la próxima (SIMULADO, copia de la base) | Antes | Después |
+|---|--:|--:|
+| Bus puntual | 0 s | 0 s |
+| 25 % más lento | 80 s | 65 s |
+| 60 % más lento | 188 s | 144 s |
+| 25 % más rápido | 65 s | 59 s |
+| Ritmo irregular | 35 s | 33 s |
+| **Atasco en un solo tramo** | 52 s | **74 s** |
+| **Total (402 estimaciones)** | 80 s | **70 s (−12 %)** |
+
+La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes y empeora. Se probaron otras ponderaciones; las que reducían más el total empeoraban más ese caso. El error de la próxima parada no cambia (0,93 min en `ciclo_eta`, 12/12). Integración de la app 31/31, reglas 10/10, unitarias 127 y flujo de elección de parada en una copia (`usabilidad/app_fase2/`). El envío real de la notificación al teléfono no se probó en este ciclo.
+
+**Actuar.** Validar el error con recorridos reales y posiciones densas.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|

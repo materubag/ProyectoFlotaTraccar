@@ -192,7 +192,40 @@
         node('span', {}, node('b', {}, stop.name), node('small', {}, text)), stopAction(r, stop));
     });
   }
-  const stopAction = () => node('span', {});
+  function stopAction(r, stop) {
+    const mine = r.my_stop === stop.id;
+    const button = node('button', { type: 'button', class: mine ? 'stop-pick mine' : 'stop-pick', 'aria-pressed': String(mine) },
+      mine ? '★ Mi parada' : 'Elegir');
+    button.setAttribute('aria-label', (mine ? 'Es mi parada: ' : 'Elegir como mi parada: ') + stop.name);
+    button.addEventListener('click', () => { button.blur(); saveStop(r, mine ? null : stop.id); });
+    return button;
+  }
+
+  async function saveStop(r, stopId) {
+    const values = { route_id: r.id, stop_id: stopId || '', notify: $('notify').checked ? '1' : '0', minutes: $('minutes').value };
+    if (stopId && !r.my_stop) Object.assign(values, { notify: '1', minutes: '5' });
+    try {
+      await post('stop', values);
+      r.my_stop = stopId; r.notify = values.notify === '1'; r.notify_minutes = Number(values.minutes);
+      if (stopId) r.followed = true;
+      renderRoute();
+      message(stopId ? 'Guardado. Verás en Inicio cuándo llega el bus a tu parada.' : 'Quitaste tu parada.');
+      refresh();
+    } catch (error) { message(error.message); }
+  }
+
+  function renderMyStop(r) {
+    const stop = r.stops.find(s => s.id === r.my_stop);
+    $('my-stop').hidden = !stop;
+    if (!stop) return;
+    $('my-stop-name').textContent = 'Tu parada: ' + stop.name;
+    // No se pisa un control que la persona está usando.
+    if (!$('my-stop').contains(document.activeElement)) {
+      $('notify').checked = r.notify;
+      $('minutes').value = String(r.notify_minutes);
+    }
+    $('notify-help').hidden = !r.notify || $('notifications').hidden;
+  }
 
   function renderRoute() {
     if (track) {
@@ -201,6 +234,7 @@
         ? date(track.points[0].at) + ' a ' + L10.clock(track.points[track.points.length - 1].at) : 'Sin posiciones registradas';
       $('follow').hidden = true;
       $('route-extra').hidden = true;
+      $('my-stop').hidden = true;
       $('route-live').replaceChildren();
       $('map-note').textContent = 'Trazado GPS de este viaje.';
       drawMap();
@@ -228,7 +262,8 @@
       node('span', {}, node('b', {}, L10.clock(s.start)), ' · Bus ' + s.vehicle),
       node('span', { class: 'badge' + (s.status === 'en_curso' ? ' live' : '') }, STATUS[s.status] || s.status)))
       : [node('li', {}, detail ? 'No hay salidas programadas para hoy.' : 'Cargando salidas…')]));
-    $('stops').replaceChildren(...stopRows(r, vehicles[0]));
+    if (!$('stops').contains(document.activeElement)) $('stops').replaceChildren(...stopRows(r, vehicles[0]));
+    renderMyStop(r);
     drawMap(r);
   }
 
@@ -364,11 +399,18 @@
     try {
       const result = await post('follow', { route_id: r.id, follow: r.followed ? '0' : '1' });
       r.followed = result.followed;
+      if (!result.followed) r.my_stop = null;
       renderRoute();
       message(result.followed ? 'Ahora sigues esta ruta: verás su bus en Inicio y sus avisos.' : 'Dejaste de seguir esta ruta.');
       refresh();
     } catch (error) { message(error.message); } finally { $('follow').disabled = false; }
   });
+  ['notify', 'minutes'].forEach(id => $(id).addEventListener('change', () => {
+    const r = route(routeId);
+    if (r && r.my_stop) saveStop(r, r.my_stop);
+  }));
+  $('clear-stop').addEventListener('click', () => { const r = route(routeId); if (r) saveStop(r, null); });
+  $('my-stop').addEventListener('submit', event => event.preventDefault());
   $('search').addEventListener('input', () => state && renderExplore());
   document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
     filter = button.dataset.filter;

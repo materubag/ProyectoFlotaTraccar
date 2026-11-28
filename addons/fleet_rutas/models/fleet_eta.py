@@ -3,13 +3,15 @@ Estimación de la hora de llegada a las próximas paradas.
 
 Método: se proyecta el vehículo sobre el trazado de la ruta; hasta la próxima parada
 se usa la velocidad reciente (o la prevista por el horario si el bus está detenido o
-no hay datos suficientes) y, para las siguientes, los intervalos del horario.
+no hay datos suficientes). Las siguientes parten de los intervalos del horario,
+corregidos por el ritmo observado, que pesa menos cuanto más lejos está la parada.
 """
 from datetime import timedelta
 
 from odoo import fields, models
 
 from .fleet_algoritmos import progresos_paradas, proyectar_en_polilinea
+from .fleet_paso import factor_de_ritmo, proyectar_intervalos
 
 VENTANA_VELOCIDAD_S = 180
 VENTANA_MINIMA_S = 30
@@ -18,6 +20,8 @@ VELOCIDAD_MAX_MS = 90 / 3.6
 VELOCIDAD_POR_DEFECTO_MS = 20 / 3.6
 SENAL_VIGENTE_S = 120
 FUERA_DE_RUTA_M = 150.0
+# Margen tras la hora prevista de llegada sin confirmación antes de avisarlo.
+SIN_CONFIRMAR_S = 30
 MARGEN_PASADA_M = 100.0
 
 
@@ -44,6 +48,7 @@ class FleetRecorridoLlegadas(models.Model):
             'estado': 'visitada' if p.id in visitadas else ('omitida' if i < ultima else 'pendiente'),
             'programada': self.hora_programada(p), 'llegada': visitadas.get(p.id),
             'estimada': None, 'minutos': None, 'retraso_min': None, 'tolerancia_min': p.tolerancia_min,
+            'por_confirmar': False,
         } for i, p in enumerate(paradas)]
 
         def sin_estimacion(motivo):
@@ -85,6 +90,7 @@ class FleetRecorridoLlegadas(models.Model):
                 medida = (lugar - antes) / segundos
                 if VELOCIDAD_MIN_MS <= medida <= VELOCIDAD_MAX_MS:
                     velocidad = medida
+        medida_valida = velocidad
         if velocidad is None and siguiente > 0:
             tramo = avance[siguiente] - avance[siguiente - 1]
             previsto = (filas[siguiente]['programada'] - filas[siguiente - 1]['programada']).total_seconds()
@@ -93,16 +99,30 @@ class FleetRecorridoLlegadas(models.Model):
         velocidad = velocidad or VELOCIDAD_POR_DEFECTO_MS
 
         llegada = actual.timestamp + timedelta(seconds=max(avance[siguiente] - lugar, 0) / velocidad)
+        # Según la última señal ya debería haber llegado: no se presenta como un dato seguro.
+        filas[siguiente]['por_confirmar'] = (ahora - llegada).total_seconds() > SIN_CONFIRMAR_S
         llegada = max(llegada, ahora)
+        # Ritmo observado frente al que exige el horario en el tramo actual.
+        prevista = None
+        if medida_valida and siguiente > 0:
+            tramo = avance[siguiente] - avance[siguiente - 1]
+            segundos_tramo = (filas[siguiente]['programada'] - filas[siguiente - 1]['programada']).total_seconds()
+            prevista = tramo / segundos_tramo if tramo > 0 and segundos_tramo > 0 else None
+        intervalos = [max((filas[i]['programada'] - filas[i - 1]['programada']).total_seconds(), 0)
+                      for i in range(siguiente + 1, len(paradas))]
+        acumulados = [0.0]
+        for segundos_tramo in proyectar_intervalos(intervalos, factor_de_ritmo(medida_valida, prevista)):
+            acumulados.append(acumulados[-1] + segundos_tramo)
         for i in range(siguiente, len(paradas)):
-            estimada = llegada + (filas[i]['programada'] - filas[siguiente]['programada'])
+            estimada = llegada + timedelta(seconds=round(acumulados[i - siguiente]))
             estimada = max(estimada, llegada).replace(microsecond=0)
             filas[i].update({
                 'estimada': estimada,
                 'minutos': max(0, round((estimada - ahora).total_seconds() / 60)),
                 'retraso_min': round((estimada - filas[i]['programada']).total_seconds() / 60, 1),
             })
-        return {'motivo': None, 'paradas': filas}
+        return {'motivo': None, 'paradas': filas,
+                'senal_s': int((ahora - actual.timestamp).total_seconds())}
 
     def evaluar_estimaciones(self):
         """

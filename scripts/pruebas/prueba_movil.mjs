@@ -52,6 +52,13 @@ caso('avisa atraso, señal perdida y paso ya realizado', () => {
   assert.equal(a.routeSummary(rutas[2], [bus([llegada(1)], { position: { at: '2026-11-28T16:50:00Z', stale: true } })], ahora).title, 'Bus sin señal');
   assert.match(a.routeSummary(rutas[2], [bus([llegada(1, { state: 'visitada', arrived: '2026-11-28T16:55:00Z' })])], ahora, 1).title, /ya pasó/);
 });
+caso('no presenta como segura una llegada sin confirmar y avisa señal antigua', () => {
+  const dudosa = a.routeSummary(rutas[2], [bus([llegada(1, { unconfirmed: true, minutes: 0 })])], ahora);
+  assert.equal(dudosa.tone, 'warn');
+  const vieja = bus([llegada(1)]);
+  vieja.eta.signal_age = 70;
+  assert.match(a.routeSummary(rutas[2], [vieja], ahora).detail, /señal de hace 70 s/);
+});
 caso('con dos buses elige el que aún no pasó por la parada', () => {
   const pasado = bus([llegada(1, { state: 'visitada', arrived: '2026-11-28T16:55:00Z' })]);
   const viene = bus([llegada(1, { minutes: 9 })], { id: 2 });

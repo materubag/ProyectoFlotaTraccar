@@ -118,6 +118,64 @@ comprobar('R1', 'Los métodos no se pueden invocar por RPC', True,
           falla(lambda: env['fleet.mobile.app'].with_user(ana)._estado(ana)) == ''
           and not [n for n in vars(type(App)) if n in ('estado', 'seguir', 'historial')])
 
+# ── Mi parada, estimación y aviso de llegada ──
+Pref, Entrega = env['fleet.mobile.parada'], env['fleet.mobile.delivery']
+larga = ruta('AP-L')
+for i, p in enumerate(larga.parada_ids.sorted('secuencia')):
+    p.write({'latitud': -1.25, 'longitud': -78.62 + i / 100, 'hora_prevista': 8 + i * 3 / 60})
+env['fleet.parada'].create({'name': 'AP-L-P4', 'ruta_id': larga.id, 'secuencia': 4, 'latitud': -1.25,
+                            'longitud': -78.59, 'hora_prevista': 8 + 9 / 60, 'radio_proximidad_m': 50})
+paradas = larga.parada_ids.sorted('secuencia')
+comprobar('M1', 'No admite una parada de otra ruta', 'UserError',
+          falla(lambda: App._elegir_parada(ana, larga.id, publica.parada_ids[0].id, True, 5)))
+comprobar('M2', 'No admite anticipaciones arbitrarias', 'UserError',
+          falla(lambda: App._elegir_parada(ana, larga.id, paradas[2].id, True, 600)))
+App._elegir_parada(ana, larga.id, paradas[1].id, True, 5)
+App._elegir_parada(ana, larga.id, paradas[2].id, True, 10)
+env.invalidate_all()
+comprobar('M3', 'Una sola parada por ruta y elegirla sigue la ruta', (1, paradas[2].id, True),
+          (Pref.search_count([('user_id', '=', ana.id)]), fila(ana, larga)['my_stop'], fila(ana, larga)['followed']))
+comprobar('M4', 'La elección es de cada usuario', None, fila(luis, larga)['my_stop'])
+
+push = env['fleet.mobile.push'].create({'user_id': ana.id, 'endpoint': 'https://fcm.googleapis.com/fcm/send/x',
+                                        'subscription': '{}'})
+bus = recorrido(larga, 'AP-009')
+inicio = ahora - timedelta(minutes=4)
+bus.write({'fecha_inicio': inicio})
+bus.action_iniciar(momento=inicio)
+largo_tramo = 1112  # metros entre paradas; el horario pide 3 minutos
+for s in range(0, 241, 30):  # a la mitad de la velocidad prevista
+    metros = s * largo_tramo / 360
+    env['fleet.posicion.gps'].registrar_posicion(bus.id, bus.vehicle_id.id, inicio + timedelta(seconds=s),
+                                                 -1.25, -78.62 + metros / largo_tramo / 100, velocidad_kmh=11)
+filas = bus.estimar_llegadas(ahora=ahora)['paradas']
+pendientes = [f for f in filas if f['estimada']]
+tramos = [int((b['estimada'] - a['estimada']).total_seconds()) for a, b in zip(pendientes, pendientes[1:])]
+comprobar('T1', 'Un bus lento alarga también los tramos siguientes (horario: 180 s)', (True, True),
+          (bool(tramos) and tramos[0] > 220, len(tramos) < 2 or 180 < tramos[1] < tramos[0]))
+informativo = {'tramos_estimados_s': tramos, 'horario_s': 180}
+tarde = bus.estimar_llegadas(ahora=ahora + timedelta(seconds=100 + (pendientes[0]['estimada'] - ahora).total_seconds()))
+comprobar('T2', 'Pasada la hora sin señal que lo confirme, lo advierte', True,
+          any(f['por_confirmar'] for f in tarde['paradas']) or tarde['motivo'] == 'Señal sin actualizar')
+
+faltan = next(f['minutos'] for f in filas if f['id'] == paradas[2].id)
+informativo['minutos_hasta_mi_parada'] = faltan
+App._elegir_parada(ana, larga.id, paradas[2].id, True, 3)
+comprobar('N1', 'No avisa antes de la anticipación elegida', 0 if faltan > 3 else 1, Pref._encolar_llegadas(ahora=ahora))
+App._elegir_parada(ana, larga.id, paradas[1].id, True, 15)
+comprobar('N2', 'Avisa cuando falta menos de lo elegido', 1, Pref._encolar_llegadas(ahora=ahora))
+comprobar('N3', 'No repite el aviso', 0, Pref._encolar_llegadas(ahora=ahora))
+entrega = Entrega.search([('push_id', '=', push.id), ('recorrido_id', '=', bus.id)])
+mensaje = entrega._mensaje(fields.Datetime.now())
+comprobar('N4', 'El mensaje indica la parada', True, bool(mensaje) and paradas[1].name in mensaje['body'])
+App._elegir_parada(ana, larga.id, paradas[1].id, False, 15)
+comprobar('N5', 'Si desactiva el aviso, lo pendiente se descarta', None, entrega._mensaje(fields.Datetime.now()))
+bus.write({'simulado': True})
+App._elegir_parada(ana, larga.id, paradas[2].id, True, 15)
+comprobar('N6', 'Un recorrido simulado no genera avisos', 0, Pref._encolar_llegadas(ahora=ahora))
+App._seguir(ana, larga.id, False)
+comprobar('M5', 'Dejar de seguir borra la parada', 0, Pref.search_count([('user_id', '=', ana.id)]))
+
 env.cr.rollback()
 print('RESULT:' + json.dumps({'casos': resultados, 'aprobadas': sum(c['ok'] for c in resultados),
-                              'total': len(resultados)}, ensure_ascii=False, default=str))
+                              'total': len(resultados), 'informativo': informativo}, ensure_ascii=False, default=str))
