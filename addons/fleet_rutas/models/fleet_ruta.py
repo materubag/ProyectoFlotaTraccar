@@ -459,6 +459,13 @@ class FleetRecorrido(models.Model):
         return not self.cumplimiento_parada_ids.filtered(
             lambda c: c.cumplida and c.parada_id in intermedias)
 
+    def write(self, vals):
+        for campo in ('ruta_id', 'vehicle_id'):
+            if campo in vals and any(
+                    r.estado != 'programado' and r[campo].id != vals[campo] for r in self):
+                raise UserError('No se puede cambiar la ruta ni el vehículo de un recorrido ya iniciado.')
+        return super().write(vals)
+
     def action_ver_mapa(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_url', 'url': f'/fleet_rutas/mapa/{self.id}', 'target': 'new'}

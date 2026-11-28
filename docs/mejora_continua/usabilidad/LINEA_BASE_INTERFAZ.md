@@ -74,6 +74,8 @@ Revisión visual de una sola persona según las heurísticas de Nielsen; no sust
 
 U04, U07 y U14 parecen defectos de funcionamiento, no solo de diseño.
 
+> **Después de la línea base (28/11/2026):** la navegación cambió (ciclo 3c). Las capturas nuevas están en `navegacion_traza_bus/`. Las rutas de clics de la sección 4 describen la versión "antes"; en la nueva, "Panel" es **Indicadores**, "Recorridos" del panel es **Historial**, "Monitoreo en vivo" es **Monitoreo GPS** y los recorridos se programan en **Asignaciones → New**.
+
 ## 4. Tareas de usabilidad
 
 ### Protocolo

@@ -6,7 +6,7 @@
   let propuesta = null;
   // Paso final del asistente de rutas (se llega desde el editor de paradas).
   const asistente = new URLSearchParams(location.search).has('paso');
-  const panel = '/web#menu_id=0&action=fleet_rutas.action_fleet_rutas_dashboard';
+  const panel = '/web#menu_id=0&action=fleet_rutas.action_fleet_tab_rutas';
 
   $('titulo').textContent = datos.nombre;
   if (!datos.trazado) {

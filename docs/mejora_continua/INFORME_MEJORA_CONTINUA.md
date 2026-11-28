@@ -19,7 +19,7 @@
 
 **No verificado:** interfaz en navegador, recorridos nuevos con teléfono y conectividad externa. La detección se midió con escenarios simulados.
 
-> **Advertencia:** `addons/fleet_rutas/docs/plan_pdca_mejora_continua.md` contiene cifras sin evidencia (14,8 % de pérdida, 1.250 eventos, resultados "post-PDCA"). El PDF prohíbe presentar datos ficticios como reales. Este informe lo reemplaza; no debe entregarse el anterior.
+> **Nota:** el informe PDCA anterior contenía cifras sin evidencia (14,8 % de pérdida, 1.250 eventos). Se retiró el 28/11/2026 y este informe lo reemplaza.
 
 ---
 
@@ -60,8 +60,8 @@ C = cumple en código/evidencia; P = parcial; N = no cumple; S = sin evidencia d
 | R01 | Requisitos RF/RNF con criterios | P | Ampliar: app cliente, ETA, reglas automáticas, metas medibles |
 | R02 | Odoo 16 y módulo Fleet | C | Repetir capturas |
 | R03 | Servidor Traccar | C | Repetir capturas |
-| R04 | Traccar Client en teléfono | S | Enviar y capturar |
-| R05 | Conectividad externa con datos móviles | S | Probar sin Wi-Fi |
+| R04 | Traccar Client en teléfono | S | Estado al corte; evidencia del 28/11 en la sección 4 |
+| R05 | Conectividad externa con datos móviles | S | Estado al corte; evidencia del 28/11 en la sección 4 |
 | R06 | Asociar dispositivo y vehículo | C | |
 | R07 | Última posición con fecha | C | |
 | R08 | Historial de posiciones | C | |
@@ -488,6 +488,43 @@ Integración de Traccar: probar primero un `iframe` autenticado. Puede bloquears
 - **Límites:** la selección por defecto muestra datos reales solo cuando existen recorridos reales medidos; hoy muestra simulados y lo indica. El mapa es en vivo y no responde a los filtros. La detección correcta se mide como precisión sobre incidencias validadas.
 - **Actuar:** pendientes las pruebas de usabilidad con participantes y la comprobación de cada indicador contra una consulta SQL.
 
+### Ciclo 3c — realizado (28/11/2026): navegación única y marca Traza bus (O3, H16)
+
+**Planificar.** La aplicación tenía dos menús (barra superior y barra interna del dashboard) y dos secciones de recorridos. Se tomó como referencia la maqueta del equipo: cabecera de marca y menú lateral.
+
+**Hacer.**
+- Menú lateral propio que lee los menús de Odoo (respeta permisos), visible en panel, listas y formularios de Flota; en móvil se abre con un botón. Las demás aplicaciones no cambian.
+- La barra superior queda como cabecera (aplicaciones, marca, avisos y usuario). Se eliminó la barra interna del dashboard.
+- Entradas: Indicadores, Monitoreo GPS, Vehículos, Rutas y paradas, Asignaciones, Historial, Incidencias, Registros y Configuración (solo administradores).
+- Paleta Traza bus (#0057FF, #6B6B6B, #385072, #EDF4FF, #FDFDFD) como valor por defecto y botón en Ajustes. Se añadieron dos colores configurables: menú lateral y texto secundario. Los mapas, el editor y el trazado usan el color principal elegido.
+
+**Verificar.** En una copia temporal de la base: 25 capturas sin errores de interfaz (`usabilidad/navegacion_traza_bus/`) y 106 pruebas unitarias aprobadas. Las primeras ejecuciones detectaron y permitieron corregir: menú sobre el contenido, "Indicadores" abriendo la última pestaña usada y el grupo Configuración cerrándose solo.
+
+**Actuar.** Instancia actualizada con respaldo previo. En otra instalación: actualizar el módulo y pulsar "Traza bus" en Ajustes si ya tenía colores guardados. Pendiente: historial unificado, estilo de monitoreo e indicadores y pantalla de asignación como en la maqueta; el editor y el trazado aún no muestran el menú lateral. Falta medir usabilidad con participantes.
+
+### Ciclo 3d — realizado (28/11/2026): historial unificado (O3, U02)
+
+**Planificar.** Para revisar un recorrido había que buscarlo en una tabla, elegir uno de tres iconos sin texto y cambiar entre cuatro pestañas; el mapa, las paradas y las incidencias no se veían juntos. Requisito de calidad (ISO/IEC 25010, usabilidad y mantenibilidad): responder "¿qué pasó en este recorrido?" en una sola pantalla.
+
+**Hacer.**
+- Una pantalla: filtros (fechas, ruta, vehículo, estado, datos reales o simulados), lista y detalle.
+- Detalle: comparación programado/real/diferencia (inicio, llegada, duración, distancia), mapa o repetición, paradas con su estado, incidencias, registros GPS y ficha.
+- Estados con texto además de color; lista y detalle navegables con teclado; en teléfono se muestra uno a la vez.
+- Mapas: ruta programada discontinua sobre el recorrido real; repetición en hora local (antes UTC).
+- Se corrigió una inyección de HTML: el nombre de la parada se mostraba sin escapar en el mapa del recorrido.
+- Las reglas se separaron en `history_logic.js` y la pantalla en `trip_history.js`.
+
+| Tarea T2 (ver paradas omitidas e incidencias de un recorrido) | Antes | Después |
+|---|---|---|
+| Clics desde el inicio | 3, más cambio de pestaña | 2 (Historial → recorrido) |
+| Paradas e incidencias visibles a la vez | No | Sí (desplazando la página) |
+
+Los clics se cuentan sobre la interfaz; el tiempo y los errores de personas aún no se han medido.
+
+**Verificar.** `scripts/pruebas/prueba_historial.mjs` 16/16, cálculos del dashboard 11/11, 106 pruebas unitarias y capturas en una copia temporal sin errores (`usabilidad/historial_unificado/`). La revisión visual detectó y permitió corregir: botón "Volver" visible en escritorio, mapa sin encuadre en teléfono, tabla cortada, numeración de paradas distinta entre mapa y tabla y marcador final que tapaba la última parada.
+
+**Actuar.** Instancia actualizada con respaldo. Pendiente: estilo de monitoreo e indicadores, pantalla de asignación y prueba de usabilidad con participantes.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|
@@ -508,6 +545,41 @@ Distribución sugerida de los 10 recorridos (entre 3 rutas):
 | 10 | 3 | Incompleto | Incompleto | | | |
 
 ---
+
+### Evidencia de conectividad externa (28/11/2026) — R04 y R05
+Prueba con un teléfono (Traccar Client), datos móviles y un túnel temporal de Cloudflare hacia el receptor GPS. Horas locales (UTC−5).
+
+| Comprobación | Resultado |
+|---|--:|
+| Lecturas distintas en Traccar desde las 12:50 | 4 (en 6 registros) |
+| Presentes en Odoo | 4 de 4 |
+| Duplicadas o sobrantes en Odoo | 0 |
+| Tiempo de Traccar a Odoo | mediana 3 s, máximo 30 s |
+| Precisión GPS, mediana | 20 m |
+| Peticiones al receptor desde el contenedor del túnel / desde la red local | 8 / 1 |
+| Errores en Odoo | 0 |
+
+| Wi-Fi apagado y datos móviles activos (12:59) | Traccar Client con la dirección del túnel (13:00) |
+|---|---|
+| ![Teléfono con datos móviles](conectividad/telefono_datos_moviles.png) | ![Traccar Client](conectividad/traccar_client_tunel.png) |
+
+![Posiciones recibidas en Odoo](conectividad/odoo_posiciones.png)
+
+La captura de Odoo muestra las lecturas de las 12:56:03, 12:56:24 y 12:56:51, que corresponden a tres de las cuatro comparadas; la cuarta (tomada a las 12:26:51 y recibida a las 12:53) no aparece en el recorte.
+
+Las capturas del teléfono se tomaron pocos minutos después de los envíos (12:53 a 12:56), no durante ellos. Las posiciones no pertenecen a un recorrido.
+
+### Ciclo 4a — realizado (28/11/2026): hallazgos pendientes de integridad, seguridad y datos
+
+| Hallazgo | Corrección | Comprobación |
+|---|---|---|
+| H07 | Un recorrido iniciado no cambia de ruta ni de vehículo (modelo y botón del mapa) | El script de reproducción registra que está bloqueado; suites de edición, reglas y automático: 17, 17 y 26 casos correctos |
+| H11 | Retirado el método sin uso con indicadores fijos | Sin referencias; 106 pruebas Pytest aprobadas (`pytz` sustituido) |
+| H20 | La cuenta inicial de Traccar se toma de `.env`; ya no hay contraseña en Compose | Configuración Compose válida. La contraseña antigua sigue en el historial: **cambiarla** |
+| H21 | Token CSRF en importar, crear y asignar ruta | En una copia: sin token se rechaza; el editor guarda con token |
+| H13 | Datos de demostración en Ambato, marcados [DEMO] y sin estado GPS inventado | Revisión de sintaxis; no se reinstaló una base con demostración |
+| H14 | Retirado el informe anterior con cifras sin evidencia | Queda un enlace a este informe |
+| H25 | Retirados los temporales de `tmp/pdfs` | — |
 
 ## 5. C — Controlar
 

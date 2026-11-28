@@ -9,6 +9,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.http import request, Response
 
 from ..models.fleet_algoritmos import longitud_polilinea_m
+from .tema import con_tema
 
 
 class FleetMapa(http.Controller):
@@ -81,7 +82,7 @@ class FleetMapa(http.Controller):
         )
 
     @http.route('/fleet_rutas/rutas/importar', auth='user',
-                type='http', methods=['POST'], csrf=False)
+                type='http', methods=['POST'])
     def importar_ruta(self, **kwargs):
         self._require_admin()
         try:
@@ -302,7 +303,7 @@ class FleetMapa(http.Controller):
 <div id="points"></div>
 <button type="button" id="addCoord" class="add">Agregar por coordenadas</button>
 <div class="hint" id="hint">Haz clic en el mapa para agregar un punto o edita sus coordenadas en la lista. Arrastra los marcadores para moverlos. Clic derecho sobre un punto para eliminarlo.</div>
-<div class="footer"><button class="cancel" onclick="location.href='/web#menu_id=0&action=fleet_rutas.action_fleet_rutas_dashboard'">Cancelar</button><button class="cancel" id="save" disabled>Guardar sin trazado</button><button class="save" id="savePath" disabled>Continuar con trazado</button><small id="minimo" role="status">Agrega al menos dos puntos de control para guardar.</small></div>
+<div class="footer"><button class="cancel" onclick="location.href='/web#menu_id=0&action=fleet_rutas.action_fleet_tab_rutas'">Cancelar</button><button class="cancel" id="save" disabled>Guardar sin trazado</button><button class="save" id="savePath" disabled>Continuar con trazado</button><small id="minimo" role="status">Agrega al menos dos puntos de control para guardar.</small></div>
 </aside>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -345,7 +346,7 @@ function addPoint(lat,lng){points.push({lat,lng,name:'Punto '+(points.length+1),
 map.on('click',e=>addPoint(e.latlng.lat,e.latlng.lng));
 document.getElementById('search').onkeydown=async e=>{if(e.key==='Enter'){e.preventDefault();const q=e.target.value;if(!q)return;const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const j=await r.json();if(j[0])map.setView([Number(j[0].lat),Number(j[0].lon)],16)}};
 document.getElementById('addCoord').onclick=()=>{const c=map.getCenter();addPoint(Number(c.lat.toFixed(6)),Number(c.lng.toFixed(6)));const rows=document.querySelectorAll('.plat');rows[rows.length-1].focus()};
-async function saveRoute(withPath){if(points.length<2||saving)return;const base=hhmmToDecimal(document.getElementById('departure').value);const payload={route_id:editingRouteId,name:document.getElementById('name').value.trim()||document.getElementById('name').defaultValue||'Nueva ruta',distance:distance(),departure:document.getElementById('departure').value,corridor:Number(document.getElementById('corridor').value||100),points:points.map((p,i)=>({...p,name:p.name||('Punto '+(i+1)),time:hhmmToDecimal(p.time||document.getElementById('departure').value),type:i===0?'origen':i===points.length-1?'destino':'intermedia',tolerance:p.tolerance??5,radio:p.radio||50}))};saving=true;updateSaveButtons();try{const response=await fetch('/fleet_rutas/rutas/crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok){alert(data.message||'No se pudo guardar la ruta');saving=false;updateSaveButtons();return}location.href=withPath?'/fleet_rutas/trazado/'+data.route_id+'?paso=2':'/web#menu_id=0&action=fleet_rutas.action_fleet_rutas_dashboard'}catch(e){alert('No se pudo guardar la ruta');saving=false;updateSaveButtons()}}
+async function saveRoute(withPath){if(points.length<2||saving)return;const base=hhmmToDecimal(document.getElementById('departure').value);const payload={route_id:editingRouteId,name:document.getElementById('name').value.trim()||document.getElementById('name').defaultValue||'Nueva ruta',distance:distance(),departure:document.getElementById('departure').value,corridor:Number(document.getElementById('corridor').value||100),points:points.map((p,i)=>({...p,name:p.name||('Punto '+(i+1)),time:hhmmToDecimal(p.time||document.getElementById('departure').value),type:i===0?'origen':i===points.length-1?'destino':'intermedia',tolerance:p.tolerance??5,radio:p.radio||50}))};saving=true;updateSaveButtons();try{const response=await fetch('/fleet_rutas/rutas/crear?csrf_token='+encodeURIComponent('__CSRF__'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok){alert(data.message||'No se pudo guardar la ruta');saving=false;updateSaveButtons();return}location.href=withPath?'/fleet_rutas/trazado/'+data.route_id+'?paso=2':'/web#menu_id=0&action=fleet_rutas.action_fleet_tab_rutas'}catch(e){alert('No se pudo guardar la ruta');saving=false;updateSaveButtons()}}
 document.getElementById('save').onclick=()=>saveRoute(false);
 document.getElementById('savePath').onclick=()=>saveRoute(true);
 renderPoints();
@@ -360,12 +361,13 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
                 .replace('__ROUTE_DEPARTURE__', escape(route_data['departure']))
                 .replace('__ROUTE_DISTANCE__', escape(str(round(float(route_data['distance'] or 0), 2))))
                 .replace('__ROUTE_CORRIDOR__', escape(str(round(float(route_data['corridor'] or 100), 2))))
+                .replace('__CSRF__', request.csrf_token())
                 .replace('__EDIT_ROUTE_ID__', str(route_id))
                 .replace('__ROUTE_POINTS__', json.dumps(route_data['points']).replace('</', '<\\/')))
-        return Response(html, content_type='text/html; charset=utf-8',
+        return Response(con_tema(html), content_type='text/html; charset=utf-8',
                         headers={'Cache-Control': 'no-store'})
 
-    @http.route('/fleet_rutas/rutas/crear', auth='user', type='http', methods=['POST'], csrf=False)
+    @http.route('/fleet_rutas/rutas/crear', auth='user', type='http', methods=['POST'])
     def crear_ruta(self, **kwargs):
         self._require_admin()
         try:
@@ -501,7 +503,7 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
         }
 
     @http.route('/fleet_rutas/asignar_ruta', auth='user', type='http',
-                methods=['POST'], csrf=False)
+                methods=['POST'])
     def asignar_ruta(self, **kwargs):
         self._require_admin()
         try:
@@ -532,6 +534,11 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
                 ('estado', '=', 'programado'),
             ], limit=1, order='fecha_inicio desc')
 
+        if trip and trip.estado == 'en_curso' and trip.ruta_id != route:
+            return self._json_response({
+                'status': 'error',
+                'message': 'El vehículo tiene un recorrido en curso. Complételo antes de asignar otra ruta.'}, 400)
+
         if trip:
             trip.write({
                 'ruta_id': route.id,
@@ -559,7 +566,15 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
     def mapa_vivo(self, **kwargs):
         self._require_admin()
         routes = request.env['fleet.ruta'].sudo().search([('estado', '=', 'activa')], order='name')
-        routes_json = json.dumps([{'id': route.id, 'name': route.name} for route in routes])
+        routes_json = json.dumps([{
+            'id': route.id,
+            'name': route.name,
+            'path': route.puntos_referencia(),
+            'approximate': not route.trazado_vigente,
+            'distance': route.distancia_estimada_km,
+            'stops': [{'lat': s.latitud, 'lng': s.longitud, 'name': s.name}
+                      for s in route.parada_ids.sorted('secuencia')],
+        } for route in routes]).replace('<', '\\u003c')
         route_options = ''.join(
             '<option value="%d">%s</option>' % (route.id, escape(route.name))
             for route in routes
@@ -580,6 +595,8 @@ body { margin: 0; height: 100vh; font-family: Arial,sans-serif; }
 body.panel #layout { grid-template-columns:1fr; } body.panel #sidebar { display:none; }
 #legend { position:fixed; right:10px; bottom:22px; z-index:1000; background:#fff; padding:8px 10px; font-size:12px; box-shadow:0 1px 5px #0004; max-width:260px; }
 #legend i { display:inline-block; width:18px; height:4px; margin-right:6px; vertical-align:middle; }
+.preview { margin-top:8px; font-size:12px; line-height:1.5; background:#f3e8ff; border-left:4px solid #7c3aed; padding:8px; }
+.preview a { color:#5b21b6; }
 .vehicle { border:1px solid #ddd; padding:8px; margin-bottom:8px; cursor:pointer; }
 .vehicle:hover { background:#f7f7f7; }
 .vehicle.selected { border-left:4px solid #714b67; }
@@ -630,15 +647,49 @@ function escapeHtml(value) {
   el.textContent = value == null ? '' : String(value);
   return el.innerHTML;
 }
+// Vista previa de la ruta elegida, antes de asignarla. No se guarda nada.
+const previewLayer = L.layerGroup().addTo(map);
+function clearPreview() {
+  previewLayer.clearLayers();
+  document.querySelectorAll('.preview').forEach(el => el.remove());
+}
+function previewRoute(vehicle, card, routeId) {
+  clearPreview();
+  const route = routeOptions.find(r => r.id === Number(routeId));
+  if (!route) return;
+  const info = document.createElement('div');
+  info.className = 'preview';
+  if (route.path.length > 1) {
+    L.polyline(route.path, {color:'#7c3aed', weight:6, opacity:.75, dashArray: route.approximate ? '10 8' : null}).addTo(previewLayer);
+  }
+  route.stops.forEach((s, i) => L.circleMarker([s.lat, s.lng], {radius:7, color:'#5b21b6', fillColor:'#fff', fillOpacity:1})
+    .bindTooltip(escapeHtml((i + 1) + '. ' + s.name)).addTo(previewLayer));
+  const lines = ['<b>Vista previa</b>', route.distance.toFixed(2) + ' km · ' + route.stops.length + ' paradas'];
+  const lat = Number(vehicle.latitude), lng = Number(vehicle.longitude);
+  if (lat && lng && route.stops.length) {
+    const metres = map.distance([lat, lng], [route.stops[0].lat, route.stops[0].lng]);
+    lines.push('Vehículo a ' + (metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(1) + ' km') + ' en línea recta del inicio');
+  }
+  if (!route.stops.length) lines.push('Esta ruta no tiene paradas.');
+  if (route.approximate) lines.push('Trazado aproximado (rectas entre paradas). <a href="/fleet_rutas/trazado/' + route.id + '" target="_top">Crear trazado</a>');
+  info.innerHTML = lines.join('<br>');
+  card.appendChild(info);
+  const bounds = route.path.length ? route.path.slice() : route.stops.map(s => [s.lat, s.lng]);
+  if (lat && lng) bounds.push([lat, lng]);
+  if (bounds.length) {
+    userChangedMap = true; initialFitPending = false;
+    map.fitBounds(L.latLngBounds(bounds).pad(0.15));
+  }
+}
 async function assignRoute(vehicleId, routeId, start) {
-  const response = await fetch('/fleet_rutas/asignar_ruta', {
+  const response = await fetch('/fleet_rutas/asignar_ruta?csrf_token=' + encodeURIComponent('__CSRF__'), {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({vehicle_id:vehicleId, route_id:Number(routeId), start:start})
   });
   const data = await response.json();
   if (!response.ok) alert(data.message || 'No se pudo asignar la ruta');
-  else { alert(start ? 'Ruta iniciada.' : 'Ruta asignada.'); refresh(); }
+  else { clearPreview(); alert(start ? 'Ruta iniciada.' : 'Ruta asignada.'); refresh(); }
 }
 async function refresh() {
   const response = await fetch('/fleet_rutas/vehiculos_vivos');
@@ -712,7 +763,7 @@ async function refresh() {
         '<div class="muted">'+deviceLabel+'</div></div>'+
         '<div class="vehicle-status muted"></div>'+
         '<div class="vehicle-trip muted"></div>'+
-        '<select id="route-'+vehicle.id+'">'+options+'</select>'+
+        '<select id="route-'+vehicle.id+'" aria-label="Ruta a asignar"><option value="">Elegir ruta…</option>'+options+'</select>'+
         '<button data-assign="'+vehicle.id+'" data-start="false">Asignar ruta</button>'+
         '<button data-assign="'+vehicle.id+'" data-start="true">Asignar e iniciar</button>';
       div.addEventListener('click',()=>{
@@ -721,10 +772,15 @@ async function refresh() {
         div.classList.add('selected');
         if (lat && lng) map.setView([lat,lng],16);
       });
+      const selector = div.querySelector('select');
+      // Elegir una ruta no debe recentrar el mapa en el vehículo.
+      selector.addEventListener('click', event => event.stopPropagation());
+      selector.addEventListener('change', () => previewRoute(vehicle, div, selector.value));
       div.querySelectorAll('button').forEach(button=>{
         button.addEventListener('click',(event)=>{
           event.stopPropagation();
           const routeId=document.getElementById('route-'+vehicle.id).value;
+          if (!routeId) { selector.focus(); return; }
           assignRoute(vehicle.id,routeId,button.dataset.start==='true');
         });
       });
@@ -749,8 +805,8 @@ refresh();
 setInterval(refresh, 5000);
 </script>
 </body>
-</html>'''.replace('__ROUTES__', routes_json)
-        return Response(html, content_type='text/html; charset=utf-8',
+</html>'''.replace('__ROUTES__', routes_json).replace('__CSRF__', request.csrf_token())
+        return Response(con_tema(html), content_type='text/html; charset=utf-8',
                         headers={'Cache-Control': 'no-store'})
 
     @staticmethod
@@ -855,34 +911,43 @@ setInterval(refresh, 5000);
 const routeId=__RECORRIDO_ID__;
 const map=L.map('map').setView([-1.249,-78.617],13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
-let track=[],timer=null,index=0,speed=1,marker=null,played=L.polyline([],{color:'#ea580c',weight:4}).addTo(map);
+let track=[],timer=null,index=0,speed=1,marker=null,played=L.polyline([],{color:'#714b67',weight:5}).addTo(map);
 let referenceLine=null;
+let trackBounds=null,fitted=false;
+function fitTrack(){const box=map.getContainer();if(trackBounds&&box.clientWidth&&box.clientHeight){map.invalidateSize();map.fitBounds(trackBounds);fitted=true}}
+new ResizeObserver(()=>{if(!map.getContainer().clientWidth){fitted=false}else if(!fitted){fitTrack()}}).observe(map.getContainer());
+const two=n=>String(n).padStart(2,'0');
+const fromUtc=v=>new Date(String(v).replace(' ','T')+'Z');
+function toLocalInput(v){const d=fromUtc(v);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+'T'+two(d.getHours())+':'+two(d.getMinutes())}
+function toUtc(v,seconds){return v?new Date(v).toISOString().slice(0,17)+seconds:''}
+for(const id of ['dateFrom','dateTo']){const input=document.getElementById(id);input.value=toLocalInput(input.value)}
 function escapeHtml(v){const el=document.createElement('div');el.textContent=v==null?'':String(v);return el.innerHTML}
 async function loadTrack(){
 stop();
 const from=document.getElementById('dateFrom').value;
 const to=document.getElementById('dateTo').value;
-const params=new URLSearchParams({date_from:from,date_to:to});
+const params=new URLSearchParams({date_from:toUtc(from,'00'),date_to:toUtc(to,'59')});
 const response=await fetch('/fleet_rutas/repeticion/'+routeId+'/datos?'+params.toString());
 const data=await response.json();
 if(!response.ok){document.getElementById('status').textContent=data.message||'No se pudo cargar';return}
 track=data.track||[];
 if(referenceLine){map.removeLayer(referenceLine)}
-if(data.reference&&data.reference.length){referenceLine=L.polyline(data.reference,{color:'#2563eb',weight:7,opacity:.35}).addTo(map)}
+if(data.reference&&data.reference.length){referenceLine=L.polyline(data.reference,{color:'#303030',weight:2.5,opacity:.9,dashArray:'10 8'}).addTo(map)}
 track.forEach(p=>{});
 if(marker){map.removeLayer(marker);marker=null}
 played.setLatLngs([]);
+if(referenceLine){referenceLine.bringToFront()}
 index=0;
 document.getElementById('progress').max=Math.max(track.length-1,0);
 document.getElementById('progress').value=0;
 if(!track.length){document.getElementById('status').textContent='Sin posiciones GPS en el intervalo seleccionado';return}
 data.stops.forEach((stopItem,idx)=>{
-const icon=L.divIcon({className:'',html:'<div style="width:22px;height:22px;background:#fff;border:2px solid #2563eb;text-align:center;line-height:18px;font-weight:bold">'+(stopItem.seq||idx+1)+'</div>',iconSize:[22,22],iconAnchor:[11,11]});
+const icon=L.divIcon({className:'',html:'<div style="width:22px;height:22px;background:#fff;border:2px solid #2563eb;text-align:center;line-height:18px;font-weight:bold">'+(idx+1)+'</div>',iconSize:[22,22],iconAnchor:[11,11]});
 L.marker(stopItem.point,{icon}).bindPopup(escapeHtml(stopItem.name)).addTo(map)
 });
 showPosition(0,true);
 const all=[...data.reference,...track.map(p=>[p.lat,p.lng])];
-if(all.length){map.fitBounds(L.latLngBounds(all).pad(.12))}
+trackBounds=all.length?L.latLngBounds(all).pad(.12):null;fitTrack()
 }
 function stop(){if(timer){clearInterval(timer);timer=null}document.getElementById('play').textContent='Iniciar';document.getElementById('play').classList.add('primary')}
 function showPosition(i,fit=false){
@@ -893,7 +958,7 @@ const icon=L.divIcon({className:'',html:'<div style="width:24px;height:24px;bord
 if(!marker){marker=L.marker([p.lat,p.lng],{icon}).addTo(map)}else{marker.setLatLng([p.lat,p.lng]).setIcon(icon)}
 played.setLatLngs(track.slice(0,index+1).map(x=>[x.lat,x.lng]));
 document.getElementById('progress').value=index;
-document.getElementById('status').textContent=(p.timestamp||'')+' UTC · '+(Number(p.speed)||0).toFixed(1)+' km/h'+(p.deviation?' · Desvío':'');
+document.getElementById('status').textContent=(p.timestamp?fromUtc(p.timestamp).toLocaleString('es-EC'):'')+' · '+(Number(p.speed)||0).toFixed(1)+' km/h'+(p.deviation?' · Desvío':'');
 if(fit)map.setView([p.lat,p.lng],16);
 }
 document.getElementById('show').onclick=loadTrack;
@@ -914,7 +979,7 @@ loadTrack();
         html = (html.replace('__START__', escape(start_value))
                     .replace('__END__', escape(end_value))
                     .replace('__RECORRIDO_ID__', str(recorrido_id)))
-        return Response(html, content_type='text/html; charset=utf-8',
+        return Response(con_tema(html), content_type='text/html; charset=utf-8',
                         headers={'Cache-Control': 'no-store'})
 
     @http.route('/fleet_rutas/mapa/<int:recorrido_id>', auth='user', type='http')
@@ -1000,27 +1065,28 @@ header {
 </header>
 <div id="map"></div>
 <div class="legend-bar">
-  <div class="legend-item"><span class="sw" style="background:var(--bl);opacity:0.4;height:6px;"></span> Corredor de referencia</div>
-  <div class="legend-item"><span class="sw" style="background:#ea580c;height:4px;"></span> Traza GPS real</div>
+  <div class="legend-item"><span class="sw" style="height:0;width:18px;border-top:3px dashed #303030;"></span> Ruta programada</div>
+  <div class="legend-item"><span class="sw" style="background:#714b67;height:4px;width:18px;"></span> Recorrido real (GPS)</div>
   <div class="legend-item"><span class="sw" style="background:var(--card);border:2px solid var(--bl);"></span> Punto de control</div>
-  <div class="legend-item"><span class="sw" style="background:#1e7a4c;"></span> Posición actual</div>
+  <div class="legend-item"><span class="sw" style="background:#1e7a4c;"></span> Última posición</div>
   <div id="error" style="margin-left:auto;color:var(--am);font-weight:600;" role="status"></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const data = __DATA__;
+function escapeHtml(v) { const el = document.createElement('div'); el.textContent = v == null ? '' : String(v); return el.innerHTML; }
 if (typeof L === 'undefined') {
   document.getElementById('error').textContent = 'No se pudo cargar el mapa. Comprueba la conexión.';
 } else {
   const map = L.map('map', { attributionControl: false }).setView([-1.249, -78.617], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
-  if (data.reference && data.reference.length) {
-    L.polyline(data.reference, { color: '#2f6df0', weight: 8, opacity: 0.35 }).addTo(map);
-  }
   if (data.track && data.track.length) {
-    L.polyline(data.track, { color: '#ea580c', weight: 4 }).addTo(map);
+    L.polyline(data.track, { color: '#714b67', weight: 6 }).addTo(map);
+  }
+  if (data.reference && data.reference.length) {
+    L.polyline(data.reference, { color: '#303030', weight: 2.5, opacity: 0.9, dashArray: '10 8' }).addTo(map);
   }
 
   // Puntos de control (cuadrados planos)
@@ -1028,11 +1094,11 @@ if (typeof L === 'undefined') {
     data.stops.forEach((s, idx) => {
       const stopIcon = L.divIcon({
         className: 'custom-stop-marker',
-        html: '<div style="background:#ffffff;border:2px solid #2f6df0;color:#1d4ed8;font-weight:700;font-size:11px;text-align:center;line-height:20px;width:22px;height:22px;">' + (s.seq || idx + 1) + '</div>',
+        html: '<div style="background:#ffffff;border:2px solid #2f6df0;color:#1d4ed8;font-weight:700;font-size:11px;text-align:center;line-height:20px;width:22px;height:22px;">' + (idx + 1) + '</div>',
         iconSize: [22, 22],
         iconAnchor: [11, 11]
       });
-      L.marker(s.point, { icon: stopIcon }).bindPopup('<b>Parada ' + (s.seq || idx + 1) + ':</b> ' + s.name).addTo(map);
+      L.marker(s.point, { icon: stopIcon }).bindPopup('<b>Parada ' + (idx + 1) + ':</b> ' + escapeHtml(s.name)).addTo(map);
     });
   }
 
@@ -1041,17 +1107,28 @@ if (typeof L === 'undefined') {
     const lastPos = data.track[data.track.length - 1];
     const busIcon = L.divIcon({
       className: 'custom-bus-marker',
-      html: '<div style="background:#1e7a4c;border:2px solid #ffffff;width:24px;height:24px;box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12]
+      html: '<div style="background:#1e7a4c;border:2px solid #ffffff;width:32px;height:32px;box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>',
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
     });
-    L.marker(lastPos, { icon: busIcon }).bindPopup('<b>Última posición GPS registrada</b>').addTo(map);
+    L.marker(lastPos, { icon: busIcon, zIndexOffset: -1000 }).bindPopup('<b>Última posición GPS registrada</b>').addTo(map);
   }
 
   const allPoints = [...(data.reference || []), ...(data.track || [])];
   if (allPoints.length) {
     const bounds = L.latLngBounds(allPoints);
-    if (bounds.isValid()) map.fitBounds(bounds.pad(0.12));
+    if (bounds.isValid()) {
+      let visible = false;
+      const fit = () => {
+        const box = map.getContainer();
+        const now = box.clientWidth > 0 && box.clientHeight > 0;
+        if (now && !visible) { map.invalidateSize(); map.fitBounds(bounds.pad(0.12)); }
+        visible = now;
+      };
+      map.setView(bounds.getCenter(), 13);
+      fit();
+      new ResizeObserver(fit).observe(map.getContainer());
+    }
   } else {
     document.getElementById('error').textContent = 'No hay coordenadas disponibles para este recorrido.';
   }
@@ -1066,4 +1143,4 @@ if (typeof L === 'undefined') {
         html = html.replace('__LAST__', escape(last))
         html = html.replace('__SOURCE__', 'SIMULADO' if rec.simulado else 'Datos registrados Traccar')
         html = html.replace('__DATA__', payload)
-        return Response(html, content_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-store'})
+        return Response(con_tema(html), content_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-store'})

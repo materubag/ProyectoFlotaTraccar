@@ -112,10 +112,15 @@ env.cr.execute('SAVEPOINT lbd')
 rec = nuevo_recorrido('LB-H07', 100)
 otra = nueva_ruta('LB-H07B')
 original = rec.ruta_id
-rec.write({'ruta_id': otra.id})  # misma escritura que hace /fleet_rutas/asignar_ruta
-rec.flush_recordset()
-defectos['H07_ruta_de_recorrido_en_curso_modificable'] = rec.ruta_id == otra and \
-    all(c.parada_id.ruta_id == original for c in rec.cumplimiento_parada_ids)
+try:
+    with env.cr.savepoint():
+        rec.write({'ruta_id': otra.id})  # misma escritura que hace /fleet_rutas/asignar_ruta
+        rec.flush_recordset()
+    defectos['H07_ruta_de_recorrido_en_curso_modificable'] = rec.ruta_id == otra and \
+        all(c.parada_id.ruta_id == original for c in rec.cumplimiento_parada_ids)
+except Exception:
+    env.clear()
+    defectos['H07_ruta_de_recorrido_en_curso_modificable'] = False
 try:
     with env.cr.savepoint():
         original.parada_ids.unlink()  # lo que hace editar ruta

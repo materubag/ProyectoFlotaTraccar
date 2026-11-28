@@ -40,6 +40,10 @@ export class FleetColorPickerField extends Component {
             applyGlobalTheme({ card: val });
         } else if (fieldName === "fleet_color_text") {
             applyGlobalTheme({ text: val });
+        } else if (fieldName === "fleet_color_sidebar") {
+            applyGlobalTheme({ sidebar: val });
+        } else if (fieldName === "fleet_color_muted") {
+            applyGlobalTheme({ muted: val });
         }
     }
 

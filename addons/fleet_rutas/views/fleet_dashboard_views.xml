@@ -9,6 +9,7 @@
         <field name="name">Centro de Control de Rutas</field>
         <field name="tag">fleet_rutas.dashboard</field>
         <field name="target">current</field>
+        <field name="context">{'fleet_tab': 'panel'}</field>
     </record>
 
     <!-- ─── VISTA Y ACCIÓN DE INCIDENCIAS ────────────────────────── -->

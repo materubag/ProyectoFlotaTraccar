@@ -16,6 +16,7 @@
                                 Haz clic en una paleta para aplicar la combinación armónica completa en un solo clic, o personaliza los selectores abajo.
                             </div>
                             <div class="mt8 d-flex flex-wrap gap-2">
+                                <button name="action_apply_theme_trazabus" type="object" string="Traza bus" class="btn btn-primary" />
                                 <button name="action_apply_theme_odoo" type="object" string="Morado Odoo" class="btn btn-secondary btn-sm" icon="fa-circle" style="color:#714b67; font-weight:600;" />
                                 <button name="action_apply_theme_ibm" type="object" string="Azul IBM Carbon" class="btn btn-secondary btn-sm" icon="fa-circle" style="color:#0f62fe; font-weight:600;" />
                                 <button name="action_apply_theme_transito" type="object" string="Verde Tránsito" class="btn btn-secondary btn-sm" icon="fa-circle" style="color:#0e6027; font-weight:600;" />
@@ -78,6 +79,14 @@
                                     <div class="col-lg-6">
                                         <field name="fleet_color_text" widget="fleet_color_picker" />
                                     </div>
+                                    <label for="fleet_color_sidebar" class="col-lg-6 o_light_label" />
+                                    <div class="col-lg-6">
+                                        <field name="fleet_color_sidebar" widget="fleet_color_picker" />
+                                    </div>
+                                    <label for="fleet_color_muted" class="col-lg-6 o_light_label" />
+                                    <div class="col-lg-6">
+                                        <field name="fleet_color_muted" widget="fleet_color_picker" />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -114,6 +123,9 @@
                                             <field name="fleet_color_background" widget="fleet_color_picker" />
                                             <field name="fleet_color_card" widget="fleet_color_picker" />
                                             <field name="fleet_color_text" widget="fleet_color_picker" />
+                                            <field name="fleet_color_sidebar" widget="fleet_color_picker" />
+                                            <field name="fleet_color_muted" widget="fleet_color_picker" />
+                                            <button name="action_apply_theme_trazabus" type="object" string="Aplicar paleta Traza bus" class="btn btn-secondary" colspan="2" />
                                         </group>
                                     </group>
                                     <div class="mt16">

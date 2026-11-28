@@ -7,30 +7,17 @@ import {
   byRoute, compare, dailyTrend, formatValue, incidentsByType, periodRange, resolveOrigin,
   selectTrips, summarize,
 } from "@fleet_rutas/js/dashboard_metrics";
+import { STATES, TYPES } from "@fleet_rutas/js/history_logic";
+import { TripHistory } from "@fleet_rutas/js/trip_history";
 const TABS = [
-  { id: "panel", label: "Panel", icon: "fa-dashboard" },
-  { id: "monitoreo", label: "Monitoreo en vivo", icon: "fa-map-marker" },
-  { id: "recorridos", label: "Recorridos", icon: "fa-road" },
-  { id: "rutas", label: "Rutas y programación", icon: "fa-calendar" },
+  { id: "panel", label: "Indicadores", icon: "fa-dashboard" },
+  { id: "monitoreo", label: "Monitoreo GPS", icon: "fa-map-marker" },
+  { id: "recorridos", label: "Historial", icon: "fa-road" },
+  { id: "rutas", label: "Rutas y paradas", icon: "fa-calendar" },
   { id: "sync", label: "Sincronización", icon: "fa-refresh" },
-  { id: "grafana", label: "Dashboard Grafana", icon: "fa-line-chart" },
+  { id: "grafana", label: "Grafana", icon: "fa-line-chart" },
   { id: "traccar", label: "Traccar", icon: "fa-globe" },
 ];
-const STATES = {
-  programado: "Programado",
-  en_curso: "En curso",
-  completado: "Completado",
-  con_incidencias: "Con incidencias",
-  cancelado: "Cancelado",
-};
-const TYPES = {
-  retraso: "Retraso",
-  parada_omitida: "Parada omitida",
-  desviacion: "Desvío",
-  incompleto: "Recorrido incompleto",
-  senal_perdida: "Pérdida de señal",
-  velocidad: "Exceso de velocidad",
-};
 const METRICS = [
   [
     "Cumplimiento de rutas",
@@ -118,6 +105,7 @@ const METRICS = [
   ],
 ];
 class FleetRutasDashboard extends Component {
+  static components = { TripHistory };
   setup() {
     this.rpc = useService("rpc");
     this.actionService = useService("action");
@@ -130,21 +118,17 @@ class FleetRutasDashboard extends Component {
       );
     } catch (e) {}
     const old = sessionStorage.getItem("fleet_dashboard_tab");
+    // Cada entrada del menú lateral indica su pestaña en el contexto de la acción.
+    const requested = this.props.action?.context?.fleet_tab;
     this.state = useState({
-      tab: TABS.some((t) => t.id === (saved.tab || old))
-        ? saved.tab || old
-        : "panel",
+      tab: [requested, saved.tab, old].find((id) => TABS.some((t) => t.id === id)) || "panel",
       routeTab: saved.routeTab === "programacion" ? "programacion" : "lista",
-      tripTab: ["mapa", "repeticion", "cronologia", "incidencias"].includes(saved.tripTab)
-        ? saved.tripTab
-        : "mapa",
       tripId: saved.tripId || null,
       activeId: null,
       routeId: null,
       routeFilter: "",
       period: "",
       origin: "auto",
-      search: "",
       trips: [],
       routes: [],
       stops: [],
@@ -152,13 +136,9 @@ class FleetRutasDashboard extends Component {
       metrics: [],
       incidents: [],
       syncs: [],
-      detailStops: [],
       activeChecks: [],
-      detailIncidents: [],
       loading: true,
-      detailLoading: false,
       error: "",
-      detailError: "",
       syncBusy: false,
       syncMessage: "",
       traccarUrl: "",
@@ -167,8 +147,8 @@ class FleetRutasDashboard extends Component {
     });
     this.disposed = false;
     this.inFlight = false;
-    this.detailRequest = 0;
     onMounted(() => {
+      this.announceTab();
       if (this.state.tab === "traccar") this.loadTraccarUrl();
       this.loadData();
       this.timer = setInterval(() => this.loadData(), 5000);
@@ -187,15 +167,18 @@ class FleetRutasDashboard extends Component {
         JSON.stringify({
           tab: this.state.tab,
           routeTab: this.state.routeTab,
-          tripTab: this.state.tripTab,
           tripId: this.state.tripId,
         }),
       );
     } catch (e) {}
   }
+  announceTab() {
+    window.dispatchEvent(new CustomEvent("fleet-tab-changed", { detail: this.state.tab }));
+  }
   setTab(id) {
     this.state.tab = id;
     this.save();
+    this.announceTab();
     if (id === "traccar") this.loadTraccarUrl();
   }
   async loadTraccarUrl() {
@@ -253,7 +236,7 @@ class FleetRutasDashboard extends Component {
     if (!file) return;
     try {
       const text = await file.text();
-      const response = await fetch("/fleet_rutas/rutas/importar", {
+      const response = await fetch("/fleet_rutas/rutas/importar?csrf_token=" + encodeURIComponent(odoo.csrf_token), {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: text,
@@ -286,10 +269,6 @@ class FleetRutasDashboard extends Component {
   }
   openRouteImport() {
     this.routeImportInput.el?.click();
-  }
-  setTripTab(id) {
-    this.state.tripTab = id;
-    this.save();
   }
   async call(model, method, args = [], kwargs = {}) {
     return this.rpc("/web/dataset/call_kw", { model, method, args, kwargs });
@@ -427,7 +406,6 @@ class FleetRutasDashboard extends Component {
             "secuencia_parada,id",
           )
         : [];
-      if (this.selectedTrip) await this.loadDetail(this.selectedTrip.id);
     } catch (e) {
       if (!this.disposed) {
         this.state.loading = false;
@@ -476,19 +454,6 @@ class FleetRutasDashboard extends Component {
       Date.now() -
         new Date(v.traccar_last_update.replace(" ", "T") + "Z").getTime() >
         120000
-    );
-  }
-  get history() {
-    const q = this.state.search.toLocaleLowerCase("es");
-    return this.state.trips.filter((t) =>
-      (
-        this.label(t.ruta_id) +
-        this.label(t.vehicle_id) +
-        t.name +
-        this.origin(t)
-      )
-        .toLocaleLowerCase("es")
-        .includes(q),
     );
   }
   show(value) {
@@ -580,9 +545,6 @@ class FleetRutasDashboard extends Component {
       ? this.state.activeChecks.filter((c) => c.recorrido_id[0] === trip.id)
       : [];
   }
-  get selectedTrip() {
-    return this.state.trips.find((t) => t.id === this.state.tripId);
-  }
   get latestSync() {
     return this.state.syncs[0];
   }
@@ -612,75 +574,12 @@ class FleetRutasDashboard extends Component {
     );
     return this.clock(first.hora_prevista) + " – " + this.clock(last.hora_prevista);
   }
-  get detailRows() {
-    const trip = this.selectedTrip;
-    if (!trip) return [];
-    // Un recorrido iniciado se muestra con las paradas que registró.
-    const visited = new Set(this.state.detailStops.map((c) => c.parada_id[0]));
-    const stops = this.state.stops.filter((p) =>
-      visited.size ? visited.has(p.id) : p.active && p.ruta_id[0] === trip.ruta_id[0],
-    );
-    const base = stops.length ? Math.round(stops[0].hora_prevista * 60) : 0;
-    return stops.map((p) => {
-      const cp = this.state.detailStops.find((c) => c.parada_id[0] === p.id);
-      const minutes = (Math.round(p.hora_prevista * 60) - base + 1440) % 1440;
-      const date = trip.fecha_inicio
-        ? new Date(
-            new Date(trip.fecha_inicio.replace(" ", "T") + "Z").getTime() +
-              minutes * 60000,
-          )
-        : null;
-      return {
-        id: p.id,
-        name: p.name,
-        planned: date ? date.toLocaleString("es-EC") : "—",
-        actual: cp ? this.stamp(cp.timestamp_llegada) : "—",
-        delay: cp && cp.cumplida ? cp.retraso_min : "—",
-        visited: !!cp?.cumplida,
-        tolerance: p.tolerancia_min,
-      };
-    });
-  }
-  async selectTrip(id, subTab = "mapa") {
-    this.state.tripTab = subTab;
+  /** Abre un recorrido en el historial (id nulo: volver a la lista). */
+  selectTrip(id) {
     this.state.tripId = id;
     this.state.tab = "recorridos";
     this.save();
-    await this.loadDetail(id);
-  }
-  async loadDetail(id) {
-    this.state.detailIncidents = this.state.incidents.filter(
-      (i) => i.recorrido_id[0] === id,
-    );
-    const request = ++this.detailRequest;
-    this.state.detailLoading = true;
-    this.state.detailError = "";
-    try {
-      const rows = await this.rows(
-        "fleet.cumplimiento.parada",
-        ["parada_id", "cumplida", "timestamp_llegada", "retraso_min"],
-        [["recorrido_id", "=", id]],
-        "secuencia_parada,id",
-      );
-      if (this.disposed || request !== this.detailRequest) return;
-      this.state.detailStops = rows;
-      this.state.detailIncidents = this.state.incidents.filter(
-        (i) => i.recorrido_id[0] === id,
-      );
-    } catch (e) {
-      if (request === this.detailRequest) {
-        this.state.detailStops = [];
-        this.state.detailError = "No se pudo cargar el detalle del recorrido.";
-      }
-    } finally {
-      if (request === this.detailRequest) this.state.detailLoading = false;
-    }
-  }
-  backToHistory() {
-    this.state.tripId = null;
-    this.detailRequest++;
-    this.state.detailLoading = false;
-    this.save();
+    this.announceTab();
   }
   get GrafanaDashboard() {
     const actions = registry.category("actions");
@@ -729,16 +628,6 @@ class FleetRutasDashboard extends Component {
 }
 FleetRutasDashboard.template = xml/* xml */`
 <div class="o_fleet_rutas_dashboard o_uta">
-  <nav class="fleet_sidebar" aria-label="Análisis de flota">
-    <div class="fleet_brand">
-      <i class="fa fa-bus" />
-      <span>Transporte UTA</span>
-    </div>
-    <button t-foreach="tabs" t-as="tab" t-key="tab.id" t-att-class="'fleet_nav_item'+(state.tab===tab.id?' on':'')" t-att-aria-current="state.tab===tab.id?'page':undefined" t-on-click="()=&gt;this.setTab(tab.id)">
-      <i t-att-class="'fa '+tab.icon" aria-hidden="true" />
-      <span t-esc="tab.label" />
-    </button>
-  </nav>
   <main t-att-class="'fleet_main' + (state.tab === 'grafana' ? ' fleet_main_grafana' : '')">
     <div class="hd" t-if="state.tab !== 'grafana' &amp;&amp; state.tab !== 'traccar'">
       <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
@@ -746,7 +635,7 @@ FleetRutasDashboard.template = xml/* xml */`
         <span class="lb" t-if="state.updated">Lectura: <t t-esc="state.updated" />
         </span>
         <button class="btn s" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
-        <button class="btn p uta-btn-primary" t-on-click="openRecords">Ver registros</button>
+        <button class="btn p uta-btn-primary" t-if="state.tab !== 'recorridos'" t-on-click="openRecords">Ver registros</button>
       </div>
     </div>
     <p t-if="state.loading &amp;&amp; state.tab !== 'grafana'" role="status">Cargando registros…</p>
@@ -855,7 +744,7 @@ FleetRutasDashboard.template = xml/* xml */`
         <section class="card">
           <h3>Incidencias pendientes (<t t-esc="d.pendingTotal" />)</h3>
           <div class="fleet_list" t-foreach="d.pending" t-as="i" t-key="i.id">
-            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(i.recorrido_id[0],'incidencias')">
+            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(i.recorrido_id[0])">
               <b t-esc="type(i.tipo)" /> · <t t-esc="stamp(i.timestamp)" />
             </button>
             <div class="lb" t-esc="i.descripcion" />
@@ -865,7 +754,7 @@ FleetRutasDashboard.template = xml/* xml */`
         <section class="card">
           <h3>Últimos recorridos</h3>
           <div class="fleet_list" t-foreach="d.recent" t-as="t" t-key="t.id">
-            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(t.id,'mapa')">
+            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(t.id)">
               <b t-esc="label(t.ruta_id)" /> · <t t-esc="stamp(t.fecha_inicio)" />
             </button>
             <div class="lb"><t t-esc="vehicleLabel(t.vehicle_id)" /> · <span t-att-class="badge(t.estado)" t-esc="status(t.estado)" /> · <t t-esc="origin(t)" /></div>
@@ -937,128 +826,10 @@ FleetRutasDashboard.template = xml/* xml */`
         </div>
       </section>
     </t>
-    <t t-if="state.tab==='recorridos'">
-      <t t-if="!selectedTrip">
-        <div class="fleet_filters">
-          <label>Buscar <input type="search" t-model="state.search" placeholder="Ruta, vehículo u origen" />
-          </label>
-          <span>
-            <t t-esc="history.length" /> recorridos</span>
-        </div>
-        <div class="card">
-          <div class="tw">
-            <table class="uta-table">
-              <thead>
-                <tr>
-                  <th>Salida programada</th>
-                  <th>Vehículo / ruta</th>
-                  <th>Origen</th>
-                  <th>Estado</th>
-                  <th>Paradas</th>
-                  <th>Detalle</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr t-foreach="history" t-as="t" t-key="t.id">
-                  <td t-esc="stamp(t.fecha_inicio)" />
-                  <td>
-                    <b t-esc="vehicleLabel(t.vehicle_id)" />
-                    <br />
-                    <span class="lb" t-esc="label(t.ruta_id)" />
-                  </td>
-                  <td>
-                    <span class="pill" t-esc="origin(t)" />
-                  </td>
-                  <td>
-                    <span t-att-class="badge(t.estado)" t-esc="status(t.estado)" />
-                  </td>
-                  <td>
-                    <t t-esc="t.porcentaje_paradas_cumplidas" /> %</td>
-                  <td>
-                    <div class="fleet_detail_links">
-                      <button class="btn s" title="Mapa" aria-label="Mapa" t-on-click="()=&gt;this.selectTrip(t.id,'mapa')"><i class="fa fa-map-marker" aria-hidden="true" /></button>
-                      <button class="btn s" title="Horarios" aria-label="Horarios" t-on-click="()=&gt;this.selectTrip(t.id,'cronologia')"><i class="fa fa-clock-o" aria-hidden="true" /></button>
-                      <button class="btn s" title="Incidencias" aria-label="Incidencias" t-on-click="()=&gt;this.selectTrip(t.id,'incidencias')"><i class="fa fa-exclamation-triangle" aria-hidden="true" /></button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p t-if="!history.length">No hay recorridos que coincidan.</p>
-        </div>
-      </t>
-      <t t-else="">
-        <div class="hd">
-          <button class="btn s" t-on-click="backToHistory">Volver al historial</button>
-          <h3 t-esc="selectedTrip.name" />
-          <span class="pill" t-esc="origin(selectedTrip)" />
-        </div>
-        <nav class="fleet_subtabs" aria-label="Detalle del recorrido">
-          <button t-foreach="[{id:'mapa',name:'Mapa'},{id:'repeticion',name:'Repetición de ruta'},{id:'cronologia',name:'Línea de tiempo'},{id:'incidencias',name:'Incidencias'}]" t-as="s" t-key="s.id" t-att-class="state.tripTab===s.id?'btn p':'btn s'" t-on-click="()=&gt;this.setTripTab(s.id)" t-esc="s.name" />
-        </nav>
-        <div t-if="state.tripTab==='mapa'" class="card">
-          <iframe class="fleet_map_frame" title="Traza GPS y referencia del recorrido" t-att-src="'/fleet_rutas/mapa/'+selectedTrip.id+'?embed=1'" />
-        </div>
-        <div t-if="state.tripTab==='repeticion'" class="card">
-          <iframe class="fleet_map_frame fleet_replay_frame" title="Repetición histórica del recorrido" t-att-src="'/fleet_rutas/repeticion/'+selectedTrip.id" />
-        </div>
-        <p t-if="state.detailLoading" role="status">Cargando detalle…</p>
-        <p t-if="state.detailError" role="alert" t-esc="state.detailError" />
-        <div t-if="state.tripTab==='cronologia' &amp;&amp; !state.detailLoading &amp;&amp; !state.detailError" class="card">
-          <h3>Horario previsto frente a real</h3>
-          <div class="tw">
-            <table class="uta-table">
-              <thead>
-                <tr>
-                  <th>Punto de control</th>
-                  <th>Llegada prevista</th>
-                  <th>Llegada real</th>
-                  <th>Retraso (min)</th>
-                  <th>Tolerancia</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr t-foreach="detailRows" t-as="p" t-key="p.id">
-                  <td t-esc="p.name" />
-                  <td t-esc="p.planned" />
-                  <td t-esc="p.actual" />
-                  <td t-esc="p.delay" />
-                  <td>
-                    <t t-esc="p.tolerance" /> min</td>
-                  <td>
-                    <span t-att-class="p.visited?'pill gn':'pill am'" t-esc="p.visited?'Visitada':'Sin visita registrada'" />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div t-if="state.tripTab==='incidencias'" class="card">
-          <div class="tw">
-            <table class="uta-table">
-              <thead>
-                <tr>
-                  <th>Fecha</th>
-                  <th>Tipo</th>
-                  <th>Descripción</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr t-foreach="state.detailIncidents" t-as="i" t-key="i.id">
-                  <td t-esc="stamp(i.timestamp)" />
-                  <td t-esc="type(i.tipo)" />
-                  <td t-esc="i.descripcion" />
-                  <td t-esc="i.resuelta?'Resuelta':'Pendiente'" />
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p t-if="!state.detailIncidents.length">Sin incidencias registradas.</p>
-        </div>
-      </t>
+    <t t-if="state.tab==='recorridos' &amp;&amp; !state.loading">
+      <TripHistory trips="state.trips" routes="state.routes" vehicles="state.vehicles" stops="state.stops"
+                   incidents="state.incidents" metrics="state.metrics" tripId="state.tripId" updated="state.updated"
+                   onSelect.bind="selectTrip" />
     </t>
     <t t-if="state.tab==='rutas'">
       <nav class="fleet_subtabs" aria-label="Rutas y programación">

@@ -98,6 +98,8 @@ services:
       - TRACCAR_DB_PASSWORD=${TRACCAR_DB_PASSWORD}
       - TRACCAR_FORWARD_URL=${TRACCAR_FORWARD_URL:-http://odoo:8069/fleet_rutas/webhook/traccar}
       - TRACCAR_WEBHOOK_SECRET=${TRACCAR_WEBHOOK_SECRET:-}
+      - TRACCAR_ADMIN_EMAIL=${TRACCAR_ADMIN_EMAIL:-}
+      - TRACCAR_ADMIN_PASSWORD=${TRACCAR_ADMIN_PASSWORD:-}
     volumes:
       - ./traccar/traccar.xml.template:/opt/traccar/conf/traccar.xml.template:ro
       - flota-traccar-logs:/opt/traccar/logs
@@ -114,11 +116,14 @@ services:
           -e "s|{{TRACCAR_WEBHOOK_SECRET}}|$${TRACCAR_WEBHOOK_SECRET:-}|g" \
           /opt/traccar/conf/traccar.xml.template > /opt/traccar/conf/traccar.xml
 
-        (
-          while ! nc -z 127.0.0.1 8082 2>/dev/null; do sleep 1; done
-          sleep 2
-          wget -q -O /dev/null --header="Content-Type: application/json" --post-data='{"name":"Admin Flota","email":"admin@flota.local","password":"AdminFlota2026!"}' http://127.0.0.1:8082/api/users 2>/dev/null || true
-        ) &
+        # Crea la cuenta inicial solo si .env la define (letras, números y símbolos sin comillas ni "\").
+        if [ -n "$${TRACCAR_ADMIN_EMAIL}" ] && [ -n "$${TRACCAR_ADMIN_PASSWORD}" ]; then
+          (
+            while ! nc -z 127.0.0.1 8082 2>/dev/null; do sleep 1; done
+            sleep 2
+            wget -q -O /dev/null --header="Content-Type: application/json" --post-data="{\"name\":\"Admin Flota\",\"email\":\"$${TRACCAR_ADMIN_EMAIL}\",\"password\":\"$${TRACCAR_ADMIN_PASSWORD}\"}" http://127.0.0.1:8082/api/users 2>/dev/null || true
+          ) &
+        fi
 
         exec /opt/traccar/jre/bin/java -XX:+ExitOnOutOfMemoryError -jar tracker-server.jar conf/traccar.xml
     networks:

@@ -23,11 +23,6 @@
             <field name="traccar_device_id">1</field>
             <field name="traccar_unique_id">BUS01_GPS</field>
             <field name="traccar_marker_color">#1E7A4C</field>
-            <field name="traccar_device_status">online</field>
-            <field name="traccar_last_latitude">-0.180653</field>
-            <field name="traccar_last_longitude">-78.467834</field>
-            <field name="traccar_last_speed">38.5</field>
-            <field name="traccar_last_update" eval="datetime.now()"/>
         </record>
 
         <record id="vehicle_bus_02" model="fleet.vehicle">
@@ -39,11 +34,6 @@
             <field name="traccar_device_id">2</field>
             <field name="traccar_unique_id">BUS02_GPS</field>
             <field name="traccar_marker_color">#2563EB</field>
-            <field name="traccar_device_status">online</field>
-            <field name="traccar_last_latitude">-0.220512</field>
-            <field name="traccar_last_longitude">-78.513421</field>
-            <field name="traccar_last_speed">42.0</field>
-            <field name="traccar_last_update" eval="datetime.now()"/>
         </record>
 
         <!-- ═════════════════════════════════════════════════════════════════ -->
@@ -52,23 +42,23 @@
 
         <!-- RUTA 1: NORTE -->
         <record id="ruta_norte" model="fleet.ruta">
-            <field name="name">Ruta Norte: Campus Central - Residencias Norte</field>
+            <field name="name">[DEMO] Ficoa - UTA</field>
             <field name="code">RN-01</field>
             <field name="estado">activa</field>
-            <field name="origen">Puerta Principal Campus Central</field>
-            <field name="destino">Residencias Universitarias Norte</field>
-            <field name="distancia_estimada_km">8.500</field>
+            <field name="origen">[DEMO] Ficoa</field>
+            <field name="destino">[DEMO] Campus UTA</field>
+            <field name="distancia_estimada_km">2.740</field>
             <field name="duracion_estimada_min">35</field>
-            <field name="notas">Conecta facultades de Ingeniería y Medicina con el campus residencial norte.</field>
+            <field name="notas">Ruta de demostración con coordenadas aproximadas en Ambato.</field>
         </record>
 
         <!-- Paradas Ruta Norte (4 puntos de control) -->
         <record id="parada_rn_1" model="fleet.parada">
-            <field name="name">PC-01: Puerta Principal Campus</field>
+            <field name="name">[DEMO] Punto 1</field>
             <field name="ruta_id" ref="ruta_norte"/>
             <field name="secuencia">10</field>
-            <field name="latitud">-0.210452</field>
-            <field name="longitud">-78.491230</field>
+            <field name="latitud">-1.242000</field>
+            <field name="longitud">-78.639000</field>
             <field name="radio_proximidad_m">60.0</field>
             <field name="hora_prevista">7.00</field>
             <field name="tolerancia_min">5</field>
@@ -77,11 +67,11 @@
         </record>
 
         <record id="parada_rn_2" model="fleet.parada">
-            <field name="name">PC-02: Facultad de Medicina</field>
+            <field name="name">[DEMO] Punto 2</field>
             <field name="ruta_id" ref="ruta_norte"/>
             <field name="secuencia">20</field>
-            <field name="latitud">-0.198320</field>
-            <field name="longitud">-78.489110</field>
+            <field name="latitud">-1.248000</field>
+            <field name="longitud">-78.635000</field>
             <field name="radio_proximidad_m">50.0</field>
             <field name="hora_prevista">7.15</field>
             <field name="tolerancia_min">5</field>
@@ -90,11 +80,11 @@
         </record>
 
         <record id="parada_rn_3" model="fleet.parada">
-            <field name="name">PC-03: Biblioteca General / Ciencias</field>
+            <field name="name">[DEMO] Punto 3</field>
             <field name="ruta_id" ref="ruta_norte"/>
             <field name="secuencia">30</field>
-            <field name="latitud">-0.187640</field>
-            <field name="longitud">-78.480250</field>
+            <field name="latitud">-1.255000</field>
+            <field name="longitud">-78.630000</field>
             <field name="radio_proximidad_m">50.0</field>
             <field name="hora_prevista">7.25</field>
             <field name="tolerancia_min">5</field>
@@ -103,11 +93,11 @@
         </record>
 
         <record id="parada_rn_4" model="fleet.parada">
-            <field name="name">PC-04: Residencias Universitarias Norte</field>
+            <field name="name">[DEMO] Punto 4</field>
             <field name="ruta_id" ref="ruta_norte"/>
             <field name="secuencia">40</field>
-            <field name="latitud">-0.174510</field>
-            <field name="longitud">-78.472180</field>
+            <field name="latitud">-1.263000</field>
+            <field name="longitud">-78.626000</field>
             <field name="radio_proximidad_m">70.0</field>
             <field name="hora_prevista">7.35</field>
             <field name="tolerancia_min">5</field>
@@ -117,23 +107,23 @@
 
         <!-- RUTA 2: SUR -->
         <record id="ruta_sur" model="fleet.ruta">
-            <field name="name">Ruta Sur: Campus Central - Zona Tecnológica Sur</field>
+            <field name="name">[DEMO] Centro - UTA</field>
             <field name="code">RS-02</field>
             <field name="estado">activa</field>
-            <field name="origen">Campus Central (Acceso Sur)</field>
-            <field name="destino">Complejo de Laboratorios Sur</field>
-            <field name="distancia_estimada_km">12.300</field>
+            <field name="origen">[DEMO] Centro</field>
+            <field name="destino">[DEMO] Campus UTA</field>
+            <field name="distancia_estimada_km">2.570</field>
             <field name="duracion_estimada_min">45</field>
-            <field name="notas">Transporte para estudiantes de talleres e investigación agronómica/industrial.</field>
+            <field name="notas">Ruta de demostración con coordenadas aproximadas en Ambato.</field>
         </record>
 
         <!-- Paradas Ruta Sur (4 puntos de control) -->
         <record id="parada_rs_1" model="fleet.parada">
-            <field name="name">PC-01: Acceso Sur Campus Central</field>
+            <field name="name">[DEMO] Punto 1</field>
             <field name="ruta_id" ref="ruta_sur"/>
             <field name="secuencia">10</field>
-            <field name="latitud">-0.215100</field>
-            <field name="longitud">-78.495000</field>
+            <field name="latitud">-1.241000</field>
+            <field name="longitud">-78.620000</field>
             <field name="radio_proximidad_m">60.0</field>
             <field name="hora_prevista">8.00</field>
             <field name="tolerancia_min">5</field>
@@ -141,11 +131,11 @@
         </record>
 
         <record id="parada_rs_2" model="fleet.parada">
-            <field name="name">PC-02: Facultad de Arquitectura</field>
+            <field name="name">[DEMO] Punto 2</field>
             <field name="ruta_id" ref="ruta_sur"/>
             <field name="secuencia">20</field>
-            <field name="latitud">-0.230200</field>
-            <field name="longitud">-78.508000</field>
+            <field name="latitud">-1.248000</field>
+            <field name="longitud">-78.620000</field>
             <field name="radio_proximidad_m">50.0</field>
             <field name="hora_prevista">8.15</field>
             <field name="tolerancia_min">5</field>
@@ -153,11 +143,11 @@
         </record>
 
         <record id="parada_rs_3" model="fleet.parada">
-            <field name="name">PC-03: Estación de Transferencia Sur</field>
+            <field name="name">[DEMO] Punto 3</field>
             <field name="ruta_id" ref="ruta_sur"/>
             <field name="secuencia">30</field>
-            <field name="latitud">-0.252000</field>
-            <field name="longitud">-78.525000</field>
+            <field name="latitud">-1.255000</field>
+            <field name="longitud">-78.622000</field>
             <field name="radio_proximidad_m">60.0</field>
             <field name="hora_prevista">8.30</field>
             <field name="tolerancia_min">5</field>
@@ -165,11 +155,11 @@
         </record>
 
         <record id="parada_rs_4" model="fleet.parada">
-            <field name="name">PC-04: Laboratorios y Talleres Sur</field>
+            <field name="name">[DEMO] Punto 4</field>
             <field name="ruta_id" ref="ruta_sur"/>
             <field name="secuencia">40</field>
-            <field name="latitud">-0.278000</field>
-            <field name="longitud">-78.541000</field>
+            <field name="latitud">-1.263000</field>
+            <field name="longitud">-78.626000</field>
             <field name="radio_proximidad_m">75.0</field>
             <field name="hora_prevista">8.45</field>
             <field name="tolerancia_min">5</field>
@@ -178,23 +168,23 @@
 
         <!-- RUTA 3: CENTRO -->
         <record id="ruta_centro" model="fleet.ruta">
-            <field name="name">Ruta Centro: Campus Central - Terminal Intermodal</field>
+            <field name="name">[DEMO] Huachi - UTA</field>
             <field name="code">RC-03</field>
             <field name="estado">activa</field>
-            <field name="origen">Campus Central (Facultad de Artes)</field>
-            <field name="destino">Terminal Central de Pasajeros</field>
-            <field name="distancia_estimada_km">6.700</field>
+            <field name="origen">[DEMO] Huachi</field>
+            <field name="destino">[DEMO] Campus UTA</field>
+            <field name="distancia_estimada_km">2.380</field>
             <field name="duracion_estimada_min">25</field>
-            <field name="notas">Servicio directo exprés para conectar con transporte interurbano.</field>
+            <field name="notas">Ruta de demostración con coordenadas aproximadas en Ambato.</field>
         </record>
 
         <!-- Paradas Ruta Centro (4 puntos de control) -->
         <record id="parada_rc_1" model="fleet.parada">
-            <field name="name">PC-01: Facultad de Artes</field>
+            <field name="name">[DEMO] Punto 1</field>
             <field name="ruta_id" ref="ruta_centro"/>
             <field name="secuencia">10</field>
-            <field name="latitud">-0.208000</field>
-            <field name="longitud">-78.498000</field>
+            <field name="latitud">-1.282000</field>
+            <field name="longitud">-78.616000</field>
             <field name="radio_proximidad_m">50.0</field>
             <field name="hora_prevista">9.00</field>
             <field name="tolerancia_min">5</field>
@@ -202,11 +192,11 @@
         </record>
 
         <record id="parada_rc_2" model="fleet.parada">
-            <field name="name">PC-02: Campus Histórico / Museos</field>
+            <field name="name">[DEMO] Punto 2</field>
             <field name="ruta_id" ref="ruta_centro"/>
             <field name="secuencia">20</field>
-            <field name="latitud">-0.218500</field>
-            <field name="longitud">-78.508500</field>
+            <field name="latitud">-1.276000</field>
+            <field name="longitud">-78.619000</field>
             <field name="radio_proximidad_m">50.0</field>
             <field name="hora_prevista">9.10</field>
             <field name="tolerancia_min">5</field>
@@ -214,11 +204,11 @@
         </record>
 
         <record id="parada_rc_3" model="fleet.parada">
-            <field name="name">PC-03: Plaza Universitaria Central</field>
+            <field name="name">[DEMO] Punto 3</field>
             <field name="ruta_id" ref="ruta_centro"/>
             <field name="secuencia">30</field>
-            <field name="latitud">-0.224000</field>
-            <field name="longitud">-78.514000</field>
+            <field name="latitud">-1.270000</field>
+            <field name="longitud">-78.622000</field>
             <field name="radio_proximidad_m">50.0</field>
             <field name="hora_prevista">9.18</field>
             <field name="tolerancia_min">5</field>
@@ -226,11 +216,11 @@
         </record>
 
         <record id="parada_rc_4" model="fleet.parada">
-            <field name="name">PC-04: Terminal Terrestre Central</field>
+            <field name="name">[DEMO] Punto 4</field>
             <field name="ruta_id" ref="ruta_centro"/>
             <field name="secuencia">40</field>
-            <field name="latitud">-0.231000</field>
-            <field name="longitud">-78.520000</field>
+            <field name="latitud">-1.263000</field>
+            <field name="longitud">-78.626000</field>
             <field name="radio_proximidad_m">60.0</field>
             <field name="hora_prevista">9.25</field>
             <field name="tolerancia_min">5</field>

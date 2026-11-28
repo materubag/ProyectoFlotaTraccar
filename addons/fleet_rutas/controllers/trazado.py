@@ -8,6 +8,8 @@ from odoo import http
 from odoo.exceptions import UserError
 from odoo.http import Response, request
 
+from .tema import con_tema
+
 PAGINA = Path(__file__).resolve().parents[1] / 'static' / 'trazado' / 'index.html'
 
 
@@ -50,7 +52,7 @@ class FleetTrazado(http.Controller):
         cuerpo = PAGINA.read_text(encoding='utf-8').replace(
             'trazado/trazado.js', 'trazado/trazado.js?v=%d' % version).replace(
             '__DATOS__', json.dumps(datos).replace('<', '\\u003c'))
-        return Response(cuerpo, content_type='text/html; charset=utf-8',
+        return Response(con_tema(cuerpo), content_type='text/html; charset=utf-8',
                         headers={'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN'})
 
     @http.route('/fleet_rutas/trazado/<int:route_id>/<string:accion>', auth='user',

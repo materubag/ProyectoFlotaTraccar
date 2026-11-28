@@ -14,10 +14,10 @@
     --bd: #e0e0e0;
     --tx: #161616;
     --mu: #525252;
-    --bl: #714b67;
-    --bl-hover: #5d3d54;
-    --bls: #f3ebf1;
-    --blt: #714b67;
+    --bl: #0057ff;
+    --bl-hover: #0046cc;
+    --bls: #edf4ff;
+    --blt: #0057ff;
     --gn: #0e6027;
     --gns: #defbe6;
     --rd: #a2191f;
@@ -353,8 +353,8 @@ html .o_web_client > .o_action_manager > .o_action.o_fleet_rutas_dashboard {
 }
 
 .o_fleet_rutas_dashboard .btn.p:hover {
-    background: var(--bl-hover, #5d3d54);
-    border-color: var(--bl-hover, #5d3d54);
+    background: var(--bl-hover, #0046cc);
+    border-color: var(--bl-hover, #0046cc);
 }
 
 .o_fleet_rutas_dashboard .btn.s {
@@ -760,8 +760,8 @@ html .o_web_client > .o_action_manager > .o_action.o_fleet_rutas_dashboard {
 
 .o_control_panel .btn-primary:hover,
 .o_cp_buttons .btn-primary:hover {
-    background: var(--bl-hover, #5d3d54) !important;
-    border-color: var(--bl-hover, #5d3d54) !important;
+    background: var(--bl-hover, #0046cc) !important;
+    border-color: var(--bl-hover, #0046cc) !important;
 }
 
 .o_control_panel .btn-secondary,
@@ -962,7 +962,7 @@ body,
 
 /* Barra Superior de Odoo (.o_main_navbar) */
 .o_main_navbar {
-    background-color: var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
     border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important;
     box-shadow: none !important;
 }
@@ -1031,8 +1031,8 @@ body,
 .o_form_button_save,
 .o_form_view .btn-primary,
 .o_base_settings .o_control_panel .btn-primary {
-    background-color: var(--bl, #714b67) !important;
-    border: 1px solid var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
+    border: 1px solid var(--bl, #0057ff) !important;
     color: #ffffff !important;
 }
 
@@ -1043,8 +1043,8 @@ body,
 .o_form_button_save:hover,
 .o_form_view .btn-primary:hover,
 .o_base_settings .o_control_panel .btn-primary:hover {
-    background-color: var(--bl-hover, #5d3d54) !important;
-    border-color: var(--bl-hover, #5d3d54) !important;
+    background-color: var(--bl-hover, #0046cc) !important;
+    border-color: var(--bl-hover, #0046cc) !important;
     color: #ffffff !important;
 }
 
@@ -1084,8 +1084,8 @@ body,
 }
 
 .o_searchview:focus-within {
-    border-color: var(--bl, #714b67) !important;
-    outline: 1px solid var(--bl, #714b67) !important;
+    border-color: var(--bl, #0057ff) !important;
+    outline: 1px solid var(--bl, #0057ff) !important;
 }
 
 /* Facets (filtros activos en la barra de búsqueda) */
@@ -1094,10 +1094,10 @@ body,
     flex-direction: row !important;
     align-items: center !important;
     vertical-align: middle !important;
-    background-color: var(--bls, #f3ebf1) !important;
+    background-color: var(--bls, #edf4ff) !important;
     border: 1px solid rgba(113, 75, 103, 0.25) !important;
     border-radius: 0 !important;
-    color: var(--bl, #714b67) !important;
+    color: var(--bl, #0057ff) !important;
     margin: 1px 3px 1px 0 !important;
     height: 24px !important;
     min-height: 24px !important;
@@ -1109,7 +1109,7 @@ body,
 }
 
 .o_searchview_facet .o_searchview_facet_label {
-    background-color: var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
     color: #ffffff !important;
     border-radius: 0 !important;
     padding: 0 6px !important;
@@ -1168,7 +1168,7 @@ i.o_facet_remove {
     border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: var(--bl, #714b67) !important;
+    color: var(--bl, #0057ff) !important;
     opacity: 0.65 !important;
     cursor: pointer !important;
     flex: 0 0 20px !important;
@@ -1254,8 +1254,8 @@ i.o_facet_remove:hover {
 
 .o_list_record_selector input[type="checkbox"]:checked,
 .form-check-input:checked {
-    background-color: var(--bl, #714b67) !important;
-    border-color: var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
+    border-color: var(--bl, #0057ff) !important;
 }
 
 /* Badges y Pills en todo Odoo (Pastillas con radio de 12px según norma IBM Carbon Transporte UTA) */
@@ -1319,14 +1319,14 @@ i.o_facet_remove:hover {
 .badge.text-bg-primary,
 .badge.bg-primary,
 .text-bg-primary {
-    background-color: var(--bls, #f3ebf1) !important;
-    color: var(--bl, #714b67) !important;
+    background-color: var(--bls, #edf4ff) !important;
+    color: var(--bl, #0057ff) !important;
     border: 1px solid rgba(0, 0, 0, 0.1) !important;
 }
 
 /* Vista de Formulario de Odoo (.o_form_view) */
 .o_base_settings .settings_tab .selected {
-    box-shadow: inset 3px 0 0 var(--bl, #714b67) !important;
+    box-shadow: inset 3px 0 0 var(--bl, #0057ff) !important;
 }
 
 .o_form_view {
@@ -1469,7 +1469,7 @@ i.o_facet_remove:hover {
 }
 
 .uta-color-picker-field .uta-color-swatch-wrapper:hover {
-    border-color: var(--bl, #714b67) !important;
+    border-color: var(--bl, #0057ff) !important;
     transform: scale(1.06);
 }
 
@@ -1506,7 +1506,7 @@ i.o_facet_remove:hover {
 }
 
 .uta-color-picker-field .uta-hex-text-input:focus {
-    border-color: var(--bl, #714b67) !important;
+    border-color: var(--bl, #0057ff) !important;
     outline: none !important;
     background: #ffffff !important;
 }
