@@ -79,7 +79,7 @@ try {
   // Panel completo en una ventana alta, y con el detalle de fórmulas abierto.
   await tamano(1440, 2500); await dormir(5000); await foto('01b_panel_completo');
   if (await js(`!!document.querySelector('.fleet_formulas summary')`)) {
-    await clic('.fleet_formulas summary', '', 1500); await foto('01c_panel_formulas');
+    await clic('.fleet_formulas summary', 'Fórmula', 1500); await foto('01c_panel_formulas');
     await js(`(() => { const s = [...document.querySelectorAll('.fleet_filters select')][2]; s.value = 'real'; s.dispatchEvent(new Event('change')); })()`);
     await dormir(2000); await foto('01d_panel_reales');
     await js(`(() => { const s = [...document.querySelectorAll('.fleet_filters select')][2]; s.value = 'simulado'; s.dispatchEvent(new Event('change')); })()`);
@@ -87,6 +87,15 @@ try {
   await tamano(1440, 900);
   for (const [nombre, pestana] of [['02_monitoreo', 'Monitoreo GPS'], ['03_recorridos', 'Historial']]) {
     await clic('.tb_nav_item', pestana, 7000); await foto(nombre);
+  if (nombre === '02_monitoreo') {
+    const marco = (codigo) => js(`(() => { const d = document.querySelector('.fleet_monitor_frame').contentDocument; ${codigo} })()`);
+    if (!await marco(`const b = d.querySelector('#vehicles button'); b?.click(); return !!b;`)) {
+      errores.push({ pantalla: actual, error: 'El monitoreo no lista vehículos' });
+    }
+    await dormir(2500); await foto('02b_monitoreo_detalle');
+    await marco(`const s = d.getElementById('route'); if (s.options.length > 1) { s.selectedIndex = 1; s.dispatchEvent(new Event('change')); }`);
+    await dormir(3000); await foto('02c_monitoreo_vista_previa');
+  }
   }
   // Se abre el primer recorrido con incidencias, que es el que tiene contenido.
 await clic('.th_item', 'Con incidencias', 8000); await foto('04_historial_detalle');
@@ -98,7 +107,33 @@ await dormir(1500); await foto('05b_historial_filtrado');
 await clic('.th_filters button', 'Limpiar filtros', 2000);
 if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push({ pantalla: actual, error: 'Limpiar filtros no devolvió la lista' });
   await clic('.tb_nav_item', 'Rutas y paradas'); await foto('06_rutas');
-  await clic('.fleet_subtabs button', 'Programación'); await foto('07_programacion');
+  await clic('.fleet_route_summary_actions button', 'Programar recorrido', 4000); await foto('07_asignacion_desde_ruta');
+  // Flujo completo en la copia: guardar, rechazar el cruce, modificar y anular.
+  const elegir = (nombre, indice) => js(`(() => { const s = document.querySelector('.as select[name="${nombre}"]');
+    if (s.options.length <= ${indice}) return false; s.selectedIndex = ${indice}; s.dispatchEvent(new Event('change')); return true; })()`);
+  const salida = (horas) => js(`(() => { const i = document.querySelector('.as input[name="salida"]');
+    const d = new Date(Date.now() + ${horas} * 3600000 - new Date().getTimezoneOffset() * 60000);
+    i.value = d.toISOString().slice(0, 16); i.dispatchEvent(new Event('change')); })()`);
+  const exigir = async (condicion, caso) => { if (!await js(condicion)) errores.push({ pantalla: 'asignaciones', error: caso }); };
+  await elegir('vehiculo', 1); await salida(48); await dormir(800);
+  await exigir(`!document.querySelector('.as button[type="submit"]').disabled`, 'La asignación válida está bloqueada');
+  await clic('.as button[type="submit"]', 'Guardar', 6000); await foto('07b_asignacion_guardada');
+  await exigir(`document.querySelector('.as_message')?.textContent.includes('guardada')`, 'No confirmó el guardado');
+  await clic('.as_new', '', 1500); await elegir('ruta', 1); await elegir('vehiculo', 1); await salida(48); await dormir(800);
+  await exigir(`document.querySelector('.as button[type="submit"]').disabled && !!document.querySelector('.as_problems')`, 'No avisó del cruce de horario');
+  await foto('07c_asignacion_cruce');
+  await salida(-3); await dormir(800);
+  await exigir(`document.querySelector('.as_problems')?.textContent.includes('pasado')`, 'No avisó de la salida pasada');
+  // El servidor rechaza el cruce aunque la pantalla no lo impida.
+  await exigir(`(async () => {
+    const llamar = (model, method, args) => fetch('/web/dataset/call_kw', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({jsonrpc: '2.0', params: {model, method, args, kwargs: {}}})}).then((r) => r.json());
+    const base = (await llamar('fleet.recorrido', 'search_read', [[['estado', '=', 'programado'], ['fecha_inicio', '>', new Date().toISOString().slice(0, 19).replace('T', ' ')]], ['ruta_id', 'vehicle_id', 'fecha_inicio']])).result[0];
+    const r = await llamar('fleet.recorrido', 'guardar_asignacion', [{ruta_id: base.ruta_id[0], vehicle_id: base.vehicle_id[0], fecha_inicio: base.fecha_inicio}]);
+    return !!r.error && r.error.data.message.includes('ya está asignado'); })()`, 'El servidor aceptó un cruce de horario');
+  await clic('.as .th_item', 'Programada', 1500);
+  await clic('.as .th_actions button', 'Anular', 1000); await foto('07d_asignacion_confirmar');
+  await clic('.as .th_actions button', 'Conservar', 1000)
   if (await js(`[...document.querySelectorAll('.tb_nav_item')].some((x) => x.textContent.trim() === 'Métricas')`)) {
     await clic('.tb_nav_item', 'Métricas'); await foto('08_metricas');
   }
@@ -125,7 +160,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
     }
   }
   await ir('/fleet_rutas/mapa/vivo', 3000);
-  if (!await js(`!assignRoute.toString().includes('__CSRF__') && assignRoute.toString().includes('csrf_token=')`)) {
+  if (!await js(`typeof DATOS === 'object' && DATOS.csrf.length > 20 && !!window.MonitorLogic && !!document.querySelector('#vehicles button')`)) {
     errores.push({ pantalla: 'csrf', error: 'El mapa en vivo no envía el token' });
   }
   // Asistente de rutas completo sobre la copia temporal.
@@ -152,6 +187,8 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await tamano(390, 844, true);
   await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 10000);
   await clic('.tb_nav_item', 'Indicadores'); await foto('14_panel_movil');
+  await clic('.tb_nav_item', 'Monitoreo GPS', 6000); await foto('14d_monitoreo_movil');
+  await clic('.tb_nav_item', 'Asignaciones', 5000); await foto('14e_asignaciones_movil');
   await clic('.tb_nav_item', 'Historial', 5000); await foto('14b_historial_movil');
   await clic('.th_item', '', 6000); await foto('14c_historial_movil_detalle');
   await entrar('ui_pasajero');

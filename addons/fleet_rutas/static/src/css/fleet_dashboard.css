@@ -1639,3 +1639,30 @@ i.o_facet_remove:hover {
   border: 0 !important; background: none !important; min-height: 0; height: auto; width: auto;
   color: var(--bl) !important; text-align: left;
 }
+
+/* El monitoreo ocupa el alto disponible: lista, mapa y detalle se ven sin desplazar la página. */
+.o_fleet_rutas_dashboard .fleet_monitor_card { padding: 0; margin: 0; }
+.o_fleet_rutas_dashboard .fleet_monitor_frame { display: block; width: 100%; height: calc(100vh - 170px); min-height: 480px; border: 0; }
+@media (max-width: 760px) { .o_fleet_rutas_dashboard .fleet_monitor_frame { height: calc(100vh - 140px); } }
+
+/* Indicadores. Colores de serie fijos y validados para daltonismo (no dependen del tema). */
+.o_fleet_rutas_dashboard .serie_cumplimiento { background: #0057ff !important; }
+.o_fleet_rutas_dashboard .serie_puntualidad { background: #e8710a !important; }
+.o_fleet_rutas_dashboard .serie_paradas { background: #0f9d76 !important; }
+.o_fleet_rutas_dashboard .card.fleet_kpi { display: flex !important; flex-direction: row !important; gap: 12px; align-items: flex-start; }
+.o_fleet_rutas_dashboard .fleet_kpi_icon { flex: none; display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50% !important; background: var(--bls); color: var(--bl); font-size: 18px; }
+.o_fleet_rutas_dashboard .fleet_charts { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.o_fleet_rutas_dashboard .fleet_legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }
+.o_fleet_rutas_dashboard .fleet_legend li { display: flex; align-items: center; gap: 6px; }
+.o_fleet_rutas_dashboard .fleet_legend i { width: 12px; height: 12px; }
+.o_fleet_rutas_dashboard .fleet_chart_group { margin-bottom: 14px; }
+.o_fleet_rutas_dashboard .fleet_chart_group .btn.btn-link { border: 0 !important; background: transparent !important; min-height: 0; }
+.o_fleet_rutas_dashboard .fleet_chart_row { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; align-items: center; margin-top: 2px; font-size: 12px; }
+.o_fleet_rutas_dashboard .fleet_chart_row u { display: block; height: 12px; background: #f0f1f3; text-decoration: none; }
+.o_fleet_rutas_dashboard .fleet_chart_row u i { display: block; height: 100%; border-radius: 0 4px 4px 0 !important; }
+.o_fleet_rutas_dashboard .fleet_sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.o_fleet_rutas_dashboard .fleet_trend_bars i.serie_cumplimiento,
+.o_fleet_rutas_dashboard .fleet_trend_bars i.serie_puntualidad { opacity: 1; }
+.o_fleet_rutas_dashboard .fleet_card_head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+@media (max-width: 991.98px) { .o_fleet_rutas_dashboard .fleet_charts { grid-template-columns: minmax(0, 1fr); } }

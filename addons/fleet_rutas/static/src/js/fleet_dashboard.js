@@ -4,14 +4,16 @@ import { Component, useState, onMounted, onWillUnmount, useRef, xml } from "@odo
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import {
-  byRoute, compare, dailyTrend, formatValue, incidentsByType, periodRange, resolveOrigin,
-  selectTrips, summarize,
+  SERIES, byRoute, compare, dailyTrend, formatValue, incidentsByType, periodRange, resolveOrigin,
+  routeChart, selectTrips, summarize,
 } from "@fleet_rutas/js/dashboard_metrics";
 import { STATES, TYPES } from "@fleet_rutas/js/history_logic";
 import { TripHistory } from "@fleet_rutas/js/trip_history";
+import { TripAssignments } from "@fleet_rutas/js/trip_assignments";
 const TABS = [
   { id: "panel", label: "Indicadores", icon: "fa-dashboard" },
   { id: "monitoreo", label: "Monitoreo GPS", icon: "fa-map-marker" },
+  { id: "asignaciones", label: "Asignaciones", icon: "fa-calendar-check-o" },
   { id: "recorridos", label: "Historial", icon: "fa-road" },
   { id: "rutas", label: "Rutas y paradas", icon: "fa-calendar" },
   { id: "sync", label: "Sincronización", icon: "fa-refresh" },
@@ -105,7 +107,7 @@ const METRICS = [
   ],
 ];
 class FleetRutasDashboard extends Component {
-  static components = { TripHistory };
+  static components = { TripHistory, TripAssignments };
   setup() {
     this.rpc = useService("rpc");
     this.actionService = useService("action");
@@ -122,7 +124,7 @@ class FleetRutasDashboard extends Component {
     const requested = this.props.action?.context?.fleet_tab;
     this.state = useState({
       tab: [requested, saved.tab, old].find((id) => TABS.some((t) => t.id === id)) || "panel",
-      routeTab: saved.routeTab === "programacion" ? "programacion" : "lista",
+      assignRouteId: null,
       tripId: saved.tripId || null,
       activeId: null,
       routeId: null,
@@ -166,7 +168,6 @@ class FleetRutasDashboard extends Component {
         "fleet_dashboard_navigation",
         JSON.stringify({
           tab: this.state.tab,
-          routeTab: this.state.routeTab,
           tripId: this.state.tripId,
         }),
       );
@@ -176,6 +177,7 @@ class FleetRutasDashboard extends Component {
     window.dispatchEvent(new CustomEvent("fleet-tab-changed", { detail: this.state.tab }));
   }
   setTab(id) {
+    if (id !== "asignaciones") this.state.assignRouteId = null;
     this.state.tab = id;
     this.save();
     this.announceTab();
@@ -192,10 +194,6 @@ class FleetRutasDashboard extends Component {
   }
   get traccarBlocked() {
     return window.location.protocol === "https:" && this.state.traccarUrl.startsWith("http:");
-  }
-  setRouteTab(id) {
-    this.state.routeTab = id;
-    this.save();
   }
   openNewRoute() {
     window.location.assign("/fleet_rutas/rutas/nueva");
@@ -288,6 +286,11 @@ class FleetRutasDashboard extends Component {
     } while (batch.length === 200);
     return result;
   }
+  /** Lectura completa después de guardar, esperando la que esté en marcha. */
+  async reload() {
+    while (this.inFlight && !this.disposed) await new Promise((done) => setTimeout(done, 100));
+    await this.loadData();
+  }
   async loadData() {
     if (this.inFlight || this.disposed) return;
     this.inFlight = true;
@@ -300,6 +303,7 @@ class FleetRutasDashboard extends Component {
               "name",
               "ruta_id",
               "vehicle_id",
+              "conductor_id",
               "fecha_inicio",
               "fecha_fin_estimada",
               "fecha_inicio_real",
@@ -342,6 +346,7 @@ class FleetRutasDashboard extends Component {
           this.rows("fleet.vehicle", [
             "display_name",
             "license_plate",
+            "traccar_tracking_enabled",
             "traccar_device_id",
             "traccar_unique_id",
             "traccar_device_status",
@@ -468,14 +473,15 @@ class FleetRutasDashboard extends Component {
     const trips = pick(range.current);
     const summary = summarize(trips, s.metrics, s.incidents);
     const before = range.previous ? summarize(pick(range.previous), s.metrics, s.incidents) : null;
-    const card = (name, field, unit, better, detail = "") => ({
-      name, unit, detail,
+    const goals = { 1: "Mejor si sube", [-1]: "Mejor si baja" };
+    const card = (icon, name, field, unit, better, detail = "") => ({
+      icon, name, unit, detail: detail || goals[better] || "",
       value: formatValue(summary[field]),
       change: before ? compare(summary[field], before[field], better) : null,
     });
     const frequency = summary.frecuencia_incidencias;
     const incidentsCard = {
-      name: "Incidencias", unit: "eventos", value: String(summary.incidents),
+      icon: "fa-exclamation-triangle", name: "Incidencias", unit: "eventos", value: String(summary.incidents),
       detail: frequency === null ? "Frecuencia sin muestra" : `${frequency.toFixed(2)} por hora de operación`,
       change: before ? compare(summary.incidents, before.incidents, -1) : null,
     };
@@ -483,32 +489,34 @@ class FleetRutasDashboard extends Component {
     const pending = s.incidents.filter((i) => ids.has(i.recorrido_id[0]) && !i.resuelta);
     const synced = s.metrics.filter((m) => ids.has(m.recorrido_id[0]) && m.calidad_sync_disponible).length;
     const validated = s.metrics.filter((m) => ids.has(m.recorrido_id[0]) && m.deteccion_validada).length;
-    const quality = (name, field, unit, detail) => ({ name, unit, detail, value: formatValue(summary[field]) });
+    const quality = (icon, name, field, unit, detail) => ({ icon, name, unit, detail, value: formatValue(summary[field]) });
     const routes = s.routes.filter((r) => !s.routeFilter || r.id === Number(s.routeFilter));
     return {
       origin,
       summary,
       cards: [
-        card("Cumplimiento de rutas", "pct_cumplimiento_ruta", "%", 1),
-        card("Puntualidad", "pct_puntualidad", "%", 1),
-        card("Retraso promedio", "retraso_promedio_min", "min", -1),
-        card("Paradas cumplidas", "pct_paradas_cumplidas", "%", 1),
-        card("Desviación de ruta", "pct_desviacion_ruta", "%", -1),
-        card("Diferencia de distancia", "diferencia_distancia_km", "km", 0, "Recorrida menos estimada"),
-        card("Tiempo de recorrido", "duracion_real_min", "min", 0, "Promedio"),
+        card("fa-check-circle", "Cumplimiento de rutas", "pct_cumplimiento_ruta", "%", 1),
+        card("fa-clock-o", "Puntualidad", "pct_puntualidad", "%", 1),
+        card("fa-hourglass-half", "Retraso promedio", "retraso_promedio_min", "min", -1),
+        card("fa-map-marker", "Paradas cumplidas", "pct_paradas_cumplidas", "%", 1),
+        card("fa-random", "Desviación de ruta", "pct_desviacion_ruta", "%", -1),
+        card("fa-arrows-h", "Diferencia de distancia", "diferencia_distancia_km", "km", 0, "Recorrida menos estimada"),
+        card("fa-road", "Tiempo de recorrido", "duracion_real_min", "min", 0, "Promedio"),
         incidentsCard,
       ],
       quality: [
-        quality("Integridad GPS", "integridad_gps_pct", "%", `${summary.measured} recorridos medidos`),
-        quality("Exactitud Traccar–Odoo", "exactitud_sincronizacion_pct", "%",
+        quality("fa-signal", "Integridad GPS", "integridad_gps_pct", "%", `${summary.measured} recorridos medidos`),
+        quality("fa-exchange", "Exactitud Traccar–Odoo", "exactitud_sincronizacion_pct", "%",
           synced ? `${synced} con datos originales de Traccar` : "Requiere posiciones recibidas de Traccar"),
-        quality("Tiempo del cálculo", "tiempo_respuesta_ms", "ms", "Solo el cálculo; excluye red e interfaz"),
-        quality("Precisión de incidencias", "tasa_verdaderos_positivos_pct", "%",
+        quality("fa-tachometer", "Tiempo del cálculo", "tiempo_respuesta_ms", "ms", "Solo el cálculo; excluye red e interfaz"),
+        quality("fa-bullseye", "Precisión de incidencias", "tasa_verdaderos_positivos_pct", "%",
           validated ? `${validated} recorridos con eventos validados` : "Requiere validar incidencias"),
       ],
       routes: byRoute(routes, trips, s.metrics, s.incidents),
+      chart: routeChart(byRoute(routes, trips, s.metrics, s.incidents)),
+      series: SERIES,
       trend: dailyTrend(trips, s.metrics, s.incidents),
-      incidentBars: incidentsByType(TYPES, trips, s.incidents),
+      incidentBars: incidentsByType(TYPES, trips, s.incidents).filter((i) => i.count),
       pending: pending.slice(0, 5),
       pendingTotal: pending.length,
       recent: trips.filter((t) => t.estado !== "programado").slice(0, 5),
@@ -581,6 +589,11 @@ class FleetRutasDashboard extends Component {
     this.save();
     this.announceTab();
   }
+  /** Abre una asignación nueva con la ruta ya elegida. */
+  assignRoute(routeId) {
+    this.state.assignRouteId = routeId;
+    this.setTab("asignaciones");
+  }
   get GrafanaDashboard() {
     const actions = registry.category("actions");
     return actions.contains("fleet_reports.grafana_dashboard")
@@ -592,10 +605,8 @@ class FleetRutasDashboard extends Component {
       panel: "fleet_rutas.action_fleet_metricas",
       monitoreo: "fleet_rutas.action_fleet_posicion_gps",
       recorridos: "fleet_rutas.action_fleet_recorrido",
-      rutas:
-        this.state.routeTab === "programacion"
-          ? "fleet_rutas.action_fleet_recorrido"
-          : "fleet_rutas.action_fleet_ruta",
+      rutas: "fleet_rutas.action_fleet_ruta",
+      asignaciones: "fleet_rutas.action_fleet_recorrido",
       sync: "fleet_rutas.action_fleet_traccar_sync",
     };
     this.actionService.doAction(actions[this.state.tab]);
@@ -632,9 +643,10 @@ FleetRutasDashboard.template = xml/* xml */`
     <div class="hd" t-if="state.tab !== 'grafana' &amp;&amp; state.tab !== 'traccar'">
       <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
       <div class="fleet_toolbar">
-        <span class="lb" t-if="state.updated">Lectura: <t t-esc="state.updated" />
+        <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'monitoreo'">Lectura: <t t-esc="state.updated" />
         </span>
-        <button class="btn s" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
+        <span class="lb" t-if="state.tab === 'monitoreo'">Se actualiza cada 5 segundos</span>
+        <button class="btn s" t-if="state.tab !== 'monitoreo'" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
         <button class="btn p uta-btn-primary" t-if="state.tab !== 'recorridos'" t-on-click="openRecords">Ver registros</button>
       </div>
     </div>
@@ -674,22 +686,49 @@ FleetRutasDashboard.template = xml/* xml */`
       <h3 class="fleet_section_title">Operación del transporte</h3>
       <div class="g g4">
         <div class="card fleet_kpi" t-foreach="d.cards" t-as="m" t-key="m.name">
-          <div class="lb" t-esc="m.name" />
-          <div t-att-class="'big' + (m.value==='Sin muestra' ? ' empty' : '')">
-            <t t-esc="m.value" /> <small t-if="m.value!=='Sin muestra'" t-esc="m.unit" />
+          <span class="fleet_kpi_icon" aria-hidden="true"><i t-att-class="'fa ' + m.icon" /></span>
+          <div>
+            <div class="lb" t-esc="m.name" />
+            <div t-att-class="'big' + (m.value==='Sin muestra' ? ' empty' : '')">
+              <t t-esc="m.value" /> <small t-if="m.value!=='Sin muestra'" t-esc="m.unit" />
+            </div>
+            <div class="lb" t-if="m.detail" t-esc="m.detail" />
+            <div t-if="m.change" t-att-class="'fleet_change ' + m.change.tone" t-esc="m.change.text" />
           </div>
-          <div class="lb" t-if="m.detail" t-esc="m.detail" />
-          <div t-if="m.change" t-att-class="'fleet_change ' + m.change.tone" t-esc="m.change.text" />
         </div>
       </div>
 
-      <section class="card">
-        <h3>Mapa en vivo: ruta, rastro e incidencias</h3>
-        <iframe class="fleet_map_frame fleet_panel_map" title="Mapa en vivo del panel" src="/fleet_rutas/mapa/vivo?panel=1" />
-      </section>
+      <div class="g fleet_charts">
+        <section class="card">
+          <h3>Resultados por ruta</h3>
+          <ul class="fleet_legend">
+            <li t-foreach="d.series" t-as="s" t-key="s.key"><i t-att-class="'serie_' + s.key" /><t t-esc="s.name" /></li>
+          </ul>
+          <div class="fleet_chart_group" t-foreach="d.chart.groups" t-as="g" t-key="g.id">
+            <button type="button" class="btn btn-link p-0 text-start" title="Filtrar por esta ruta" t-on-click="()=&gt;state.routeFilter=String(g.id)">
+              <b t-esc="g.name" /></button>
+            <span class="lb"> · <t t-esc="g.measured" /> recorridos medidos</span>
+            <div class="fleet_chart_row" t-foreach="g.bars" t-as="b" t-key="b.key" t-att-title="g.name + ' · ' + b.name + ': ' + b.label">
+              <span class="fleet_sr" t-esc="b.name + ': '" />
+              <u><i t-att-class="'serie_' + b.key" t-att-style="'width:' + b.width + '%'" /></u>
+              <span t-esc="b.label" />
+            </div>
+          </div>
+          <p t-if="!d.chart.groups.length">Sin recorridos medidos en la selección.</p>
+          <p class="lb" t-if="d.chart.without.length">Sin mediciones: <t t-esc="d.chart.without.join(', ')" />.</p>
+        </section>
+        <section class="card">
+          <h3>Incidencias más frecuentes (<t t-esc="d.summary.incidents" />)</h3>
+          <div class="hb" t-foreach="d.incidentBars" t-as="i" t-key="i.type">
+            <p><span t-esc="i.name" /><b><t t-esc="i.count" /> · <t t-esc="Math.round(i.share)" /> %</b></p>
+            <u><i t-att-style="'width:'+i.width+'%;'" /></u>
+          </div>
+          <p t-if="!d.incidentBars.length">Sin incidencias en la selección.</p>
+        </section>
+      </div>
 
-      <section class="card">
-        <h3>Comparación entre rutas</h3>
+      <details class="card fleet_formulas">
+        <summary>Tabla comparativa entre rutas</summary>
         <div class="tw">
           <table class="uta-table">
             <thead><tr><th>Ruta</th><th>Distancia (km)</th><th>Recorridos</th><th>Cumplimiento %</th><th>Puntualidad %</th><th>Retraso (min)</th><th>Desviación %</th><th>Distancia GPS (km)</th><th>Tiempo (min)</th><th>Incidencias</th></tr></thead>
@@ -712,65 +751,20 @@ FleetRutasDashboard.template = xml/* xml */`
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
 
-      <div class="g g2">
-        <section class="card">
-          <h3>Evolución por día</h3>
-          <p class="lb">Puntualidad (barra oscura) y cumplimiento (barra clara), en %.</p>
-          <div class="fleet_trend" t-if="d.trend.length">
-            <div class="fleet_trend_day" t-foreach="d.trend" t-as="day" t-key="day.key"
-                 t-att-title="day.label+': puntualidad '+show(day.pct_puntualidad)+' %, cumplimiento '+show(day.pct_cumplimiento_ruta)+' %, '+day.measured+' recorridos'">
-              <div class="fleet_trend_bars">
-                <i class="a" t-att-style="'height:'+(day.pct_puntualidad || 0)+'%'" />
-                <i class="b" t-att-style="'height:'+(day.pct_cumplimiento_ruta || 0)+'%'" />
-              </div>
-              <small t-esc="day.label" />
-              <small><t t-esc="Math.round(day.pct_puntualidad || 0)" /> / <t t-esc="Math.round(day.pct_cumplimiento_ruta || 0)" /></small>
-            </div>
-          </div>
-          <p t-else="">Sin recorridos medidos en la selección.</p>
-        </section>
-        <section class="card">
-          <h3>Incidencias más frecuentes (<t t-esc="d.summary.incidents" />)</h3>
-          <div class="hb" t-foreach="d.incidentBars" t-as="i" t-key="i.type">
-            <p><span t-esc="i.name" /><b><t t-esc="i.count" /> · <t t-esc="Math.round(i.share)" /> %</b></p>
-            <u><i t-att-style="'width:'+i.width+'%;'" /></u>
-          </div>
-        </section>
-      </div>
-
-      <div class="g g2">
-        <section class="card">
-          <h3>Incidencias pendientes (<t t-esc="d.pendingTotal" />)</h3>
-          <div class="fleet_list" t-foreach="d.pending" t-as="i" t-key="i.id">
-            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(i.recorrido_id[0])">
-              <b t-esc="type(i.tipo)" /> · <t t-esc="stamp(i.timestamp)" />
-            </button>
-            <div class="lb" t-esc="i.descripcion" />
-          </div>
-          <p t-if="!d.pending.length">No hay incidencias pendientes.</p>
-        </section>
-        <section class="card">
-          <h3>Últimos recorridos</h3>
-          <div class="fleet_list" t-foreach="d.recent" t-as="t" t-key="t.id">
-            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(t.id)">
-              <b t-esc="label(t.ruta_id)" /> · <t t-esc="stamp(t.fecha_inicio)" />
-            </button>
-            <div class="lb"><t t-esc="vehicleLabel(t.vehicle_id)" /> · <span t-att-class="badge(t.estado)" t-esc="status(t.estado)" /> · <t t-esc="origin(t)" /></div>
-          </div>
-          <p t-if="!d.recent.length">Sin recorridos en la selección.</p>
-        </section>
-      </div>
-
-      <h3 class="fleet_section_title">Calidad del sistema</h3>
+      <h3 class="fleet_section_title">Calidad del software</h3>
       <div class="g g4">
         <div class="card fleet_kpi" t-foreach="d.quality" t-as="m" t-key="m.name">
-          <div class="lb" t-esc="m.name" />
-          <div t-att-class="'big' + (m.value==='Sin muestra' ? ' empty' : '')">
-            <t t-esc="m.value" /> <small t-if="m.value!=='Sin muestra'" t-esc="m.unit" />
+          <span class="fleet_kpi_icon" aria-hidden="true"><i t-att-class="'fa ' + m.icon" /></span>
+          <div>
+            <div class="lb" t-esc="m.name" />
+            <div t-att-class="'big' + (m.value==='Sin muestra' ? ' empty' : '')">
+              <t t-esc="m.value" /> <small t-if="m.value!=='Sin muestra'" t-esc="m.unit" />
+            </div>
+            <div class="lb" t-if="m.detail" t-esc="m.detail" />
+            <div t-if="m.change" t-att-class="'fleet_change ' + m.change.tone" t-esc="m.change.text" />
           </div>
-          <div class="lb" t-esc="m.detail" />
         </div>
       </div>
       <details class="card fleet_formulas">
@@ -786,45 +780,64 @@ FleetRutasDashboard.template = xml/* xml */`
           </table>
         </div>
       </details>
+
+      <h3 class="fleet_section_title">Seguimiento</h3>
+      <div class="g fleet_charts">
+        <section class="card">
+          <h3>Evolución por día</h3>
+          <ul class="fleet_legend">
+            <li t-foreach="d.series.slice(0, 2)" t-as="s" t-key="s.key"><i t-att-class="'serie_' + s.key" /><t t-esc="s.name" /> (%)</li>
+          </ul>
+          <div class="fleet_trend" t-if="d.trend.length">
+            <div class="fleet_trend_day" t-foreach="d.trend" t-as="day" t-key="day.key"
+                 t-att-title="day.label+': puntualidad '+show(day.pct_puntualidad)+' %, cumplimiento '+show(day.pct_cumplimiento_ruta)+' %, '+day.measured+' recorridos'">
+              <div class="fleet_trend_bars">
+                <i class="serie_cumplimiento" t-att-style="'height:'+(day.pct_cumplimiento_ruta || 0)+'%'" />
+                <i class="serie_puntualidad" t-att-style="'height:'+(day.pct_puntualidad || 0)+'%'" />
+              </div>
+              <small t-esc="day.label" />
+              <small><t t-esc="Math.round(day.pct_cumplimiento_ruta || 0)" /> / <t t-esc="Math.round(day.pct_puntualidad || 0)" /></small>
+            </div>
+          </div>
+          <p t-else="">Sin recorridos medidos en la selección.</p>
+        </section>
+        <section class="card">
+          <h3>Incidencias pendientes (<t t-esc="d.pendingTotal" />)</h3>
+          <div class="fleet_list" t-foreach="d.pending" t-as="i" t-key="i.id">
+            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(i.recorrido_id[0])">
+              <b t-esc="type(i.tipo)" /> · <t t-esc="stamp(i.timestamp)" />
+            </button>
+            <div class="lb" t-esc="i.descripcion" />
+          </div>
+          <p t-if="!d.pending.length">No hay incidencias pendientes.</p>
+        </section>
+      </div>
+      <div class="g g2">
+        <section class="card">
+          <h3>Últimos recorridos</h3>
+          <div class="fleet_list" t-foreach="d.recent" t-as="t" t-key="t.id">
+            <button class="btn btn-link p-0 text-start" t-on-click="()=&gt;this.selectTrip(t.id)">
+              <b t-esc="label(t.ruta_id)" /> · <t t-esc="stamp(t.fecha_inicio)" />
+            </button>
+            <div class="lb"><t t-esc="vehicleLabel(t.vehicle_id)" /> · <span t-att-class="badge(t.estado)" t-esc="status(t.estado)" /> · <t t-esc="origin(t)" /></div>
+          </div>
+          <p t-if="!d.recent.length">Sin recorridos en la selección.</p>
+        </section>
+      <section class="card">
+        <div class="fleet_card_head"><h3>Mapa en vivo</h3><button type="button" class="btn s" t-on-click="()=&gt;this.setTab('monitoreo')">Abrir monitoreo</button></div>
+        <iframe class="fleet_map_frame fleet_panel_map" title="Mapa en vivo del panel" src="/fleet_rutas/mapa/vivo?panel=1" />
+      </section>
+
+      </div>
     </t>
     <t t-if="state.tab==='monitoreo'">
-      <div class="card">
-        <iframe class="fleet_map_frame" title="Mapa general de monitoreo en vivo"
-                src="/fleet_rutas/mapa/vivo" />
+      <div class="card fleet_monitor_card">
+        <iframe class="fleet_monitor_frame" title="Monitoreo de vehículos en vivo" src="/fleet_rutas/mapa/vivo" />
       </div>
-      <section class="card">
-        <h3>Vehículos y última posición</h3>
-        <div class="tw">
-          <table class="uta-table">
-            <thead>
-              <tr>
-                <th>Vehículo</th>
-                <th>Estado GPS</th>
-                <th>Última posición</th>
-                <th>Fecha</th>
-                <th>Velocidad</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr t-foreach="state.vehicles" t-as="v" t-key="v.id">
-                <td t-esc="v.display_name || v.license_plate" />
-                <td>
-                  <span t-att-class="stale(v)?'pill am':'pill gn'" t-esc="stale(v)?'Desactualizado':'Reciente'" />
-                </td>
-                <td>
-                  <t t-if="v.traccar_last_update">
-                    <t t-esc="v.traccar_last_latitude" />, <t t-esc="v.traccar_last_longitude" />
-                  </t>
-                  <t t-else="">Sin posición</t>
-                </td>
-                <td t-esc="stamp(v.traccar_last_update)" />
-                <td>
-                  <t t-esc="v.traccar_last_speed" /> km/h</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+    </t>
+    <t t-if="state.tab==='asignaciones' &amp;&amp; !state.loading">
+      <TripAssignments trips="state.trips" routes="state.routes" vehicles="state.vehicles" stops="state.stops"
+                       routeId="state.assignRouteId" reload.bind="reload" />
     </t>
     <t t-if="state.tab==='recorridos' &amp;&amp; !state.loading">
       <TripHistory trips="state.trips" routes="state.routes" vehicles="state.vehicles" stops="state.stops"
@@ -832,11 +845,6 @@ FleetRutasDashboard.template = xml/* xml */`
                    onSelect.bind="selectTrip" />
     </t>
     <t t-if="state.tab==='rutas'">
-      <nav class="fleet_subtabs" aria-label="Rutas y programación">
-        <button t-att-class="state.routeTab==='lista'?'btn p':'btn s'" t-on-click="()=&gt;this.setRouteTab('lista')">Rutas</button>
-        <button t-att-class="state.routeTab==='programacion'?'btn p':'btn s'" t-on-click="()=&gt;this.setRouteTab('programacion')">Programación</button>
-      </nav>
-      <t t-if="state.routeTab==='lista'">
         <div class="fleet_route_toolbar">
           <div class="fleet_route_actions">
             <input t-ref="routeImportInput" class="fleet_route_import_input" type="file" accept=".json,application/json"
@@ -869,6 +877,9 @@ FleetRutasDashboard.template = xml/* xml */`
               <div class="fleet_route_summary_header">
                 <h3 t-esc="selectedRoute.name" />
                 <div class="fleet_route_summary_actions">
+                  <button class="btn p" t-on-click="()=&gt;this.assignRoute(selectedRoute.id)">
+                    <i class="fa fa-calendar-plus-o" /> Programar recorrido
+                  </button>
                   <button class="btn s" t-on-click="openRoutePath">
                     <i class="fa fa-road" /> Trazado
                   </button>
@@ -914,35 +925,6 @@ FleetRutasDashboard.template = xml/* xml */`
             </div>
           </section>
         </div>
-      </t>
-      <div t-else="" class="card">
-        <h3>Programación de salidas</h3>
-        <div class="tw">
-          <table class="uta-table">
-            <thead>
-              <tr>
-                <th>Salida</th>
-                <th>Fin estimado</th>
-                <th>Vehículo</th>
-                <th>Ruta</th>
-                <th>Origen</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr t-foreach="programming" t-as="t" t-key="t.id">
-                <td t-esc="stamp(t.fecha_inicio)" />
-                <td t-esc="stamp(t.fecha_fin_estimada)" />
-                <td t-esc="vehicleLabel(t.vehicle_id)" />
-                <td t-esc="label(t.ruta_id)" />
-                <td t-esc="origin(t)" />
-                <td t-esc="status(t.estado)" />
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p t-if="!programming.length">Sin salidas programadas ni en curso.</p>
-      </div>
     </t>
     <t t-if="state.tab==='sync'">
       <div class="hd">

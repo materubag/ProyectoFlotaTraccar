@@ -64,6 +64,15 @@ caso('barras proporcionales y ordenadas', () => {
   assert.deepEqual(b.map((x) => [x.type, x.count, x.width]), [['retraso', 2, 100], ['desviacion', 1, 50], ['velocidad', 0, 0]]);
 });
 
+caso('el gráfico por ruta no dibuja como cero lo que no se midió', () => {
+  const g = m.routeChart([
+    { id: 1, name: 'A', measured: 2, pct_cumplimiento_ruta: 50, pct_puntualidad: null, pct_paradas_cumplidas: 120 },
+    { id: 2, name: 'B', measured: 0 }]);
+  assert.deepEqual(g.groups.map((x) => x.id), [1]);
+  assert.deepEqual(g.without, ['B']);
+  assert.deepEqual(g.groups[0].bars.map((b) => b.label), ['50.0 %', 'Sin muestra', '120.0 %']);
+  assert.deepEqual(g.groups[0].bars.map((b) => b.width), [50, 0, 100]);
+});
 let fallos = 0;
 for (const [nombre, fn] of casos) {
   try { fn(); console.log('ok  ', nombre); } catch (e) { fallos++; console.log('FALLA', nombre, e.message); }

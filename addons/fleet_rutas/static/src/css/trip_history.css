@@ -55,3 +55,17 @@
   .o_fleet_rutas_dashboard .th_compare td { padding: 8px 4px; font-size: 12px; }
   .o_fleet_rutas_dashboard .th_detail .btn.th_back { display: inline-flex !important; align-items: center; gap: 6px; margin-bottom: 12px; }
 }
+
+/* Asignaciones: misma estructura de lista y detalle que el historial. */
+.o_fleet_rutas_dashboard .as_new { width: 100%; margin-bottom: 10px; }
+.o_fleet_rutas_dashboard .as_filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.o_fleet_rutas_dashboard .as label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; color: var(--mu); }
+.o_fleet_rutas_dashboard .as select,
+.o_fleet_rutas_dashboard .as input { width: 100%; min-width: 0; height: 38px; padding: 0 8px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); font-size: 14px; }
+.o_fleet_rutas_dashboard .as .th_list h3 { margin: 14px 0 8px; font-size: 14px; }
+.o_fleet_rutas_dashboard .as form h2 { margin: 0 0 8px; font-size: 20px; }
+.o_fleet_rutas_dashboard .as_fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 12px; padding: 0; border: 0; }
+.o_fleet_rutas_dashboard .as_problems { margin: 0 0 12px; padding: 8px 8px 8px 28px; background: var(--ams); color: var(--am); }
+.o_fleet_rutas_dashboard .as_message { padding: 8px 12px; background: var(--gns); color: var(--gn); }
+.o_fleet_rutas_dashboard .as_message.error { background: var(--rds); color: var(--rd); }
+.o_fleet_rutas_dashboard .btn.as_danger { border-color: var(--rd) !important; color: var(--rd) !important; }

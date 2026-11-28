@@ -525,7 +525,40 @@ Los clics se cuentan sobre la interfaz; el tiempo y los errores de personas aún
 
 **Actuar.** Instancia actualizada con respaldo. Pendiente: estilo de monitoreo e indicadores, pantalla de asignación y prueba de usabilidad con participantes.
 
-### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
+### Ciclo 3e — realizado (28/11/2026): monitoreo e indicadores (O3, U02, U05, U06)
+
+**Planificar.** El monitoreo repetía los vehículos en un panel y en una tabla, mostraba los botones de asignación en cada tarjeta y avisaba con ventanas emergentes. En el panel, el mapa ocupaba la primera pantalla y la comparación entre rutas era una tabla de diez columnas.
+
+**Hacer.**
+- Monitoreo en una pantalla: contadores que filtran (todos, en recorrido, con señal, sin señal), búsqueda, lista ordenada por urgencia, mapa y detalle del vehículo seleccionado con puntos de control (visitado, siguiente, sin visitar, pendiente) e incidencias.
+- La asignación aparece solo en el detalle de un vehículo sin recorrido en curso; los mensajes se muestran en la página; se avisa si se pierde la conexión.
+- La página del monitoreo pasó de texto dentro del controlador a `static/monitor/` (HTML, CSS, interfaz y reglas separadas); todo texto de usuarios se inserta como texto, no como HTML.
+- Indicadores: tarjetas con icono y sentido de mejora, gráfico por ruta (colores validados para daltonismo, con valores y tabla alternativa), incidencias por tipo, calidad del software, seguimiento y el mapa en vivo al final. Una ruta sin mediciones se indica como tal, no como cero.
+
+**Verificar.** Reglas del monitoreo 9/9, indicadores 12/12, historial 16/16, 106 pruebas unitarias y capturas en una copia temporal con un recorrido simulado en curso, sin errores (`usabilidad/monitoreo_indicadores/`). La revisión visual permitió corregir el encuadre cuando el vehículo está lejos de la ruta y la disposición de las tarjetas; el último ajuste de encuadre al seleccionar un vehículo no se volvió a capturar.
+
+**Actuar.** Instancia actualizada con respaldo. Pendiente: pantalla de asignación y prueba de usabilidad con participantes.
+
+### Ciclo 3f — realizado (28/11/2026): asignaciones validadas (O3, U12)
+
+**Planificar.** Programar un recorrido exigía salir al formulario genérico; el sistema aceptaba dos recorridos del mismo vehículo o conductor a la misma hora y salidas pasadas, y "Asignar" en el monitoreo reemplazaba la ruta de la última salida programada del vehículo.
+
+**Hacer.**
+- Pantalla propia: lista de recorridos en curso, próximos y vencidos; formulario de ruta, vehículo, salida y conductor; llegada estimada y puntos de control con su hora prevista; guardar, iniciar, anular (con confirmación) y abrir ficha.
+- Reglas en el servidor (`guardar_asignacion`): datos obligatorios, ruta activa con dos paradas o más, vehículo con GPS, salida no pasada, sin cruces de vehículo ni de conductor, solo se modifican programados. La pantalla avisa antes de guardar.
+- El monitoreo usa las mismas reglas: reutiliza solo una salida de la misma ruta dentro de una hora; ya no sobrescribe otras.
+- "Rutas y paradas" pierde la subpestaña Programación (duplicada) y gana "Programar recorrido".
+
+| Tarea T4 (programar un recorrido) | Antes | Después |
+|---|---|---|
+| Camino desde el inicio | Rutas y programación → Programación → Ver registros → New | Asignaciones → Nueva asignación |
+| Aviso de cruce de horario | No existía | Antes de guardar y en el servidor |
+
+**Verificar.** Reglas de pantalla 13/13 (`prueba_asignaciones.mjs`), reglas del servidor en pytest (111 pruebas en total), integración sobre una copia de la base 14/14 (`ciclo_asignaciones/pruebas.json`) y flujo guardar, cruce, salida pasada, rechazo del servidor y anulación en la interfaz de una copia, sin errores (`usabilidad/asignaciones/`).
+
+**Actuar.** Instancia actualizada con respaldo. Limitación: el formulario genérico ("Ver registros") no aplica estas reglas de cruce. Pendiente: prueba de usabilidad con participantes.
+
+ y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|
 | P | Quality Gate: 0 bugs y vulnerabilidades críticas, cobertura ≥ 70 % en lógica propia, duplicación ≤ 3 % |

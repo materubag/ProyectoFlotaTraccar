@@ -90,6 +90,32 @@ export function byRoute(routes, trips, metrics, incidents) {
   }));
 }
 
+/** Series porcentuales del panel; el orden y el color de cada una no cambian con los filtros. */
+export const SERIES = [
+  { key: "cumplimiento", field: "pct_cumplimiento_ruta", name: "Cumplimiento" },
+  { key: "puntualidad", field: "pct_puntualidad", name: "Puntualidad" },
+  { key: "paradas", field: "pct_paradas_cumplidas", name: "Paradas cumplidas" },
+];
+
+/** Barras agrupadas por ruta. Una ruta sin recorridos medidos no se dibuja como cero. */
+export function routeChart(rows) {
+  const clamp = (v) => Math.max(0, Math.min(100, v));
+  return {
+    groups: rows.filter((r) => r.measured > 0).map((r) => ({
+      id: r.id,
+      name: r.name,
+      measured: r.measured,
+      bars: SERIES.map((s) => ({
+        ...s,
+        value: r[s.field],
+        label: r[s.field] === null ? "Sin muestra" : `${r[s.field].toFixed(1)} %`,
+        width: r[s.field] === null ? 0 : clamp(r[s.field]),
+      })),
+    })),
+    without: rows.filter((r) => !r.measured).map((r) => r.name),
+  };
+}
+
 /** Puntualidad y cumplimiento por día local, para los últimos días con mediciones. */
 export function dailyTrend(trips, metrics, incidents, limit = 14) {
   const measured = new Set(metrics.map((m) => m.recorrido_id[0]));
