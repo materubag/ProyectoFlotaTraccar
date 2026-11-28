@@ -253,7 +253,9 @@ class FleetMetricasRecorrido(models.Model):
                 raw = {}
             matches += posicion_coincide_con_origen(pos.latitud, pos.longitud, pos.velocidad_kmh, pos.timestamp, raw)
         exactitud_sync = matches / received * 100.0 if received else 0.0
-        validated = recorrido.incidencia_ids.filtered(lambda i: i.validacion != 'pendiente')
+        # Las novedades las escribe el conductor: no miden la detección automática.
+        validated = recorrido.incidencia_ids.filtered(
+            lambda i: i.validacion != 'pendiente' and i.tipo != 'novedad')
         precision = len(validated.filtered(lambda i: i.validacion == 'verdadero')) / len(validated) * 100 if validated else 0.0
 
         # Buscar si ya existe métrica para este recorrido y actualizar o crear

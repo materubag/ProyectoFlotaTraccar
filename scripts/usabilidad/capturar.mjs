@@ -230,6 +230,23 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await app(`fetch('/flota/api/follow', {method: 'POST', body: new URLSearchParams({route_id: '1', follow: '1'})}).then((r) => r.status === 400)`, 'Seguir sin CSRF fue aceptado');
   await app(`fetch('/flota/api/route/999999').then((r) => r.status === 404)`, 'Ruta inexistente no devuelve 404');
   await app(`fetch('/web', {redirect: 'follow'}).then((r) => r.url.includes('/flota/app'))`, 'El pasajero pudo abrir el panel web');
+  // Conductor: turno, estado del GPS, aviso antes de iniciar sin señal, novedad y cierre.
+  await entrar('ui_conductor');
+  await ir('/flota/app', 9000); await foto('19_conductor_turno');
+  await app(`!document.querySelector('[data-view="home"]')?.offsetParent && !!document.querySelector('[data-shift]')`, 'El conductor no ve solo su turno');
+  if (process.env.UI_EN_VIVO === '1') {
+    const boton = (texto) => js(`[...document.querySelectorAll('#shift button')].find((b) => b.textContent.trim() === ${JSON.stringify(texto)})?.click()`);
+    await boton('Iniciar recorrido'); await dormir(3000); await foto('19b_conductor_sin_gps');
+    await app(`document.body.textContent.includes('Iniciar de todos modos')`, 'No advirtió que falta señal GPS');
+    await boton('Esperar al GPS'); await dormir(1000);
+    await boton('Reportar novedad'); await dormir(800); await foto('19c_conductor_novedad');
+    await boton('Enviar'); await dormir(4000);
+    await app(`document.getElementById('message').textContent.includes('Novedad enviada')`, 'No envió la novedad');
+    await boton('Finalizar recorrido'); await dormir(800); await foto('19d_conductor_finalizar');
+    await boton('Confirmar: finalizar'); await dormir(6000);
+    await app(`document.getElementById('message').textContent.includes('finalizado')`, 'No finalizó el recorrido');
+  }
+  await app(`fetch('/flota/api/state').then((r) => r.status === 403 || r.redirected)`, 'El conductor leyó la API de pasajeros');
 } finally {
   console.log(JSON.stringify({ capturas: hechas, errores }, null, 1));
   ws.close();

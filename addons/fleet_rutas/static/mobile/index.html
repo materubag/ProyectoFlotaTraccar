@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__">
+  <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__"><meta name="roles" content="__ROLES__">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Mi Ruta · Flota</title>
   <link rel="manifest" href="/flota/manifest.webmanifest">
@@ -15,6 +15,7 @@
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script defer src="/fleet_rutas/static/mobile/logic.js?v=__VERSION__"></script>
   <script defer src="/fleet_rutas/static/mobile/app.js?v=__VERSION__"></script>
+  <script defer src="/fleet_rutas/static/mobile/driver.js?v=__VERSION__"></script>
 </head>
 <body>
   <header class="header">
@@ -24,6 +25,12 @@
   <p id="connection" class="connection" role="status">Conectando…</p>
   <main>
     <div id="message" class="message" role="status" hidden></div>
+
+    <section id="shift" class="view" aria-labelledby="shift-title" hidden>
+      <h1 id="shift-title">Mi turno</h1>
+      <p class="muted">Usa la aplicación con el vehículo detenido.</p>
+      <div id="shift-list" class="cards"></div>
+    </section>
 
     <section id="home" class="view" aria-labelledby="home-title">
       <h1 id="home-title">Tus rutas</h1>
@@ -85,10 +92,11 @@
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Secciones">
-    <button type="button" data-view="home" aria-current="page">Inicio</button>
-    <button type="button" data-view="explore">Explorar</button>
-    <button type="button" data-view="alerts">Avisos <span id="alert-count" hidden>0</span></button>
-    <button type="button" data-view="trips">Viajes</button>
+    <button type="button" data-view="shift" data-role="driver" hidden>Mi turno</button>
+    <button type="button" data-view="home" data-role="rider" aria-current="page">Inicio</button>
+    <button type="button" data-view="explore" data-role="rider">Explorar</button>
+    <button type="button" data-view="alerts" data-role="rider">Avisos <span id="alert-count" hidden>0</span></button>
+    <button type="button" data-view="trips" data-role="rider">Viajes</button>
   </nav>
   <noscript>Activa JavaScript para consultar las rutas.</noscript>
 </body>

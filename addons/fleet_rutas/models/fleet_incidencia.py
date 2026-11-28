@@ -16,6 +16,7 @@ TIPO_INCIDENCIA = [
     ('desviacion', 'Desviación de Ruta'),
     ('senal_perdida', 'Pérdida de Señal GPS'),
     ('velocidad', 'Exceso de Velocidad'),
+    ('novedad', 'Novedad del conductor'),
 ]
 
 SEVERIDAD = [

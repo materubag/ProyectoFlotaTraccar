@@ -176,6 +176,53 @@ comprobar('N6', 'Un recorrido simulado no genera avisos', 0, Pref._encolar_llega
 App._seguir(ana, larga.id, False)
 comprobar('M5', 'Dejar de seguir borra la parada', 0, Pref.search_count([('user_id', '=', ana.id)]))
 
+# ── Conductor ──
+Driver = env['fleet.mobile.driver']
+chofer, ajeno = (usuario(x, 'fleet_rutas.group_mobile_driver') for x in ('ap_chofer', 'ap_ajeno'))
+rc = ruta('AP-C')
+mio = recorrido(rc, 'AP-C1', minutos=5)
+mio.conductor_id = chofer
+lejano = recorrido(rc, 'AP-C2', minutos=60 * 5)
+lejano.conductor_id = chofer
+T = fields.Datetime.now().replace(microsecond=0)
+turno = Driver._turno(chofer)
+comprobar('C1', 'Ve solo sus recorridos', True, mio.id in [t['id'] for t in turno['trips']]
+          and viaje.id not in [t['id'] for t in turno['trips']])
+comprobar('C2', 'Otro conductor no los ve', 0, len(Driver._turno(ajeno)['trips']))
+comprobar('C3', 'No puede iniciar un recorrido ajeno', 'UserError', falla(lambda: Driver._iniciar(ajeno, mio.id)))
+sin = Driver._iniciar(chofer, mio.id, ahora=T)
+comprobar('C4', 'Sin señal GPS pide confirmación y no inicia', (False, True, 'programado'),
+          (sin['ok'], sin.get('needs_confirm'), mio.estado))
+comprobar('C5', 'No inicia mucho antes de la salida', 'UserError', falla(lambda: Driver._iniciar(chofer, lejano.id, True, ahora=T)))
+for s in (20, 15, 10, 5, 0):
+    env['fleet.posicion.gps'].registrar_posicion(False, mio.vehicle_id.id, T - timedelta(seconds=s), -1.25,
+                                                 -78.62, velocidad_kmh=10)
+comprobar('C6', 'Con señal reciente inicia', (True, 'en_curso'),
+          (Driver._iniciar(chofer, mio.id, ahora=T)['ok'], mio.estado))
+datos = next(t for t in Driver._turno(chofer)['trips'] if t['id'] == mio.id)
+comprobar('C7', 'Muestra GPS y siguiente parada', ('ok', True), (datos['gps']['state'], bool(datos['next'])))
+App._seguir(ana, rc.id, True)
+comprobar('C8', 'Reporta una novedad', True, Driver._reportar(chofer, mio.id, 'averia', '  Llanta   baja ', ahora=T)['ok'])
+nov = env['fleet.incidencia'].search([('recorrido_id', '=', mio.id), ('tipo', '=', 'novedad')])
+comprobar('C9', 'La novedad queda con detalle y severidad', ('Avería del vehículo: Llanta baja', 'alta'),
+          (nov.descripcion, nov.severidad))
+env.invalidate_all()
+comprobar('C10', 'El seguidor de la ruta recibe el aviso', True,
+          any(i['id'] == nov.id for i in App._estado(ana)['incidents']))
+comprobar('C11', 'No repite la misma novedad enseguida', 'UserError',
+          falla(lambda: Driver._reportar(chofer, mio.id, 'averia', '', ahora=T)))
+comprobar('C12', 'Rechaza tipos desconocidos', 'UserError', falla(lambda: Driver._reportar(chofer, mio.id, 'x', '')))
+comprobar('C13', 'Otro no puede finalizarlo', 'UserError', falla(lambda: Driver._finalizar(ajeno, mio.id)))
+Driver._finalizar(chofer, mio.id)
+comprobar('C14', 'Finaliza su recorrido', True, mio.estado in ('completado', 'con_incidencias'))
+comprobar('C15', 'El conductor no es usuario interno', 'ValidationError',
+          falla(lambda: chofer.write({'groups_id': [(4, env.ref('base.group_user').id)]})))
+admin = env.ref('base.user_admin')
+comprobar('C16', 'Asignaciones ofrece conductores de la app', True,
+          any(c['id'] == chofer.id for c in env['fleet.recorrido'].with_user(admin).conductores_disponibles()))
+comprobar('C17', 'Un portal no puede listar conductores', 'AccessError',
+          falla(lambda: env['fleet.recorrido'].with_user(chofer).conductores_disponibles()))
+
 env.cr.rollback()
 print('RESULT:' + json.dumps({'casos': resultados, 'aprobadas': sum(c['ok'] for c in resultados),
                               'total': len(resultados), 'informativo': informativo}, ensure_ascii=False, default=str))

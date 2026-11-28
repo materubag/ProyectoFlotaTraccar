@@ -3,7 +3,9 @@
   'use strict';
   const L10 = window.AppLogic;
   const $ = id => document.getElementById(id);
-  const VIEWS = ['home', 'explore', 'route', 'alerts', 'trips'];
+  const VIEWS = ['shift', 'home', 'explore', 'route', 'alerts', 'trips'];
+  const roles = document.querySelector('meta[name="roles"]').content.split(' ');
+  const rider = roles.includes('rider'), driver = roles.includes('driver');
   const STATUS = { programado: 'Programada', en_curso: 'En recorrido', completado: 'Completada',
     con_incidencias: 'Con incidencias' };
   let state = null, view = 'home', previous = 'home', routeId = null, detail = null, track = null;
@@ -50,6 +52,7 @@
     });
     message('');
     if (name === 'trips') loadHistory(true);
+    if (name === 'shift') refresh();
     render();
     window.scrollTo(0, 0);
   }
@@ -292,6 +295,12 @@
     if (busy || document.hidden) return;
     busy = true;
     try {
+      if (view === 'shift') {
+        await window.AppDriver.load();
+        $('connection').textContent = 'Actualizado ' + L10.clock(new Date().toISOString());
+        $('connection').classList.remove('offline');
+        return;
+      }
       state = await api('state');
       $('greeting').textContent = 'Hola, ' + state.user;
       $('connection').textContent = 'Actualizado ' + L10.clock(state.server_time);
@@ -437,6 +446,13 @@
       if ('PushManager' in window) showSubscribed(!!(await registration.pushManager.getSubscription()));
     }).catch(() => message('No se pudo preparar la instalación. Las rutas siguen disponibles en el navegador.'));
   }
-  if (location.hash === '#alerts') show('alerts');
-  refresh(); setInterval(refresh, 5000);
+  window.AppShell = { $, node, api, post, message };
+  document.querySelectorAll('[data-role]').forEach(b => { b.hidden = !roles.includes(b.dataset.role); });
+  // driver.js se carga después: la primera lectura espera a que esté disponible.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (driver && (!rider || location.hash !== '#alerts')) show('shift');
+    else if (location.hash === '#alerts') show('alerts');
+    refresh();
+    setInterval(refresh, 5000);
+  });
 })();

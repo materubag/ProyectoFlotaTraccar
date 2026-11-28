@@ -16,6 +16,7 @@ export const TYPES = {
   incompleto: "Recorrido incompleto",
   senal_perdida: "Pérdida de señal",
   velocidad: "Exceso de velocidad",
+  novedad: "Novedad del conductor",
 };
 
 const MINUTE = 60000;

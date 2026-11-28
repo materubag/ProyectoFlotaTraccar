@@ -14,3 +14,4 @@ from . import fleet_eta
 from . import fleet_asignacion
 from . import fleet_mobile_app
 from . import fleet_mobile_parada
+from . import fleet_mobile_driver

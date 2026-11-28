@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from odoo import http
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.http import request, Response
 from odoo.addons.web.controllers.home import Home
 from werkzeug.exceptions import Forbidden, BadRequest
@@ -14,12 +14,29 @@ from ..models.fleet_mobile import valid_push_endpoint
 STATIC = Path(__file__).resolve().parents[1] / 'static' / 'mobile'
 
 
-def mobile_user():
+def _role(*groups):
+    """El usuario autenticado si tiene alguno de los roles de la app y no es interno."""
     user = request.env.user
-    if (not user.has_group('fleet_rutas.group_mobile_user') or
-            user.has_group('base.group_user')):
+    if user.has_group('base.group_user') or not any(user.has_group(g) for g in groups):
         raise Forbidden('Esta aplicación es exclusiva para usuarios de Flota.')
     return user
+
+
+def mobile_user():
+    return _role('fleet_rutas.group_mobile_user')
+
+
+def driver_user():
+    return _role('fleet_rutas.group_mobile_driver')
+
+
+def app_user():
+    return _role('fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver')
+
+
+def uses_app(user):
+    return (user.has_group('fleet_rutas.group_mobile_user')
+            or user.has_group('fleet_rutas.group_mobile_driver'))
 
 
 def private_response(body, content_type='application/json; charset=utf-8'):
@@ -35,7 +52,7 @@ def json_response(data):
 class FleetHome(Home):
     def _login_redirect(self, uid, redirect=None):
         user = request.env['res.users'].sudo().browse(uid)
-        if user.has_group('fleet_rutas.group_mobile_user'):
+        if uses_app(user):
             return '/flota/app'
         if user.has_group('fleet_rutas.group_fleet_admin'):
             return '/web'
@@ -45,7 +62,7 @@ class FleetHome(Home):
     def web_client(self, s_action=None, **kw):
         if request.session.uid:
             user = request.env['res.users'].sudo().browse(request.session.uid)
-            if user.has_group('fleet_rutas.group_mobile_user'):
+            if uses_app(user):
                 return request.redirect('/flota/app', 303)
             if not user.has_group('fleet_rutas.group_fleet_admin'):
                 raise Forbidden('El panel web está reservado al administrador de Flota.')
@@ -55,7 +72,7 @@ class FleetHome(Home):
     def index(self, **kw):
         if request.db and request.session.uid:
             user = request.env['res.users'].sudo().browse(request.session.uid)
-            if user.has_group('fleet_rutas.group_mobile_user'):
+            if uses_app(user):
                 return request.redirect('/flota/app')
         return super().index(**kw)
 
@@ -63,12 +80,15 @@ class FleetHome(Home):
 class FleetMobile(http.Controller):
     @http.route('/flota/app', auth='user', type='http', methods=['GET'])
     def app(self, **kw):
-        user = mobile_user()
+        user = app_user()
+        roles = [name for name, group in (('rider', 'group_mobile_user'), ('driver', 'group_mobile_driver'))
+                 if user.has_group('fleet_rutas.' + group)]
         # A token is generated per session; no authenticated document is cached by the SW.
         body = (STATIC / 'index.html').read_text(encoding='utf-8')
         # El navegador guarda los estáticos 7 días: la versión evita mezclar archivos antiguos.
         version = max(int(f.stat().st_mtime) for f in STATIC.iterdir())
         body = body.replace('__CSRF__', request.csrf_token()).replace('__VERSION__', str(version))
+        body = body.replace('__ROLES__', ' '.join(roles))
         return private_response(body, 'text/html; charset=utf-8')
 
     @http.route('/flota/manifest.webmanifest', auth='public', type='http', methods=['GET'])
@@ -120,6 +140,36 @@ class FleetMobile(http.Controller):
         except (TypeError, ValueError, UserError):
             raise BadRequest('No se pudo guardar la parada.')
 
+    def _driver(self, action):
+        """Ejecuta una acción del conductor; un rechazo vuelve como mensaje, sin cambios."""
+        try:
+            with request.env.cr.savepoint():
+                return json_response(action(request.env['fleet.mobile.driver'].sudo()))
+        except (UserError, ValidationError) as exc:
+            return json_response({'ok': False, 'message': exc.args[0]})
+        except (TypeError, ValueError):
+            raise BadRequest('Datos inválidos')
+
+    @http.route('/flota/api/driver', auth='user', type='http', methods=['GET'])
+    def driver_shift(self, **kw):
+        user = driver_user()
+        return json_response(request.env['fleet.mobile.driver'].sudo()._turno(user))
+
+    @http.route('/flota/api/driver/start', auth='user', type='http', methods=['POST'])
+    def driver_start(self, trip_id=None, force=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._iniciar(user, int(trip_id), force == '1'))
+
+    @http.route('/flota/api/driver/finish', auth='user', type='http', methods=['POST'])
+    def driver_finish(self, trip_id=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._finalizar(user, int(trip_id)))
+
+    @http.route('/flota/api/driver/report', auth='user', type='http', methods=['POST'])
+    def driver_report(self, trip_id=None, category=None, note=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._reportar(user, int(trip_id), category, note))
+
     @http.route('/flota/api/history', auth='user', type='http', methods=['GET'])
     def history(self, **kw):
         user = mobile_user()
@@ -137,7 +187,7 @@ class FleetMobile(http.Controller):
 
     @http.route('/flota/api/push', auth='user', type='http', methods=['POST'])
     def push(self, subscription=None, remove=None, **kw):
-        user = mobile_user()
+        user = app_user()
         try:
             data = json.loads(subscription or '')
             endpoint = data['endpoint']

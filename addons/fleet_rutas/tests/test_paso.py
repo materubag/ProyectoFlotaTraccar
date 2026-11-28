@@ -4,7 +4,7 @@ import math
 from datetime import datetime, timedelta
 
 from fleet_paso import (avance_en_ruta, compatible_con_avance, factor_de_ritmo, paradas_cruzadas,
-                        proyectar_intervalos)
+                        proyectar_intervalos, estado_gps)
 
 LAT0, LON0 = -1.34, -78.59
 M = 6371000 * math.pi / 180
@@ -92,3 +92,16 @@ def test_el_ritmo_pesa_menos_en_las_paradas_lejanas():
     assert tramos == sorted(tramos, reverse=True)
     assert abs(tramos[0] - 130) < 1e-6 and 100 < tramos[-1] < 115
     assert proyectar_intervalos([100, 100], 1.0) == [100, 100]
+
+
+def muestras(cada, kmh=28, n=6):
+    return [(T0 - timedelta(seconds=i * cada), kmh) for i in range(n)]
+
+
+def test_estado_del_gps():
+    assert estado_gps(muestras(1), T0, T0)['state'] == 'ok'
+    lenta = estado_gps(muestras(50), T0, T0)
+    assert (lenta['state'], lenta['interval']) == ('lenta', 50)
+    assert estado_gps(muestras(60, kmh=0), T0, T0)['state'] == 'ok'
+    assert estado_gps(muestras(1), T0, T0 + timedelta(seconds=121))['state'] == 'sin_senal'
+    assert estado_gps([], None, T0) == {'state': 'sin_senal', 'age': None, 'interval': None}

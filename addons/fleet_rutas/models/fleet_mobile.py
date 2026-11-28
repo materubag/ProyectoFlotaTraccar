@@ -50,10 +50,13 @@ class FleetMobileUser(models.Model):
 
     @api.constrains('groups_id')
     def _check_mobile_role(self):
-        app = self.env.ref('fleet_rutas.group_mobile_user')
+        # Al instalar, la restricción puede evaluarse antes de que existan ambos grupos.
+        vacio = self.env['res.groups']
+        app = self.env.ref('fleet_rutas.group_mobile_user', raise_if_not_found=False) or vacio
+        driver = self.env.ref('fleet_rutas.group_mobile_driver', raise_if_not_found=False) or vacio
         internal = self.env.ref('base.group_user')
         for user in self:
-            if app in user.groups_id and internal in user.groups_id:
+            if (app | driver) & user.groups_id and internal in user.groups_id:
                 raise ValidationError(_('El usuario de la aplicación debe ser de tipo Portal, sin acceso interno.'))
 
 

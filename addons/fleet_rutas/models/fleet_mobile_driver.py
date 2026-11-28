@@ -1,0 +1,150 @@
+# -*- coding: utf-8 -*-
+"""
+Turno del conductor en la aplicación. Métodos privados: solo los llama el
+controlador tras comprobar el rol, y cada uno exige que el recorrido sea suyo.
+"""
+from datetime import datetime, time, timedelta
+
+import pytz
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+
+from .fleet_mobile_app import iso
+from .fleet_paso import estado_gps
+
+# Se puede iniciar desde poco antes de la salida y hasta un tiempo después.
+INICIO_ANTES_MIN = 30
+INICIO_DESPUES_MIN = 120
+REPETIR_NOVEDAD_MIN = 5
+NOVEDADES = {
+    'trafico': ('Tráfico intenso', 'media'),
+    'averia': ('Avería del vehículo', 'alta'),
+    'desvio': ('Desvío obligado', 'media'),
+    'otro': ('Otra novedad', 'baja'),
+}
+
+
+class FleetRecorridoConductor(models.Model):
+    _inherit = 'fleet.recorrido'
+
+    @api.model
+    def conductores_disponibles(self):
+        """Usuarios asignables como conductor: personal interno y conductores de la app."""
+        if not self.env.user.has_group('fleet_rutas.group_fleet_admin'):
+            raise AccessError('Solo el administrador de Flota puede asignar conductores.')
+        grupo = self.env.ref('fleet_rutas.group_mobile_driver')
+        usuarios = self.env['res.users'].sudo().search(
+            ['|', ('share', '=', False), ('groups_id', 'in', grupo.ids)], order='name')
+        return [{'id': u.id, 'name': u.name + (' (app)' if grupo in u.groups_id else '')} for u in usuarios]
+
+
+class FleetMobileDriver(models.AbstractModel):
+    _name = 'fleet.mobile.driver'
+    _description = 'Turno del conductor en la aplicación'
+
+    def _propio(self, user, trip_id):
+        recorrido = self.env['fleet.recorrido'].sudo().search(
+            [('id', '=', int(trip_id)), ('conductor_id', '=', user.id)], limit=1)
+        if not recorrido:
+            raise UserError('El recorrido no está asignado a tu usuario.')
+        return recorrido
+
+    def _gps(self, vehiculo, ahora):
+        posiciones = self.env['fleet.posicion.gps'].sudo().search(
+            [('vehicle_id', '=', vehiculo.id), ('timestamp', '>=', ahora - timedelta(minutes=10)),
+             ('timestamp', '<=', ahora + timedelta(minutes=1))], order='timestamp desc, id desc', limit=20)
+        ultima = posiciones[:1] or self.env['fleet.posicion.gps'].sudo().search(
+            [('vehicle_id', '=', vehiculo.id)], order='timestamp desc, id desc', limit=1)
+        resultado = estado_gps([(p.timestamp, p.velocidad_kmh) for p in posiciones],
+                               ultima.timestamp if ultima else None, ahora)
+        resultado['accuracy'] = round(ultima.precision_m) if ultima and ultima.precision_m else None
+        return resultado
+
+    def _datos(self, recorrido, ahora):
+        paradas, siguiente = [], None
+        if recorrido.estado == 'en_curso':
+            for f in recorrido.estimar_llegadas(ahora=ahora)['paradas']:
+                paradas.append({'name': f['nombre'], 'state': f['estado'], 'scheduled': iso(f['programada']),
+                                'arrived': iso(f['llegada'])})
+                if siguiente is None and f['estado'] == 'pendiente':
+                    atraso = f['retraso_min']
+                    if atraso is None:
+                        atraso = round((ahora - f['programada']).total_seconds() / 60, 1)
+                    siguiente = {'name': f['nombre'], 'scheduled': iso(f['programada']),
+                                 'estimated': iso(f['estimada']), 'delay': atraso,
+                                 'tolerance': f['tolerancia_min']}
+        else:
+            for p in recorrido.paradas_del_recorrido():
+                paradas.append({'name': p.name, 'state': 'pendiente', 'arrived': None,
+                                'scheduled': iso(recorrido.hora_programada(p))})
+        return {
+            'id': recorrido.id, 'route': recorrido.ruta_id.name, 'status': recorrido.estado,
+            'start': iso(recorrido.fecha_inicio),
+            'vehicle': recorrido.vehicle_id.license_plate or 'Vehículo',
+            'can_start': recorrido.estado == 'programado' and self._en_hora(recorrido, ahora),
+            'gps': self._gps(recorrido.vehicle_id, ahora), 'stops': paradas, 'next': siguiente,
+        }
+
+    def _en_hora(self, recorrido, ahora):
+        return (recorrido.fecha_inicio - timedelta(minutes=INICIO_ANTES_MIN) <= ahora
+                <= recorrido.fecha_inicio + timedelta(minutes=INICIO_DESPUES_MIN))
+
+    def _turno(self, user, ahora=None):
+        """Recorridos propios: los en curso y los del día local."""
+        ahora = ahora or fields.Datetime.now()
+        zona = pytz.timezone(user.tz or 'America/Guayaquil')
+        hoy = pytz.utc.localize(ahora).astimezone(zona).date()
+        desde = zona.localize(datetime.combine(hoy, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+        recorridos = self.env['fleet.recorrido'].sudo().search([
+            ('conductor_id', '=', user.id), ('estado', '!=', 'cancelado'),
+            '|', ('estado', '=', 'en_curso'),
+            '&', ('fecha_inicio', '>=', desde), ('fecha_inicio', '<', desde + timedelta(days=1))],
+            order='fecha_inicio', limit=20)
+        return {'server_time': iso(ahora), 'trips': [self._datos(r, ahora) for r in recorridos],
+                'categories': [{'id': k, 'name': v[0]} for k, v in NOVEDADES.items()]}
+
+    def _iniciar(self, user, trip_id, forzar=False, ahora=None):
+        ahora = ahora or fields.Datetime.now()
+        recorrido = self._propio(user, trip_id)
+        if recorrido.estado != 'programado':
+            raise UserError('Este recorrido ya fue iniciado o terminado.')
+        if not self._en_hora(recorrido, ahora):
+            raise UserError('Puedes iniciar desde %d minutos antes de la salida y hasta %d minutos después.'
+                            % (INICIO_ANTES_MIN, INICIO_DESPUES_MIN))
+        gps = self._gps(recorrido.vehicle_id, ahora)
+        if gps['state'] != 'ok' and not forzar:
+            return {'ok': False, 'needs_confirm': True,
+                    'message': 'El GPS no está enviando bien. Revisa Traccar Client antes de salir.'}
+        recorrido.action_iniciar(momento=ahora)
+        return {'ok': True, 'message': 'Recorrido iniciado.'}
+
+    def _finalizar(self, user, trip_id):
+        recorrido = self._propio(user, trip_id)
+        if recorrido.estado != 'en_curso':
+            raise UserError('El recorrido no está en curso.')
+        recorrido.action_completar()
+        return {'ok': True, 'message': 'Recorrido finalizado.'}
+
+    def _reportar(self, user, trip_id, categoria, nota, ahora=None):
+        ahora = ahora or fields.Datetime.now()
+        recorrido = self._propio(user, trip_id)
+        if recorrido.estado != 'en_curso':
+            raise UserError('Solo se reportan novedades de un recorrido en curso.')
+        if categoria not in NOVEDADES:
+            raise UserError('Elige el tipo de novedad.')
+        nombre, severidad = NOVEDADES[categoria]
+        Incidencia = self.env['fleet.incidencia'].sudo()
+        if Incidencia.search_count([
+                ('recorrido_id', '=', recorrido.id), ('tipo', '=', 'novedad'),
+                ('descripcion', '=like', nombre + '%'),
+                ('timestamp', '>', ahora - timedelta(minutes=REPETIR_NOVEDAD_MIN))]):
+            raise UserError('Ya reportaste esta novedad hace poco.')
+        nota = ' '.join((nota or '').split())[:200]
+        ultima = self.env['fleet.posicion.gps'].sudo().search(
+            [('recorrido_id', '=', recorrido.id)], order='timestamp desc, id desc', limit=1)
+        Incidencia.create({
+            'recorrido_id': recorrido.id, 'tipo': 'novedad', 'severidad': severidad, 'timestamp': ahora,
+            'descripcion': nombre + (': ' + nota if nota else ''),
+            'latitud': ultima.latitud if ultima else 0, 'longitud': ultima.longitud if ultima else 0})
+        return {'ok': True, 'message': 'Novedad enviada.'}

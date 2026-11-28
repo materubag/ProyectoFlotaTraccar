@@ -100,3 +100,31 @@ def proyectar_intervalos(intervalos_s, factor):
     observado pesa mucho en el tramo siguiente y se acerca al horario con la distancia.
     """
     return [s * (1 + (factor - 1) * RITMO_PERSISTENCIA ** n) for n, s in enumerate(intervalos_s, 1)]
+
+
+# Con el bus en marcha, huecos mayores dejan tramos largos sin observar.
+ENVIO_LENTO_S = 20
+SENAL_PERDIDA_S = 120
+
+
+def estado_gps(muestras, ultima, ahora):
+    """
+    Salud del envío de un vehículo. ``muestras``: pares (hora, km/h) recientes, de la
+    más nueva a la más antigua; ``ultima``: hora de la última posición conocida.
+    """
+    if ultima is None:
+        return {'state': 'sin_senal', 'age': None, 'interval': None}
+    edad = max(0, int((ahora - ultima).total_seconds()))
+    huecos = sorted((a[0] - b[0]).total_seconds() for a, b in zip(muestras, muestras[1:])
+                    if a[0] > b[0] and (a[1] or 0) > 5)
+    intervalo = None
+    if len(huecos) >= 3:
+        medio = len(huecos) // 2
+        intervalo = round(huecos[medio] if len(huecos) % 2 else (huecos[medio - 1] + huecos[medio]) / 2)
+    if edad > SENAL_PERDIDA_S:
+        estado = 'sin_senal'
+    elif intervalo is not None and intervalo > ENVIO_LENTO_S:
+        estado = 'lenta'
+    else:
+        estado = 'ok'
+    return {'state': estado, 'age': edad, 'interval': intervalo}

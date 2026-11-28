@@ -638,6 +638,21 @@ La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes 
 
 **Actuar.** Validar el error con recorridos reales y posiciones densas.
 
+### Ciclo 5c — realizado (28/11/2026): rol de conductor en la app
+
+**Planificar.** En la prueba real el teléfono envió una posición cada 50 s y nadie lo supo hasta revisar los registros. El conductor no tenía forma de ver su turno, iniciar o cerrar el recorrido ni avisar de un problema.
+
+**Hacer.**
+- Rol «Conductor (aplicación)», de tipo portal; Asignaciones permite elegirlo como conductor.
+- **Mi turno:** recorridos del día, estado del GPS (bien, envía poco, sin señal) y siguiente parada con atraso o adelanto.
+- Iniciar (desde 30 minutos antes hasta 120 después) con advertencia y confirmación si el GPS no envía bien; finalizar con confirmación.
+- Novedades (tráfico, avería, desvío obligado u otra) que llegan como aviso a los seguidores; la misma no se repite en 5 minutos. No cuentan en la precisión de la detección automática.
+- El conductor **no** registra dispositivos y solo ve y modifica sus recorridos. La app sigue sin enviar ubicación: lo hace Traccar Client.
+
+**Verificar.** Integración 48/48 (incluye 17 casos del conductor: recorridos ajenos, horarios, GPS, novedades y permisos), 136 pruebas unitarias y flujo en una copia sin errores (`usabilidad/app_fase3/`). Un error al instalar el grupo nuevo (restricción evaluada antes de crearlo) se detectó en la copia y se corrigió antes de actualizar la instancia.
+
+**Actuar.** Pendiente: prueba con un conductor real; revisar que el uso sea con el vehículo detenido.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|

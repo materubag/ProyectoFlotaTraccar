@@ -88,3 +88,13 @@ button.card:hover{border-color:var(--blue)}
 #my-stop label{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}
 #my-stop input{width:22px;height:22px}
 #my-stop select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surface)}
+
+.buttons{display:flex;flex-wrap:wrap;gap:8px}
+.buttons button{flex:1}
+button.danger{background:#b42a2a;border-color:#b42a2a}
+button.big{min-height:56px;font-size:1.05rem}
+.report{display:grid;gap:8px}
+.report select,.report input{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surface)}
+.card details summary{min-height:36px;cursor:pointer;color:var(--blue);padding-top:6px}
+.card ol{margin:4px 0 0;padding-left:20px;font-size:.85rem;line-height:1.7}
+#shift .cards{grid-template-columns:1fr}

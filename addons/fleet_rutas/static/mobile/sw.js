@@ -1,7 +1,7 @@
 /* Only public static assets are cached. Never store sessions, GPS or passenger data. */
-const CACHE = 'fleet-mobile-static-v7-parada';
+const CACHE = 'fleet-mobile-static-v8-conductor';
 const ROOT = '/fleet_rutas/static/mobile/';
-const ASSETS = ['app.css', 'logic.js', 'app.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'offline.html'].map(f => ROOT + f);
+const ASSETS = ['app.css', 'logic.js', 'app.js', 'driver.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'offline.html'].map(f => ROOT + f);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

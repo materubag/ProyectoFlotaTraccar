@@ -20,9 +20,7 @@ export class TripAssignments extends Component {
     });
     onWillStart(async () => {
       try {
-        this.state.drivers = await this.call("res.users", "search_read", [], {
-          domain: [["share", "=", false]], fields: ["name"], order: "name",
-        });
+        this.state.drivers = await this.call("fleet.recorrido", "conductores_disponibles");
       } catch (e) {
         this.state.drivers = [];
       }
