@@ -11,7 +11,10 @@ Users.create({'name': 'Administrador de prueba', 'login': 'ui_admin', 'password'
 pasajero = Users.create({'name': 'Pasajero de prueba', 'login': 'ui_pasajero', 'password': clave,
                          'tz': 'America/Guayaquil', 'groups_id': [(6, 0, [
                              env.ref('base.group_portal').id, env.ref('fleet_rutas.group_mobile_user').id])]})
-env['fleet.ruta'].search([]).write({'mobile_user_ids': [(4, pasajero.id)]})
+# Todas visibles; el pasajero ya sigue las dos primeras.
+rutas = env['fleet.ruta'].search([('name', 'ilike', 'DEMO')], order='name')
+rutas.write({'publicada_app': True})
+rutas[:2].write({'mobile_user_ids': [(4, pasajero.id)]})
 if os.environ.get('UI_EN_VIVO') == '1':
     # Recorrido SIMULADO en curso, solo en la copia, para ver la estimación de llegada.
     from datetime import timedelta

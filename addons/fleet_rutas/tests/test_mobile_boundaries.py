@@ -65,23 +65,20 @@ def test_pwa_is_exclusive_to_passengers(groups, allowed):
             guard()
 
 
-def test_route_scope_uses_authenticated_user():
-    assert function('controllers/mobile.py', 'route_domain')(SimpleNamespace(id=42)) == [('mobile_user_ids', 'in', [42])]
+def test_app_service_methods_cannot_be_called_by_rpc():
+    tree = ast.parse((ROOT / 'models/fleet_mobile_app.py').read_text(encoding='utf-8'))
+    methods = [n.name for c in tree.body if isinstance(c, ast.ClassDef)
+               for n in c.body if isinstance(n, ast.FunctionDef)]
+    assert methods and all(name.startswith('_') for name in methods)
 
 
-def test_track_refuses_trip_from_another_users_route_before_reading_gps():
-    routes = SimpleNamespace(ids=[10])
-    route_model, trip_model = MagicMock(), MagicMock()
-    route_model.sudo.return_value.search.return_value = routes
-    trip_model.sudo.return_value.search.return_value = False
-    env = {'fleet.ruta': route_model, 'fleet.recorrido': trip_model}
-    req = SimpleNamespace(env=env, not_found=lambda: '404')
-    track = function('controllers/mobile.py', 'track', {'request': req,
-        'mobile_user': lambda: SimpleNamespace(id=42),
-        'route_domain': lambda user: [('mobile_user_ids', 'in', [user.id])]})
-    assert track(None, 9999) == '404'
-    trip_model.sudo.return_value.search.assert_called_once_with([
-        ('id', '=', 9999), ('ruta_id', 'in', [10])], limit=1)
+@pytest.mark.parametrize('name', ['state', 'route_detail', 'follow', 'history', 'track', 'push'])
+def test_every_api_endpoint_checks_the_role_first(name):
+    tree = ast.parse((ROOT / 'controllers/mobile.py').read_text(encoding='utf-8'))
+    fn = next(n for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body
+              if isinstance(n, ast.FunctionDef) and n.name == name)
+    first = ast.unparse(fn.body[0])
+    assert first.startswith('user = mobile_') or first.startswith('mobile_')
 
 
 def test_old_admin_endpoints_reject_passenger():

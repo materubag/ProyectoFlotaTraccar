@@ -30,10 +30,13 @@ def valid_push_endpoint(endpoint):
 class FleetMobileRuta(models.Model):
     _inherit = 'fleet.ruta'
 
+    publicada_app = fields.Boolean(
+        string='Visible en la app', default=False,
+        help='Los usuarios de la aplicación pueden ver y seguir esta ruta.')
     mobile_user_ids = fields.Many2many(
         'res.users', 'fleet_ruta_mobile_user_rel', 'ruta_id', 'user_id',
-        string='Usuarios de la aplicación', groups='fleet_rutas.group_fleet_admin',
-        help='Solo estos usuarios pueden consultar la ruta y recibir sus incidencias.')
+        string='Seguidores en la app', groups='fleet_rutas.group_fleet_admin',
+        help='Cada usuario elige en la app las rutas que sigue y de las que recibe avisos.')
 
     @api.constrains('mobile_user_ids')
     def _check_mobile_assignees(self):
@@ -126,7 +129,7 @@ class FleetMobileDelivery(models.Model):
             user = push.user_id
             if (not push.active or not user.active or inc.resuelta or
                 inc.validacion == 'falso' or now - delivery.create_date > timedelta(hours=24) or
-                user not in inc.ruta_id.mobile_user_ids or
+                user not in inc.ruta_id.mobile_user_ids or not inc.ruta_id.publicada_app or
                 not user.has_group('fleet_rutas.group_mobile_user') or
                 not valid_push_endpoint(push.endpoint)):
                 delivery.state = 'discarded'
@@ -134,7 +137,8 @@ class FleetMobileDelivery(models.Model):
             try:
                 webpush(subscription_info=json.loads(push.subscription),
                     data=json.dumps({'title': 'Incidencia en tu ruta',
-                        'body': inc.ruta_id.name + ': ' + dict(inc._fields['tipo'].selection).get(inc.tipo, inc.tipo),
+                        'body': inc.ruta_id.name + ': ' + dict(inc._fields['tipo'].selection).get(inc.tipo, inc.tipo)
+                        + (' en ' + inc.parada_id.name if inc.parada_id else ''),
                         'tag': 'incidence-%s' % inc.id}),
                     vapid_private_key=private, vapid_claims={'sub': subject},
                     timeout=5, ttl=300)
@@ -165,7 +169,10 @@ class FleetMobileIncidence(models.Model):
         for inc in records:
             if inc.resuelta or inc.validacion == 'falso':
                 continue
-            users = inc.sudo().ruta_id.mobile_user_ids.filtered(
+            ruta = inc.sudo().ruta_id
+            if not ruta.publicada_app:
+                continue
+            users = ruta.mobile_user_ids.filtered(
                 lambda u: u.active and u.has_group('fleet_rutas.group_mobile_user'))
             for push in self.env['fleet.mobile.push'].sudo().search([('user_id', 'in', users.ids)]):
                 deliveries.append({'push_id': push.id, 'incidence_id': inc.id})

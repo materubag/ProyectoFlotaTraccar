@@ -11,6 +11,7 @@
                 <field name="destino" string="Destino" />
                 <field name="distancia_estimada_km" string="Dist. Est. (km)" widget="float" digits="[10,2]" />
                 <field name="total_paradas" string="Paradas" />
+                <field name="publicada_app" string="En la app" widget="boolean_toggle" />
                 <field name="estado" string="Estado" widget="badge" decoration-success="estado == 'activa'" decoration-warning="estado == 'mantenimiento'" decoration-danger="estado == 'suspendida'" />
                 <field name="active" invisible="1" />
             </tree>

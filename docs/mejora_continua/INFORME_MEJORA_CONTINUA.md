@@ -595,6 +595,23 @@ Los clics se cuentan sobre la interfaz; el tiempo y los errores de personas aún
 
 **Actuar.** Instancia local actualizada; falta desplegar en el servidor de pruebas y repetir un recorrido real. Antes de cada prueba: comprobar en Traccar una posición nueva cada pocos segundos. Límites: la hora estimada supone velocidad constante en el tramo; sin trazado por calles las curvas quedan fuera del corredor y no se rellenan. Pendiente: estimación de llegada, avisos de la app y recálculo de métricas al validar incidencias.
 
+### Ciclo 5a — realizado (28/11/2026): el estudiante elige sus rutas (O1)
+
+**Planificar.** El administrador debía asignar a cada usuario sus rutas y el estudiante no podía consultar las demás. Referencia revisada: la aplicación móvil de la universidad (organizada por bus, nombres cortados, recorridos como párrafos largos, 86 avisos pendientes). En la prueba de la app propia: avisos de recorridos antiguos sin indicar la parada, botones de activar y desactivar a la vez y «0.0 km» en viajes en curso.
+
+**Hacer.**
+- El administrador crea cuentas y marca las rutas **visibles en la app**; cada usuario las **sigue** o deja de seguir.
+- Cuatro secciones: Inicio (rutas seguidas y cuándo llega el bus), Explorar (buscar, en recorrido, cerca de mí), Avisos y Viajes.
+- Detalle de ruta: mapa, estimación, salidas del día y paradas.
+- Privacidad: no se envía ningún dato del conductor; posición solo de recorridos en curso; la ubicación del estudiante no sale del teléfono; historial de rutas seguidas y de 30 días.
+- Avisos solo vigentes (recorrido en curso o últimas 24 h), con la parada.
+- La lógica de la app pasó a un servicio sin acceso por RPC; el controlador comprueba el rol.
+- Migración: las rutas con usuarios asignados quedan visibles.
+
+**Verificar.** Integración de permisos 18/18 (`ciclo_app/pruebas.json`), reglas de la app 9/9, pruebas unitarias (124) y flujo en una copia sin errores: buscar, cerca de mí, seguir, rechazo sin CSRF y bloqueo del panel web (`usabilidad/app_fase1/`).
+
+**Actuar.** Pendiente: parada propia y aviso de llegada (ciclo 5b) y prueba de usabilidad con estudiantes.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|

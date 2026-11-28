@@ -12,3 +12,4 @@ from . import fleet_trazado
 from . import fleet_automatico
 from . import fleet_eta
 from . import fleet_asignacion
+from . import fleet_mobile_app

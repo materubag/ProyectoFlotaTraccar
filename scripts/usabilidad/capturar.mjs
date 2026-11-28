@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 const [salida] = process.argv.slice(2);
 const BASE = 'http://localhost:8099';
+const SOLO_APP = process.env.UI_SOLO_APP === '1';
 const clave = process.env.UI_PASSWORD;
 mkdirSync(salida, { recursive: true });
 const navegador = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -73,6 +74,7 @@ const entrar = async (login) => {
 try {
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
   await tamano(1440, 900);
+  if (!SOLO_APP) {
   await entrar('ui_admin');
   await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 12000);
   await clic('.tb_nav_item', 'Indicadores'); await dormir(5000); await foto('01_panel');
@@ -191,15 +193,37 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await clic('.tb_nav_item', 'Asignaciones', 5000); await foto('14e_asignaciones_movil');
   await clic('.tb_nav_item', 'Historial', 5000); await foto('14b_historial_movil');
   await clic('.th_item', '', 6000); await foto('14c_historial_movil_detalle');
-  await entrar('ui_pasajero');
-  await ir('/flota/app', 9000); await foto('15_pasajero_en_vivo');
-  if (process.env.UI_EN_VIVO === '1') {
-    await clic('.route-card', 'Centro', 6000);
-    await js(`document.querySelector('.eta')?.scrollIntoView({block: 'start'})`);
-    await dormir(1500); await foto('15b_pasajero_estimacion');
   }
-  await clic('[data-tab="history"]', '', 4000); await foto('16_pasajero_recorridos');
-  await clic('[data-tab="alerts"]', '', 3000); await foto('17_pasajero_avisos');
+  await tamano(390, 844, true);
+  await entrar('ui_pasajero');
+  await ir('/flota/app', 9000); await foto('15_app_inicio');
+  const app = async (codigo, caso) => { if (!await js(codigo)) errores.push({ pantalla: actual, error: caso }); };
+  await app(`document.querySelectorAll('#followed .card').length === 2`, 'Inicio no muestra las dos rutas seguidas');
+  await clic('.bottom-nav [data-view="explore"]', '', 2000); await foto('15b_app_explorar');
+  await app(`document.querySelectorAll('#catalog .card').length >= 3`, 'Explorar no lista las rutas publicadas');
+  await js(`(() => { const s = document.getElementById('search'); s.value = 'huachi'; s.dispatchEvent(new Event('input')); })()`);
+  await app(`document.querySelectorAll('#catalog .card').length === 1`, 'La búsqueda no filtra');
+  await js(`(() => { const s = document.getElementById('search'); s.value = ''; s.dispatchEvent(new Event('input')); })()`);
+  await cdp('Browser.grantPermissions', { origin: BASE, permissions: ['geolocation'] }).catch(() => {});
+  await cdp('Emulation.setGeolocationOverride', { latitude: -1.2634, longitude: -78.6013, accuracy: 10 });
+  await clic('[data-filter="near"]', '', 3000); await foto('15c_app_cerca');
+  await clic('[data-filter="all"]', '', 1000);
+  // La tercera ruta no se sigue todavía: se abre, se sigue y aparece en Inicio.
+  await js(`[...document.querySelectorAll('#catalog .card')].pop()?.click()`);
+  await dormir(6000); await foto('16_app_ruta');
+  await clic('#follow', '', 4000);
+  await app(`document.getElementById('follow').getAttribute('aria-pressed') === 'true'`, 'No quedó siguiendo la ruta');
+  await clic('.bottom-nav [data-view="home"]', '', 3000);
+  await app(`document.querySelectorAll('#followed .card').length === 3`, 'La ruta seguida no aparece en Inicio');
+  await foto('16b_app_inicio_tres');
+  await js(`document.querySelector('#followed .card .summary.live, #followed .card .summary.late')?.closest('.card').click()`);
+  await dormir(6000); await foto('16c_app_ruta_en_vivo');
+  await clic('.bottom-nav [data-view="alerts"]', '', 3000); await foto('17_app_avisos');
+  await clic('.bottom-nav [data-view="trips"]', '', 4000); await foto('18_app_viajes');
+  // Peticiones que escriben exigen CSRF y las rutas ajenas no se pueden consultar.
+  await app(`fetch('/flota/api/follow', {method: 'POST', body: new URLSearchParams({route_id: '1', follow: '1'})}).then((r) => r.status === 400)`, 'Seguir sin CSRF fue aceptado');
+  await app(`fetch('/flota/api/route/999999').then((r) => r.status === 404)`, 'Ruta inexistente no devuelve 404');
+  await app(`fetch('/web', {redirect: 'follow'}).then((r) => r.url.includes('/flota/app'))`, 'El pasajero pudo abrir el panel web');
 } finally {
   console.log(JSON.stringify({ capturas: hechas, errores }, null, 1));
   ws.close();

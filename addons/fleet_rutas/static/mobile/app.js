@@ -1,201 +1,303 @@
-/* Mi Ruta: scoped data comes only from authenticated Odoo endpoints. */
+/* Mi Ruta: los datos llegan solo de los puntos de acceso autenticados de Odoo. */
 (() => {
   'use strict';
+  const L10 = window.AppLogic;
   const $ = id => document.getElementById(id);
-  let state = null, selected = null, map = null, layers = null, installPrompt = null;
-  let historyOffset = 0, busy = false, sw = null, historyBusy = false;
-  let seen = new Set(), initialized = false;
-  const labels = {activa: 'Ruta activa', suspendida: 'Ruta suspendida', mantenimiento: 'En mantenimiento',
-    programado: 'Programado', en_curso: 'En curso', completado: 'Completado',
-    cancelado: 'Cancelado', con_incidencias: 'Con incidencias'};
-  const date = value => value ? new Date(value).toLocaleString('es-EC', {dateStyle: 'medium', timeStyle: 'short'}) : 'Sin registro';
-  const clock = value => new Date(value).toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
-  const punctuality = stop => stop.late ? 'Atrasado ' + Math.round(stop.delay) + ' min' : 'A tiempo';
-  function arrivalPanel(eta) {
-    const box = node('div', undefined, 'eta');
-    if (!eta) return box;
-    const pending = eta.stops.filter(s => s.state === 'pendiente');
-    const next = pending.find(s => s.estimated);
-    if (next) {
-      const head = node('div', undefined, 'eta-next' + (next.late ? ' late' : ''));
-      head.append(node('small', 'Próxima parada'), node('strong', next.name),
-        node('span', (next.minutes ? 'Llega en unos ' + next.minutes + ' min' : 'Está llegando') + ' · ' + clock(next.estimated) + ' · ' + punctuality(next)),
-        node('small', 'Hora programada ' + clock(next.scheduled)));
-      box.append(head);
-    } else if (eta.reason) {
-      box.append(node('p', 'Sin estimación de llegada: ' + eta.reason.toLocaleLowerCase('es') + '.', 'eta-reason'));
-    }
-    const list = node('ol', undefined, 'eta-list');
-    eta.stops.forEach(s => {
-      let detail = 'Programada ' + clock(s.scheduled);
-      if (s.state === 'visitada') detail = 'Visitada a las ' + clock(s.arrived);
-      else if (s.state === 'omitida') detail = 'Sin visita registrada';
-      else if (s.estimated) detail = 'Estimada ' + clock(s.estimated) + ' · ' + punctuality(s);
-      const item = node('li', undefined, s.state + (s.late ? ' late' : ''));
-      item.append(node('b', s.name), node('small', detail));
-      list.append(item);
-    });
-    box.append(list);
-    return box;
-  }
-  function node(tag, text, cls) {
+  const VIEWS = ['home', 'explore', 'route', 'alerts', 'trips'];
+  const STATUS = { programado: 'Programada', en_curso: 'En recorrido', completado: 'Completada',
+    con_incidencias: 'Con incidencias' };
+  let state = null, view = 'home', previous = 'home', routeId = null, detail = null, track = null;
+  let map = null, layers = null, fitted = false, filter = 'all', position = null;
+  let installPrompt = null, sw = null, busy = false, historyBusy = false, historyOffset = 0;
+  let seen = null;
+
+  // Todo texto entra como nodo de texto.
+  function node(tag, attrs, ...children) {
     const el = document.createElement(tag);
-    if (text !== undefined) el.textContent = text;
-    if (cls) el.className = cls;
+    Object.entries(attrs || {}).forEach(([name, value]) => el.setAttribute(name, value));
+    el.append(...children.filter(child => child !== null && child !== undefined && child !== false));
     return el;
   }
-  function message(text) { $('message').textContent = text; $('message').hidden = !text; }
+  const date = iso => (iso ? new Date(iso).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' }) : 'Sin registro');
+  const now = () => Date.now();
+  const message = text => { $('message').textContent = text; $('message').hidden = !text; };
+  const csrf = () => document.querySelector('meta[name="csrf-token"]').content;
+
   async function api(path, options = {}) {
-    const response = await fetch('/flota/api/' + path, {credentials: 'same-origin', cache: 'no-store', ...options});
+    const response = await fetch('/flota/api/' + path, { credentials: 'same-origin', cache: 'no-store', ...options });
     if (response.redirected || response.status === 401 || response.status === 403) {
       location.assign('/web/login?redirect=/flota/app');
       throw new Error('Vuelve a iniciar sesión para consultar tus rutas.');
     }
     if (!response.ok || !(response.headers.get('content-type') || '').includes('application/json')) {
-      throw new Error('No pudimos consultar la información. Inténtalo de nuevo.');
+      throw new Error('No pudimos completar la consulta. Inténtalo de nuevo.');
     }
     return response.json();
   }
+  const post = (path, values) => api(path, { method: 'POST', body: new URLSearchParams({ csrf_token: csrf(), ...values }) });
+
+  const route = id => state && state.routes.find(r => r.id === id);
+  const stopChoice = id => { const r = route(id); return r ? r.my_stop : undefined; };
+
+  // ── Navegación ────────────────────────────────────────────────────────
+  function show(name) {
+    if (name !== 'route') { routeId = null; detail = null; track = null; }
+    view = name;
+    VIEWS.forEach(v => { $(v).hidden = v !== name; });
+    document.querySelectorAll('.bottom-nav button').forEach(b => {
+      const active = b.dataset.view === (name === 'route' ? previous : name);
+      if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    message('');
+    if (name === 'trips') loadHistory(true);
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function openRoute(id) {
+    if (view !== 'route') previous = view;
+    routeId = id; detail = null; track = null; fitted = false;
+    show('route');
+    loadDetail();
+  }
+
+  // ── Tarjetas ──────────────────────────────────────────────────────────
+  function routeCard(r, extra) {
+    const card = node('button', { type: 'button', class: 'card', 'data-route': r.id },
+      node('span', { class: 'card-head' }, node('strong', {}, r.name),
+        r.live ? node('span', { class: 'badge live' }, 'En recorrido') : r.followed ? node('span', { class: 'badge' }, 'Siguiendo') : null),
+      node('small', {}, r.origin + ' → ' + r.destination),
+      extra || node('small', {}, r.live ? 'Bus en camino' : L10.departureText(r.next, now()) + ' · ' + r.stops.length + ' paradas'));
+    card.addEventListener('click', () => openRoute(r.id));
+    return card;
+  }
+
+  function summaryBox(summary) {
+    return node('span', { class: 'summary ' + summary.tone }, node('b', {}, summary.title), node('span', {}, summary.detail));
+  }
+
+  function renderHome() {
+    const followed = state.routes.filter(r => r.followed);
+    if (!followed.length) {
+      const go = node('button', { type: 'button' }, 'Explorar rutas');
+      go.addEventListener('click', () => show('explore'));
+      $('followed').replaceChildren(node('div', { class: 'empty' },
+        node('p', {}, 'Aún no sigues ninguna ruta. Elige las que usas para ver cuándo llega tu bus.'), go));
+      return;
+    }
+    $('followed').replaceChildren(...followed.map(r =>
+      routeCard(r, summaryBox(L10.routeSummary(r, state.vehicles, now(), stopChoice(r.id))))));
+  }
+
+  function renderExplore() {
+    const query = $('search').value;
+    let note = '', items;
+    if (filter === 'near') {
+      if (!position) {
+        items = [];
+        note = 'Buscando tu ubicación… Se usa solo en este teléfono; no se envía.';
+      } else {
+        items = L10.nearbyRoutes(L10.searchRoutes(state.routes, query), position).map(n =>
+          routeCard(n.route, node('small', {}, 'Parada ' + n.stop.name + ' a ' + L10.metresText(n.metres) + ' en línea recta')));
+        note = 'Ordenadas por la parada más cercana.';
+      }
+    } else {
+      items = L10.searchRoutes(state.routes, query, filter === 'live').map(r => routeCard(r));
+    }
+    $('catalog').replaceChildren(...items);
+    if (!items.length && !note) {
+      note = !state.routes.length ? 'La universidad aún no ha publicado rutas.'
+        : filter === 'live' ? 'No hay buses en recorrido ahora.' : 'Ninguna ruta coincide con la búsqueda.';
+    }
+    $('explore-note').textContent = note;
+  }
+
+  function renderAlerts() {
+    const list = $('alerts-list');
+    if (!state.incidents.length) {
+      list.replaceChildren(node('p', { class: 'empty' }, state.routes.some(r => r.followed)
+        ? 'Sin avisos vigentes en tus rutas.' : 'Sigue una ruta para recibir sus avisos.'));
+      return;
+    }
+    list.replaceChildren(...state.incidents.map(i => {
+      const card = node('button', { type: 'button', class: 'card alert ' + i.severity },
+        node('span', { class: 'card-head' }, node('strong', {}, i.type), node('small', {}, L10.age(i.at, now()))),
+        node('small', {}, i.route + (i.stop ? ' · Parada ' + i.stop : '')),
+        node('small', {}, 'Salida de las ' + date(i.departure)));
+      card.addEventListener('click', () => openRoute(i.route_id));
+      return card;
+    }));
+  }
+
+  // ── Detalle de ruta y mapa ────────────────────────────────────────────
   function initMap() {
     if (map) return true;
-    if (!window.L) { message('No se pudo cargar el mapa. Puedes seguir consultando rutas y avisos.'); return false; }
+    if (!window.L) { $('map-note').textContent = 'No se pudo cargar el mapa. La información de la ruta sigue disponible.'; return false; }
     map = L.map('map').setView([-1.249, -78.617], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
     layers = L.layerGroup().addTo(map);
     return true;
   }
-  function drawMap(fit = false, track = null) {
+
+  function drawMap(r) {
     if (!initMap()) return;
+    map.invalidateSize();
     layers.clearLayers();
-    const route = state?.routes.find(r => r.id === selected);
-    if (!route && !track) { $('map-title').textContent = 'Sin rutas asignadas'; return; }
     const points = [];
-    $('map-title').textContent = track ? 'Historial · ' + track.route : route.name;
     if (track) {
       const line = track.points.map(p => [p.lat, p.lng]);
       if (line.length) {
-        L.polyline(line, {color: '#385072', weight: 5}).addTo(layers);
-        L.circleMarker(line[0], {radius: 7, color: '#0057ff'}).bindPopup('Inicio GPS').addTo(layers);
-        L.circleMarker(line[line.length - 1], {radius: 7, color: '#385072'}).bindPopup('Último punto GPS').addTo(layers);
+        L.polyline(line, { color: '#0057ff', weight: 5 }).addTo(layers);
+        L.circleMarker(line[0], { radius: 7, color: '#0e6027' }).bindPopup('Inicio').addTo(layers);
+        L.circleMarker(line[line.length - 1], { radius: 7, color: '#385072' }).bindPopup('Último punto').addTo(layers);
         points.push(...line);
       }
-      $('vehicle-info').textContent = line.length ? 'Trazado GPS histórico · ' + date(track.points[0].at) + ' a ' + date(track.points.at(-1).at) + '. Se simplifican los recorridos largos para facilitar su visualización.' : 'Este recorrido todavía no tiene posiciones GPS registradas.';
-    } else {
-      const stops = route.stops.map(p => [p.lat, p.lng]);
-      // Línea discontinua: la ruta aún no tiene trazado por calles y es aproximada.
-      const path = route.path?.length > 1 ? route.path : stops;
-      if (path.length > 1) L.polyline(path, {color: '#0057ff', weight: 4, dashArray: route.approximate ? '8 7' : null}).addTo(layers);
-      route.stops.forEach((p, i) => {
-        L.marker([p.lat, p.lng], {icon: L.divIcon({className: 'stop-marker', html: String(i + 1), iconSize: [26, 26]})})
-          .bindPopup(node('span', p.name + ' · ' + stopTime(route, p))).addTo(layers);
-      });
+    } else if (r) {
+      const stops = r.stops.map(p => [p.lat, p.lng]);
+      const path = detail && detail.path.length > 1 ? detail.path : stops;
+      // Discontinua: la ruta aún no tiene trazado por calles.
+      if (path.length > 1) L.polyline(path, { color: '#0057ff', weight: 4, dashArray: detail && detail.approximate ? '8 7' : null }).addTo(layers);
+      r.stops.forEach((p, i) => L.marker([p.lat, p.lng], {
+        icon: L.divIcon({ className: 'stop-marker', html: String(i + 1), iconSize: [26, 26] }), title: p.name,
+      }).bindPopup(node('span', {}, p.name)).addTo(layers));
       points.push(...path);
-      const vehicles = state.vehicles.filter(v => v.route_id === route.id);
-      $('vehicle-info').replaceChildren();
-      if (!vehicles.length) $('vehicle-info').textContent = 'No hay un vehículo en recorrido para esta ruta en este momento.';
-      vehicles.forEach(v => {
-        const info = node('div');
-        info.append(node('strong', v.name));
-        info.append(node('span', v.position ? (v.position.stale ? 'Señal sin actualizar' : 'Última posición recibida') + ' · ' + v.position.speed.toFixed(0) + ' km/h · ' + date(v.position.at) : 'Esperando la primera posición GPS.'));
-        info.append(arrivalPanel(v.eta));
-        $('vehicle-info').append(info);
-        if (v.position) {
-          const p = v.position;
-          L.marker([p.lat, p.lng], {icon: L.divIcon({className: 'bus-marker', html: '▣', iconSize: [36, 36]})})
-            .bindPopup(node('span', v.name + ' · ' + (p.stale ? 'Señal sin actualizar' : p.speed.toFixed(0) + ' km/h'))).addTo(layers);
-          points.push([p.lat, p.lng]);
-        }
+      (detail ? detail.vehicles : []).forEach(v => {
+        if (!v.position) return;
+        L.marker([v.position.lat, v.position.lng], {
+          icon: L.divIcon({ className: 'bus-marker', html: 'B', iconSize: [34, 34] }), zIndexOffset: 800,
+        }).bindPopup(node('span', {}, v.name)).addTo(layers);
+        points.push([v.position.lat, v.position.lng]);
       });
     }
-    map.invalidateSize();
-    if (fit && points.length) map.fitBounds(L.latLngBounds(points), {padding: [35, 35], maxZoom: 16});
-  }
-  function stopTime(route, stop) {
-    const live = state.vehicles.filter(v => v.route_id === route.id)
-      .flatMap(v => v.eta?.stops || []).find(s => s.id === stop.id && s.estimated);
-    return live ? 'llega ' + clock(live.estimated) : 'programada ' + stop.time;
-  }
-  let viewingTrack = false;
-  function selectRoute(id) {
-    selected = id; viewingTrack = false;
-    document.querySelectorAll('.route-card').forEach(el => {
-      el.classList.toggle('selected', Number(el.dataset.id) === id);
-      el.setAttribute('aria-pressed', String(Number(el.dataset.id) === id));
-    });
-    drawMap(true);
-  }
-  function renderRoutes() {
-    const list = $('routes'); list.replaceChildren();
-    $('route-count').textContent = state.routes.length + ' rutas';
-    if (!state.routes.length) {
-      list.append(node('p', 'Aún no tienes rutas asignadas. Solicita al administrador que agregue las rutas que tomas.', 'empty'));
-      $('vehicle-info').textContent = 'Tus vehículos aparecerán cuando tengas una ruta asignada.';
+    if (!fitted && points.length) {
+      map.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 16 });
+      fitted = !!(detail || track);
     }
-    state.routes.forEach(route => {
-      const card = node('button', undefined, 'route-card' + (route.id === selected ? ' selected' : ''));
-      card.dataset.id = route.id; card.setAttribute('aria-pressed', String(route.id === selected));
-      card.append(node('span', labels[route.status] || route.status, 'route-status'));
-      card.append(node('strong', route.name), node('small', 'Desde · ' + route.origin), node('small', 'Hasta · ' + route.destination));
-      card.append(node('small', route.stops.length + ' paradas · ' + route.duration + ' min estimados', 'route-meta'));
-      card.addEventListener('click', () => selectRoute(route.id)); list.append(card);
+  }
+
+  function stopRows(r, vehicle) {
+    return r.stops.map((stop, i) => {
+      const live = vehicle && vehicle.eta.stops.find(s => s.id === stop.id);
+      let text = 'Programada ' + stop.time, cls = '';
+      if (live) {
+        cls = live.state + (live.late ? ' late' : '');
+        if (live.state === 'visitada') text = 'Pasó a las ' + L10.clock(live.arrived);
+        else if (live.state === 'omitida') text = 'Sin registro de paso';
+        else if (live.estimated) text = 'Llega ' + L10.minutesText(live.minutes) + ' · ' + L10.clock(live.estimated);
+        else text = 'Programada ' + L10.clock(live.scheduled);
+      }
+      return node('li', { class: cls, 'data-stop': stop.id }, node('span', { class: 'number' }, String(i + 1)),
+        node('span', {}, node('b', {}, stop.name), node('small', {}, text)), stopAction(r, stop));
     });
   }
-  function renderAlerts() {
-    const list = $('alerts-list'); list.replaceChildren();
+  const stopAction = () => node('span', {});
+
+  function renderRoute() {
+    if (track) {
+      $('route-title').textContent = track.route;
+      $('route-ends').textContent = track.points.length
+        ? date(track.points[0].at) + ' a ' + L10.clock(track.points[track.points.length - 1].at) : 'Sin posiciones registradas';
+      $('follow').hidden = true;
+      $('route-extra').hidden = true;
+      $('route-live').replaceChildren();
+      $('map-note').textContent = 'Trazado GPS de este viaje.';
+      drawMap();
+      return;
+    }
+    const r = route(routeId);
+    if (!r) { show('explore'); message('La ruta ya no está disponible.'); return; }
+    $('route-title').textContent = r.name;
+    $('route-ends').textContent = r.origin + ' → ' + r.destination + ' · ' + r.duration + ' min';
+    $('follow').hidden = false;
+    $('follow').textContent = r.followed ? 'Siguiendo ✓' : 'Seguir';
+    $('follow').setAttribute('aria-pressed', String(r.followed));
+    $('route-extra').hidden = false;
+    const vehicles = detail ? detail.vehicles : [];
+    $('route-live').replaceChildren(...(vehicles.length ? vehicles : [null]).map(v => {
+      const box = summaryBox(L10.routeSummary(r, v ? [v] : [], now(), r.my_stop));
+      if (v) {
+        box.append(node('span', {}, 'Bus ' + v.name + (v.simulated ? ' (datos simulados)' : '') +
+          (v.position ? ' · señal ' + L10.age(v.position.at, now()) : '')));
+      }
+      return box;
+    }));
+    $('map-note').textContent = detail && detail.approximate ? 'Recorrido aproximado: líneas rectas entre paradas.' : '';
+    $('schedule').replaceChildren(...(detail && detail.schedule.length ? detail.schedule.map(s => node('li', {},
+      node('span', {}, node('b', {}, L10.clock(s.start)), ' · Bus ' + s.vehicle),
+      node('span', { class: 'badge' + (s.status === 'en_curso' ? ' live' : '') }, STATUS[s.status] || s.status)))
+      : [node('li', {}, detail ? 'No hay salidas programadas para hoy.' : 'Cargando salidas…')]));
+    $('stops').replaceChildren(...stopRows(r, vehicles[0]));
+    drawMap(r);
+  }
+
+  async function loadDetail() {
+    const id = routeId;
+    if (!id || track) return;
+    try {
+      const data = await api('route/' + id);
+      if (id !== routeId) return;
+      detail = data;
+      if (view === 'route') renderRoute();
+    } catch (error) { message(error.message); }
+  }
+
+  function render() {
+    if (!state) return;
     $('alert-count').textContent = state.incidents.length;
-    if (!state.incidents.length) list.append(node('p', 'Todo en orden. No hay incidencias pendientes en tus rutas.', 'empty'));
-    state.incidents.forEach(inc => {
-      const card = node('article', undefined, 'alert-card ' + inc.severity);
-      card.append(node('h3', inc.type), node('p', inc.route + ' · Prioridad ' + inc.severity), node('time', date(inc.at)));
-      list.append(card);
-    });
-    const fresh = state.incidents.filter(i => !seen.has(i.id));
-    // Do not replay old incidents at every login. Push handles notifications in the background.
-    if (initialized && fresh.length) {
-      message(fresh[0].type + ' en ' + fresh[0].route + '. Consulta la sección Avisos.');
-    }
-    seen = new Set(state.incidents.map(i => i.id)); initialized = true;
+    $('alert-count').hidden = !state.incidents.length;
+    if (view === 'home') renderHome();
+    if (view === 'explore') renderExplore();
+    if (view === 'alerts') renderAlerts();
+    if (view === 'route') renderRoute();
   }
+
   async function refresh() {
     if (busy || document.hidden) return;
     busy = true;
     try {
-      const previous = selected;
       state = await api('state');
-      if (!state.routes.some(r => r.id === selected)) { selected = state.routes[0]?.id ?? null; viewingTrack = false; }
-      $('greeting').textContent = 'HOLA, ' + state.user.toLocaleUpperCase('es');
-      $('connection').textContent = 'Actualizado cada 5 s'; $('signal').classList.add('online');
-      $('updated').textContent = 'Última consulta · ' + date(state.server_time);
-      renderRoutes(); renderAlerts();
-      // Authorization changes also invalidate a track that is currently displayed.
-      if (!viewingTrack) drawMap(previous !== selected);
-      if (!state.push_key) $('push-status').textContent = 'Los avisos están disponibles aquí. El administrador aún debe configurar las notificaciones push.';
+      $('greeting').textContent = 'Hola, ' + state.user;
+      $('connection').textContent = 'Actualizado ' + L10.clock(state.server_time);
+      $('connection').classList.remove('offline');
+      const fresh = seen ? state.incidents.filter(i => !seen.has(i.id)) : [];
+      seen = new Set(state.incidents.map(i => i.id));
+      if (view === 'route') await loadDetail();
+      render();
+      if (fresh.length) message(fresh[0].type + ' en ' + fresh[0].route + '. Revisa Avisos.');
+      if (!state.push_key) $('push-status').textContent = 'Los avisos aparecen aquí. La universidad aún no activó las notificaciones.';
     } catch (error) {
-      $('connection').textContent = 'Sin conexión · reintentando'; $('signal').classList.remove('online');
-      // Avoid presenting stale positions as current after a failed request.
-      if (layers) layers.clearLayers();
-      $('vehicle-info').textContent = 'Sin conexión. No se pueden mostrar posiciones actualizadas.';
-      message(error.message);
+      $('connection').textContent = 'Sin conexión. Los datos pueden estar desactualizados.';
+      $('connection').classList.add('offline');
     } finally { busy = false; }
   }
-  async function loadHistory(reset = false) {
+
+  // ── Viajes recientes ──────────────────────────────────────────────────
+  async function loadHistory(reset) {
     if (historyBusy) return;
     historyBusy = true; $('more').disabled = true;
     if (reset) { historyOffset = 0; $('history-list').replaceChildren(); }
     try {
       const result = await api('history?offset=' + historyOffset);
-      if (!historyOffset && !result.items.length) $('history-list').append(node('p', 'Todavía no hay recorridos registrados en tus rutas.', 'empty'));
+      if (!historyOffset && !result.items.length) {
+        $('history-list').append(node('p', { class: 'empty' }, 'No hay viajes recientes en tus rutas.'));
+      }
       result.items.forEach(trip => {
-        const card = node('button', undefined, 'history-card');
-        card.append(node('small', date(trip.date)), node('strong', trip.route), node('small', trip.vehicle + ' · ' + trip.distance.toFixed(1) + ' km'), node('small', trip.incidents + ' incidencias registradas'), node('span', labels[trip.status] || trip.status, 'badge'));
+        const card = node('button', { type: 'button', class: 'card' },
+          node('span', { class: 'card-head' }, node('strong', {}, trip.route),
+            node('span', { class: 'badge' + (trip.status === 'en_curso' ? ' live' : '') }, STATUS[trip.status] || trip.status)),
+          node('small', {}, date(trip.date)),
+          node('small', {}, 'Bus ' + trip.vehicle + (trip.distance === null ? '' : ' · ' + trip.distance.toFixed(1) + ' km') +
+            ' · ' + trip.incidents + (trip.incidents === 1 ? ' incidencia' : ' incidencias')));
         card.addEventListener('click', async () => {
           card.disabled = true;
           try {
-            const track = await api('history/' + trip.id);
-            selected = trip.route_id; viewingTrack = true;
-            showTab('live'); drawMap(true, track); $('map').scrollIntoView({behavior: 'smooth', block: 'center'});
+            const data = await api('history/' + trip.id);
+            previous = 'trips'; routeId = trip.route_id; track = data; detail = null; fitted = false;
+            view = 'route';
+            VIEWS.forEach(v => { $(v).hidden = v !== 'route'; });
+            renderRoute();
           } catch (error) { message(error.message); } finally { card.disabled = false; }
         });
         $('history-list').append(card);
@@ -203,21 +305,16 @@
       historyOffset += result.items.length; $('more').hidden = !result.more;
     } catch (error) { message(error.message); } finally { historyBusy = false; $('more').disabled = false; }
   }
-  function showTab(name) {
-    document.querySelectorAll('.tab-content').forEach(el => { el.hidden = el.id !== name; });
-    document.querySelectorAll('[data-tab]').forEach(el => {
-      el.classList.toggle('active', el.dataset.tab === name);
-      el.setAttribute('aria-selected', String(el.dataset.tab === name));
-    });
-    if (name === 'history') loadHistory(true);
-    if (name === 'live' && map) setTimeout(() => map.invalidateSize(), 20);
+
+  // ── Notificaciones ────────────────────────────────────────────────────
+  function showSubscribed(active) {
+    $('notifications').hidden = active;
+    $('disable-notifications').hidden = !active;
+    if (active) $('push-status').textContent = 'Notificaciones activadas en este dispositivo.';
   }
-  async function storeSubscription(subscription, remove = false) {
-    const body = new URLSearchParams({csrf_token: document.querySelector('meta[name="csrf-token"]').content,
-      subscription: JSON.stringify(subscription.toJSON())});
-    if (remove) body.set('remove', '1');
-    return api('push', {method: 'POST', body});
-  }
+  const storeSubscription = (subscription, remove) => post('push', {
+    subscription: JSON.stringify(subscription.toJSON()), ...(remove ? { remove: '1' } : {}),
+  });
   function decodeKey(value) {
     const raw = atob(value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4));
     return Uint8Array.from(raw, char => char.charCodeAt(0));
@@ -225,15 +322,16 @@
   $('notifications').addEventListener('click', async () => {
     const button = $('notifications'); button.disabled = true;
     try {
-      if (!window.isSecureContext || !('PushManager' in window) || !('Notification' in window)) throw new Error('Este navegador necesita HTTPS y soporte Web Push. En iPhone instala primero la app en la pantalla de inicio.');
-      if (!state?.push_key) throw new Error('El administrador debe configurar Web Push antes de activar las notificaciones.');
-      // The permission prompt is initiated directly by this button click.
+      if (!window.isSecureContext || !('PushManager' in window) || !('Notification' in window)) {
+        throw new Error('Este navegador necesita HTTPS y soporte de notificaciones. En iPhone instala primero la app.');
+      }
+      if (!state || !state.push_key) throw new Error('La universidad aún no activó las notificaciones.');
       if (await Notification.requestPermission() !== 'granted') throw new Error('Permiso no concedido. Puedes cambiarlo en los ajustes del navegador.');
       const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: decodeKey(state.push_key)});
+      const subscription = await registration.pushManager.getSubscription() ||
+        await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(state.push_key) });
       await storeSubscription(subscription);
-      $('push-status').textContent = 'Notificaciones activadas en este dispositivo.';
-      $('disable-notifications').hidden = false; message('Notificaciones activadas para tus rutas asignadas.');
+      showSubscribed(true);
     } catch (error) { message(error.message); } finally { button.disabled = false; }
   });
   $('disable-notifications').addEventListener('click', async () => {
@@ -241,7 +339,8 @@
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
       if (subscription) { await storeSubscription(subscription, true); await subscription.unsubscribe(); }
-      $('disable-notifications').hidden = true; $('push-status').textContent = 'Notificaciones desactivadas en este dispositivo.';
+      showSubscribed(false);
+      $('push-status').textContent = 'Notificaciones desactivadas en este dispositivo.';
     } catch (error) { message(error.message); }
   });
   $('logout').addEventListener('click', async event => {
@@ -254,10 +353,36 @@
       location.assign('/web/session/logout?redirect=/web/login');
     } catch (_) { message('No se pudo desactivar este dispositivo. Reintenta salir cuando recuperes la conexión.'); }
   });
-  document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => showTab(button.dataset.tab)));
-  $('center').addEventListener('click', () => { viewingTrack = false; drawMap(true); });
-  $('history-refresh').addEventListener('click', () => loadHistory(true));
-  $('more').addEventListener('click', () => loadHistory());
+
+  // ── Eventos ───────────────────────────────────────────────────────────
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+  $('back').addEventListener('click', () => show(previous));
+  $('follow').addEventListener('click', async () => {
+    const r = route(routeId);
+    if (!r) return;
+    $('follow').disabled = true;
+    try {
+      const result = await post('follow', { route_id: r.id, follow: r.followed ? '0' : '1' });
+      r.followed = result.followed;
+      renderRoute();
+      message(result.followed ? 'Ahora sigues esta ruta: verás su bus en Inicio y sus avisos.' : 'Dejaste de seguir esta ruta.');
+      refresh();
+    } catch (error) { message(error.message); } finally { $('follow').disabled = false; }
+  });
+  $('search').addEventListener('input', () => state && renderExplore());
+  document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
+    filter = button.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    if (filter === 'near' && !position) {
+      if (!navigator.geolocation) { message('Este dispositivo no permite conocer tu ubicación.'); return; }
+      navigator.geolocation.getCurrentPosition(
+        result => { position = { lat: result.coords.latitude, lng: result.coords.longitude }; render(); },
+        () => message('No se pudo obtener tu ubicación. Revisa el permiso o busca por nombre.'),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    }
+    if (state) renderExplore();
+  }));
+  $('more').addEventListener('click', () => loadHistory(false));
   window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; $('install').hidden = false; });
   $('install').addEventListener('click', async () => {
     if (installPrompt) { await installPrompt.prompt(); installPrompt = null; $('install').hidden = true; }
@@ -265,15 +390,11 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.addEventListener('online', refresh);
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register('/flota/sw.js', {scope: '/flota/'}).then(async registration => {
+    navigator.serviceWorker.register('/flota/sw.js', { scope: '/flota/' }).then(async registration => {
       sw = registration;
-      if ('PushManager' in window) {
-        const subscription = await registration.pushManager.getSubscription();
-        // A shared browser must explicitly opt in again after changing accounts.
-        $('disable-notifications').hidden = !subscription;
-      }
-    }).catch(() => message('No se pudo preparar la instalación de la app. Las rutas siguen disponibles en el navegador.'));
+      if ('PushManager' in window) showSubscribed(!!(await registration.pushManager.getSubscription()));
+    }).catch(() => message('No se pudo preparar la instalación. Las rutas siguen disponibles en el navegador.'));
   }
-  if (location.hash === '#alerts') showTab('alerts');
+  if (location.hash === '#alerts') show('alerts');
   refresh(); setInterval(refresh, 5000);
 })();

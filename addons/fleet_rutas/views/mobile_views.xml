@@ -6,8 +6,9 @@
         <field name="inherit_id" ref="view_fleet_ruta_form"/>
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
-                <page string="Usuarios de la aplicación" groups="fleet_rutas.group_fleet_admin">
-                    <p>Asigna los usuarios que toman esta ruta. Podrán ver sus vehículos, historial e incidencias.</p>
+                <page string="Aplicación móvil" groups="fleet_rutas.group_fleet_admin">
+                    <group><field name="publicada_app" widget="boolean_toggle"/></group>
+                    <p>Cada usuario elige en la app las rutas que sigue. Aquí puede revisarlas o corregirlas.</p>
                     <field name="mobile_user_ids" widget="many2many_tags"
                         domain="[('share', '=', True), ('active', '=', True)]"
                         options="{'no_create': True}"/>
