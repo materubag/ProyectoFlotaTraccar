@@ -148,18 +148,6 @@
     <record id="fleet.fleet_config_settings_menu" model="ir.ui.menu">
         <field name="active" eval="False" />
     </record>
-    <record id="menu_fleet_rutas_root" model="ir.ui.menu">
-        <field name="active" eval="False" />
-    </record>
-    <record id="menu_fleet_rutas_reportes" model="ir.ui.menu">
-        <field name="active" eval="False" />
-    </record>
-    <record id="menu_fleet_rutas_configuracion" model="ir.ui.menu">
-        <field name="active" eval="False" />
-    </record>
-    <record id="menu_fleet_traccar_sync_action" model="ir.ui.menu">
-        <field name="active" eval="False" />
-    </record>
     <record id="fleet.fleet_vehicle_action" model="ir.actions.act_window">
         <field name="view_mode">tree,kanban,form,pivot,activity</field>
     </record>
