@@ -654,6 +654,15 @@ class FleetRutasDashboard extends Component {
     return actions.contains("fleet_reports.grafana_dashboard")
       ? actions.get("fleet_reports.grafana_dashboard") : null;
   }
+  get recordsLabel() {
+    return {
+      panel: "Tabla de métricas",
+      monitoreo: "Posiciones GPS",
+      asignaciones: "Tabla de recorridos",
+      rutas: "Tabla de rutas",
+      sync: "Historial de sincronización",
+    }[this.state.tab];
+  }
   openRecords() {
     this.save();
     const actions = {
@@ -702,7 +711,7 @@ FleetRutasDashboard.template = xml/* xml */`
         </span>
         <span class="lb" t-if="state.tab === 'monitoreo'">Se actualiza cada 5 segundos</span>
         <button class="btn s" t-if="state.tab !== 'monitoreo'" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
-        <button class="btn p uta-btn-primary" t-if="state.tab !== 'recorridos'" t-on-click="openRecords">Ver registros</button>
+        <button class="btn s" t-if="recordsLabel" t-on-click="openRecords" t-esc="recordsLabel" />
       </div>
     </div>
     <p t-if="state.loading &amp;&amp; state.tab !== 'grafana'" role="status">Cargando registros…</p>
@@ -897,7 +906,7 @@ FleetRutasDashboard.template = xml/* xml */`
     <t t-if="state.tab==='recorridos' &amp;&amp; !state.loading">
       <TripHistory trips="state.trips" routes="state.routes" vehicles="state.vehicles" stops="state.stops"
                    incidents="state.incidents" metrics="state.metrics" tripId="state.tripId" updated="state.updated"
-                   onSelect.bind="selectTrip" />
+                   onSelect.bind="selectTrip" reload.bind="reload" />
     </t>
     <t t-if="state.tab==='rutas'">
         <div class="fleet_route_toolbar">

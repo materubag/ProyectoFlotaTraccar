@@ -25,7 +25,7 @@
         <field name="name">Registros</field>
         <field name="parent_id" ref="fleet.menu_root" />
         <field name="sequence">30</field>
-        <field name="active" eval="True" />
+        <field name="active" eval="False" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
     </record>
     <record id="menu_fleet_recorridos_action" model="ir.ui.menu">
@@ -48,7 +48,7 @@
         <field name="name">Posiciones GPS</field>
         <field name="parent_id" ref="menu_fleet_rutas_operaciones" />
         <field name="sequence">30</field>
-        <field name="active" eval="True" />
+        <field name="active" eval="False" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
         <field name="action" ref="action_fleet_posicion_gps" />
     </record>
@@ -56,7 +56,7 @@
         <field name="name">Métricas por recorrido</field>
         <field name="parent_id" ref="menu_fleet_rutas_operaciones" />
         <field name="sequence">40</field>
-        <field name="active" eval="True" />
+        <field name="active" eval="False" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
         <field name="action" ref="action_fleet_metricas" />
     </record>

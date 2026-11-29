@@ -129,3 +129,27 @@ export function signed(value, unit, digits = 0) {
   if (Number(text) === 0) return `Sin diferencia`;
   return `${value > 0 ? "+" : "−"}${text} ${unit}`;
 }
+
+const INDICATORS = [
+  ["pct_cumplimiento_ruta", "Cumplimiento de ruta", "%"],
+  ["pct_puntualidad", "Puntualidad", "%"],
+  ["retraso_promedio_min", "Retraso promedio", "min"],
+  ["pct_paradas_cumplidas", "Paradas cumplidas", "%"],
+  ["pct_desviacion_ruta", "Desviación de ruta", "%"],
+  ["frecuencia_incidencias", "Incidencias por hora", ""],
+  ["integridad_gps_pct", "Integridad GPS", "%"],
+  ["exactitud_sincronizacion_pct", "Exactitud Traccar–Odoo", "%", "calidad_sync_disponible"],
+  ["tasa_verdaderos_positivos_pct", "Precisión de incidencias", "%", "deteccion_validada"],
+  ["tiempo_respuesta_ms", "Tiempo del cálculo", "ms"],
+];
+
+/** Indicadores de un recorrido medido. Sin la muestra que exigen, no se muestran como cero. */
+export function tripIndicators(metric) {
+  if (!metric) return [];
+  return INDICATORS.map(([field, name, unit, requires]) => ({
+    field,
+    name,
+    value: requires && !metric[requires] ? "Sin muestra"
+      : `${Number(metric[field] || 0).toFixed(1)}${unit ? " " + unit : ""}`,
+  }));
+}

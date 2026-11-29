@@ -69,3 +69,7 @@
 .o_fleet_rutas_dashboard .as_message { padding: 8px 12px; background: var(--gns); color: var(--gn); }
 .o_fleet_rutas_dashboard .as_message.error { background: var(--rds); color: var(--rd); }
 .o_fleet_rutas_dashboard .btn.as_danger { border-color: var(--rd) !important; color: var(--rd) !important; }
+
+.o_fleet_rutas_dashboard .th_indicators dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 0; }
+.o_fleet_rutas_dashboard .th_indicators dt { font-size: 12px; font-weight: 400; color: var(--mu); }
+.o_fleet_rutas_dashboard .th_indicators dd { margin: 0; font-size: 18px; font-weight: 600; }

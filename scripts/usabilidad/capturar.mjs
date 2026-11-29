@@ -101,7 +101,12 @@ try {
   }
   // Se abre el primer recorrido con incidencias, que es el que tiene contenido.
 await clic('.th_item', 'Con incidencias', 8000); await foto('04_historial_detalle');
-await tamano(1440, 2300); await dormir(5000); await foto('04b_historial_completo');
+await tamano(1440, 2600); await dormir(5000); await foto('04b_historial_completo');
+await clic('.th_indicators button', 'Recalcular', 6000);
+if (!await js(`document.querySelector('.th_indicators')?.textContent.includes('Indicadores actualizados')`)) {
+  errores.push({ pantalla: actual, error: 'No se recalcularon los indicadores' });
+}
+await foto('04c_historial_indicadores');
 await tamano(1440, 900);
 await clic('.th_switch button', 'Repetición', 7000); await foto('05_historial_repeticion');
 await js(`(() => { const s = [...document.querySelectorAll('.th_filters select')][2]; s.value = 'cancelado'; s.dispatchEvent(new Event('change')); })()`);

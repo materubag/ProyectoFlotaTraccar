@@ -92,6 +92,15 @@ caso('distingue la hora estimada de la medida', () => {
 });
 caso('sin registros usa las paradas activas de la ruta', () =>
   assert.deepEqual(h.stopRows(hecho, paradas, []).map((f) => f.id), [10, 11]));
+caso('indicadores del recorrido: sin muestra no es cero', () => {
+  assert.deepEqual(h.tripIndicators(undefined), []);
+  const filas = h.tripIndicators({ pct_puntualidad: 80, deteccion_validada: false, calidad_sync_disponible: true,
+    exactitud_sincronizacion_pct: 0, tasa_verdaderos_positivos_pct: 0 });
+  const valor = (campo) => filas.find((f) => f.field === campo).value;
+  assert.equal(valor('pct_puntualidad'), '80.0 %');
+  assert.equal(valor('exactitud_sincronizacion_pct'), '0.0 %');
+  assert.equal(valor('tasa_verdaderos_positivos_pct'), 'Sin muestra');
+});
 caso('cuenta incidencias por recorrido', () =>
   assert.equal(h.countByTrip([{ recorrido_id: [1, ''] }, { recorrido_id: [1, ''] }]).get(1), 2));
 caso('diferencias con signo y sin dato', () => {

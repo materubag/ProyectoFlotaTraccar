@@ -223,6 +223,19 @@ comprobar('C16', 'Asignaciones ofrece conductores de la app', True,
 comprobar('C17', 'Un portal no puede listar conductores', 'AccessError',
           falla(lambda: env['fleet.recorrido'].with_user(chofer).conductores_disponibles()))
 
+# ── Recalcular indicadores tras validar ──
+Metricas = env['fleet.metricas.recorrido'].with_user(admin)
+fila_m = lambda: env['fleet.metricas.recorrido'].search([('recorrido_id', '=', mio.id)])
+env['fleet.incidencia'].create({'recorrido_id': mio.id, 'tipo': 'retraso', 'timestamp': T, 'descripcion': 'v'})
+Metricas.recalcular(mio.id)
+antes = fila_m().deteccion_validada
+mio.incidencia_ids.filtered(lambda i: i.tipo == 'retraso')[:1].validacion = 'verdadero'
+Metricas.recalcular(mio.id)
+env.invalidate_all()
+comprobar('K1', 'Recalcular recoge la validación posterior al cierre', (False, True, 100.0),
+          (antes, fila_m().deteccion_validada, fila_m().tasa_verdaderos_positivos_pct))
+comprobar('K2', 'No recalcula un recorrido sin terminar', 'UserError', falla(lambda: Metricas.recalcular(viaje.id)))
+
 # ── Cuentas y código QR ──
 import base64  # noqa: E402
 import csv  # noqa: E402

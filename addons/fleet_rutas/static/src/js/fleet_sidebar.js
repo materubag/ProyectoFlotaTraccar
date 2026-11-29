@@ -16,7 +16,6 @@ const ICONS = {
   "fleet_rutas.menu_fleet_recorridos_action": "fa-calendar",
   "fleet_rutas.menu_tb_historial": "fa-history",
   "fleet_rutas.menu_fleet_incidencias_action": "fa-exclamation-triangle",
-  "fleet_rutas.menu_fleet_rutas_operaciones": "fa-database",
   "fleet.fleet_configuration": "fa-cog",
 };
 /** Pestañas internas del dashboard y el menú que les corresponde. */

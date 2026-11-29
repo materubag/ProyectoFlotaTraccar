@@ -3,7 +3,7 @@
 import { Component, onWillStart, onWillUpdateProps, useState, xml } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import {
-  DEFAULT_FILTERS, STATES, TYPES, compareTrip, countByTrip, filterTrips, signed, stopRows,
+  DEFAULT_FILTERS, STATES, TYPES, compareTrip, countByTrip, filterTrips, signed, stopRows, tripIndicators,
 } from "@fleet_rutas/js/history_logic";
 
 const PAGE = 25;
@@ -26,6 +26,8 @@ export class TripHistory extends Component {
       checks: [],
       checksFor: null,
       error: "",
+      measuring: false,
+      measureMessage: "",
     });
     this.request = 0;
     onWillStart(() => { this.loadChecks(this.props); });
@@ -90,6 +92,9 @@ export class TripHistory extends Component {
       visited: stops.filter((s) => s.real).length,
       omitted: stops.filter((s) => s.status.key === "omitida").length,
       incidents: this.props.incidents.filter((i) => i.recorrido_id[0] === trip.id),
+      metric,
+      indicators: tripIndicators(metric),
+      finished: ["completado", "con_incidencias"].includes(trip.estado),
       rows: [
         { name: "Inicio", planned: this.time(c.start.planned), real: this.time(c.start.real), diff: signed(c.start.diff, "min") },
         { name: "Llegada", planned: this.time(c.end.planned), real: this.time(c.end.real), diff: signed(c.end.diff, "min") },
@@ -121,7 +126,24 @@ export class TripHistory extends Component {
     this.loadChecks({ ...this.props, tripId: null });
   }
   select(id) {
+    this.state.measureMessage = "";
     this.props.onSelect(id);
+  }
+
+  /** Vuelve a calcular los indicadores, por ejemplo después de validar incidencias. */
+  async recalculate() {
+    if (this.state.measuring) return;
+    Object.assign(this.state, { measuring: true, measureMessage: "" });
+    try {
+      await this.rpc("/web/dataset/call_kw", {
+        model: "fleet.metricas.recorrido", method: "recalcular", args: [this.trip.id], kwargs: {},
+      });
+      this.state.measureMessage = "Indicadores actualizados.";
+    } catch (e) {
+      this.state.measureMessage = e?.data?.message || "No se pudieron recalcular los indicadores.";
+    }
+    await this.props.reload();
+    this.state.measuring = false;
   }
 
   label(pair) {
@@ -170,7 +192,7 @@ export class TripHistory extends Component {
   }
 }
 
-TripHistory.props = ["trips", "routes", "vehicles", "stops", "incidents", "metrics", "tripId", "updated", "onSelect"];
+TripHistory.props = ["trips", "routes", "vehicles", "stops", "incidents", "metrics", "tripId", "updated", "onSelect", "reload"];
 
 TripHistory.template = xml/* xml */`
 <div t-att-class="'th' + (props.tripId ? ' th_chosen' : '')">
@@ -267,6 +289,22 @@ TripHistory.template = xml/* xml */`
           <t t-else="">
             <iframe t-key="'r' + trip.id" class="fleet_map_frame fleet_replay_frame" title="Repetición del recorrido" t-att-src="'/fleet_rutas/repeticion/' + trip.id" />
           </t>
+        </div>
+
+        <div class="card th_indicators" t-if="d.finished">
+          <div class="th_line">
+            <h3>Indicadores del recorrido</h3>
+            <div class="th_actions">
+              <button type="button" class="btn s" t-att-disabled="state.measuring" t-on-click="recalculate"
+                      title="Úselo después de validar incidencias"><i class="fa fa-refresh" aria-hidden="true" /> Recalcular</button>
+              <button type="button" class="btn s" t-if="d.metric" t-on-click="() => this.openRecord('fleet.metricas.recorrido', d.metric.id)">Ver detalle</button>
+            </div>
+          </div>
+          <p t-if="state.measureMessage" role="status" t-esc="state.measureMessage" />
+          <p t-if="!d.indicators.length">Este recorrido todavía no tiene indicadores calculados.</p>
+          <dl t-else="">
+            <div t-foreach="d.indicators" t-as="i" t-key="i.field"><dt t-esc="i.name" /><dd t-esc="i.value" /></div>
+          </dl>
         </div>
 
         <p t-if="state.error" role="alert" class="card" t-esc="state.error" />

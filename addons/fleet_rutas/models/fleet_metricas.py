@@ -7,6 +7,7 @@ import logging
 import json
 from time import perf_counter
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 from .fleet_algoritmos import (
     calcular_metricas_recorrido,
     calcular_retraso_min,
@@ -153,6 +154,14 @@ class FleetMetricasRecorrido(models.Model):
         digits=(10, 2),
         readonly=True, group_operator='avg',
     )
+
+    @api.model
+    def recalcular(self, recorrido_id):
+        """Recalcula los indicadores de un recorrido terminado (por ejemplo, tras validar incidencias)."""
+        recorrido = self.env['fleet.recorrido'].browse(recorrido_id).exists()
+        if not recorrido or recorrido.estado not in ('completado', 'con_incidencias'):
+            raise UserError('Solo se recalculan recorridos terminados.')
+        return self.calcular_para_recorrido(recorrido.id).id
 
     @api.model
     def calcular_para_recorrido(self, recorrido_id):
