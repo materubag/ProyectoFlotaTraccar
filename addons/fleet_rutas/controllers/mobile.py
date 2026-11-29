@@ -11,6 +11,7 @@ from werkzeug.exceptions import Forbidden, BadRequest
 
 from ..models.fleet_mobile import valid_push_endpoint
 from .horario_pdf import horario_pdf
+from .reports_pdf import reports_pdf
 
 STATIC = Path(__file__).resolve().parents[1] / 'static' / 'mobile'
 
@@ -114,6 +115,40 @@ class FleetMobile(http.Controller):
 
     def _app(self):
         return request.env['fleet.mobile.app'].sudo()
+
+    @http.route('/flota/api/reports', auth='user', type='http', methods=['GET'])
+    def reports(self, **kw):
+        user = app_user()
+        return json_response(request.env['fleet.mobile.reports'].sudo()._report(user))
+
+    @http.route('/flota/api/reports/grafana', auth='user', type='http', methods=['GET'])
+    def reports_grafana(self, **kw):
+        user = app_user()
+        return json_response(request.env['fleet.mobile.reports'].sudo()._grafana(user))
+
+    @http.route('/flota/api/reports/trip/<int:trip_id>', auth='user', type='http', methods=['GET'])
+    def reports_trip(self, trip_id, **kw):
+        user = app_user()
+        data = request.env['fleet.mobile.reports'].sudo()._trip(user, trip_id)
+        return json_response(data) if data else request.not_found()
+
+    @http.route('/flota/reportes.pdf', auth='user', type='http', methods=['GET'])
+    def reports_download(self, trip_id=None, **kw):
+        user = app_user()
+        reports = request.env['fleet.mobile.reports'].sudo()
+        data = reports._report(user)
+        selected = data['history'][0]['id'] if data['history'] else None
+        if trip_id is not None:
+            try:
+                selected = int(trip_id)
+            except (TypeError, ValueError):
+                raise BadRequest('Recorrido inválido')
+        data['track'] = reports._trip(user, selected) if selected is not None else None
+        if trip_id is not None and not data['track']:
+            return request.not_found()
+        response = private_response(reports_pdf(data), 'application/pdf')
+        response.headers['Content-Disposition'] = 'attachment; filename="reportes_usuario.pdf"'
+        return response
 
     @http.route('/flota/api/state', auth='user', type='http', methods=['GET'])
     def state(self, **kw):

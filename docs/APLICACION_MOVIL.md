@@ -51,7 +51,7 @@ La PWA consulta Odoo cada **5 segundos** mientras está visible. No inventa posi
 
 El mapa de referencia conecta las paradas con una línea discontinua: no representa una ruta vial calculada. El historial muestra posiciones GPS reales del recorrido, con hasta aproximadamente 1500 puntos muestreados, incluidos el primero y el último. Los recorridos se paginan de veinte en veinte. Este historial contiene recorridos de las rutas actualmente asignadas, no prueba que el pasajero haya abordado el transporte.
 
-Leaflet 1.9.4 se carga desde unpkg y el mapa usa OpenStreetMap. Requieren conexión a Internet. La aplicación no conserva posiciones, sesiones ni documentos autenticados en la caché offline; solo guarda recursos públicos y una pantalla sin conexión.
+Leaflet 1.9.4 se sirve desde los estáticos de la aplicación, con su licencia y hashes de integridad verificados. El mapa de fondo usa OpenStreetMap y requiere Internet. Sin ese fondo, los marcadores y trazados pueden dibujarse igualmente. La aplicación no conserva posiciones, sesiones ni documentos autenticados en la caché offline; solo guarda recursos públicos y una pantalla sin conexión.
 
 ## Avisos y notificaciones push
 
@@ -67,6 +67,22 @@ Para recibir notificaciones con la aplicación cerrada:
 Las incidencias nuevas se encolan al crearse y el cron entrega lotes de diez cada minuto. El envío en segundo plano puede tardar aproximadamente un minuto o más por carga, reintentos, sistema operativo y servicio push; no se garantiza entrega instantánea. Los avisos dentro de la aplicación se detectan en el siguiente sondeo de cinco segundos desde que Odoo registra la incidencia.
 
 La cola comprueba nuevamente la asignación, el rol y el estado del usuario antes de enviar, descarta incidencias resueltas o falsas y avisos con más de 24 horas, reintenta fallos hasta cinco veces y desactiva suscripciones vencidas HTTP 404/410. Solo permite endpoints HTTPS de los proveedores push admitidos, para impedir solicitudes a la red interna. La entrega tiene semántica de al menos una vez; una etiqueta por incidencia reduce duplicados en el dispositivo. Los mensajes no incluyen coordenadas GPS. Desactivar notificaciones elimina la suscripción de ese dispositivo; Salir también la retira antes de cerrar la sesión.
+
+## Reportes personales
+
+En la barra inferior, **Reportes** abre **Reportes del usuario en tiempo real**. Incluye ubicación opcional del teléfono, buses en curso, historial reciente, gráficos de puntualidad, cumplimiento de paradas, incidencias por tipo y actividad semanal. Los KPIs resumen los últimos 30 días: completados, en curso, kilómetros, duración media, puntualidad, paradas cumplidas e incidencias. Se excluyen datos simulados. Sin muestras se muestra «Sin muestra». La puntualidad cuenta las paradas dentro de la tolerancia sobre todas las paradas registradas de recorridos terminados, incluidas las omisiones.
+
+La puntualidad se presenta en un anillo con tres categorías: dentro de tolerancia, fuera de tolerancia y sin visita registrada. El cumplimiento usa una barra de progreso de 0 a 100%, con el número de paradas visitadas y el total. La duración se muestra en una línea temporal de hasta 60 viajes completados, ordenados por su inicio real, y permite desplegar los valores individuales. Un único viaje se representa con un punto; sin horas válidas no se inventa una duración.
+
+En **Ver en el mapa**, o seleccionando una tarjeta del historial, se puede alternar entre las ubicaciones actuales y el trazado GPS de un viaje. El inicio se marca en verde y el último punto en azul. Solo se consultan viajes reales del mismo alcance y período del reporte, con permiso validado nuevamente en cada petición; no se expone GPS de otros viajes. El PDF incluye el trazado seleccionado, o el viaje más reciente si no se seleccionó ninguno, y conserva el anillo, el progreso y la línea temporal. Su vista geográfica utiliza los puntos GPS sin mapa de fondo.
+
+Los pasajeros consultan recorridos de las rutas publicadas que siguen; no se acredita un abordaje. Los conductores consultan únicamente sus asignaciones. Si una cuenta tiene ambos roles, Reportes utiliza el alcance de conductor. El período incluye hasta 1000 recorridos y lo advierte si se alcanza ese límite. El listado presenta los 20 más recientes y ofrece acceso al historial existente.
+
+**Descargar PDF** genera un documento privado con KPIs, gráficos, posiciones de los buses y el historial reciente, con fecha y período de la captura. La ubicación del teléfono se mantiene en memoria local, se retira al salir del apartado o al ocultar la app y no se incluye en el PDF. Requiere permiso y un contexto seguro (HTTPS o localhost). Los mapas requieren Internet; sin mapa las coordenadas y cifras siguen disponibles.
+
+Grafana se consulta desde Odoo mediante [su API de consultas de datasource](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/), con SQL fijo sobre `odoo-pg` y solo IDs autorizados calculados por el servidor. La PWA recibe cifras, nunca credenciales, SQL ni acceso al dashboard global. Los gráficos de la PWA y el PDF se calculan con el mismo conjunto autorizado en Odoo; el bloque Grafana contrasta completados, distancia y duración media cada 30 segundos. La consulta principal se actualiza cada 5 segundos mientras el apartado está visible. Si Grafana falla, las estadísticas de Odoo continúan y se indica el fallo.
+
+Después de actualizar el código, recrear únicamente Odoo con `docker compose up -d --no-deps odoo` para aplicar las variables de conexión internas y reiniciar sus procesos. No se añaden tablas ni campos persistentes. `GRAFANA_REPORTS_TOKEN` permite usar una cuenta de servicio; si está vacío, el servidor usa las credenciales Grafana configuradas en `.env`. Las credenciales solo se transmiten por la red interna de Docker. Recargar la PWA para recibir los estáticos nuevos.
 
 ## Validación
 
