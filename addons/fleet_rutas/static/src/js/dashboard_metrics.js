@@ -149,3 +149,9 @@ export function incidentsByType(types, trips, incidents) {
     .map((r) => ({ ...r, width: (r.count / max) * 100, share: selected.length ? (r.count / selected.length) * 100 : 0 }))
     .sort((a, b) => b.count - a.count);
 }
+
+/** Nombre corto para ejes: sin código y, en «Ruta X: descripción», solo X. */
+export function shortRoute(name) {
+  const clean = String(name || "").replace(/^\[[A-Z0-9-]*\d[A-Z0-9-]*\]\s*/, "");
+  return clean.includes(":") ? clean.split(":")[0].replace(/^Ruta\s+/i, "") : clean;
+}

@@ -232,7 +232,7 @@ Para cambios posteriores de código en Windows: `.\scripts\manage.ps1 -Action up
 | `docker compose ps` | Cuatro servicios activos |
 | `docker compose logs --tail=100 odoo` | Sin líneas `ERROR` ni `CRITICAL` |
 | Enviar una posición desde el teléfono | Aparece en Monitoreo GPS (tabla completa: botón *Posiciones GPS*) |
-| Indicadores | Muestra los indicadores |
+| Indicadores | Resumen y tableros de análisis; **Exportar PDF** descarga la sección |
 | `/flota/app` con un estudiante | Muestra las rutas visibles y las que sigue |
 
 ### E2. Recorrido real

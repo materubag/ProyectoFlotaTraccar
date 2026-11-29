@@ -167,6 +167,45 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await app(`[...document.querySelectorAll('.tb_nav_item')].every((x) => !['Grafana', 'Modelos', 'Fabricantes', 'Registros'].includes(x.textContent.trim()))`,
     'El menú conserva entradas retiradas');
   await foto('10d_menu');
+  // Tableros de análisis dentro de Indicadores.
+  const tablero = async (condicion, caso) => { if (!await js(condicion)) errores.push({ pantalla: 'tableros', error: caso }); };
+  const seccion = (id, espera = 3500) => clic(`.fleet_sections button[data-section="${id}"]`, '', espera);
+  const filtros = (valor) => js(`sessionStorage.setItem('fleet_dashboard_analysis', JSON.stringify(${JSON.stringify(valor)}))`);
+  await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 8000);
+  await seccion('rutas', 8000); await foto('11a_tablero_operacion_inicial');
+  await filtros({ origin: 'simulado', period: '' });
+  await ir('/web/login', 1500); await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 9000);
+  await js(`window.__pdf = []; const f = window.fetch; window.fetch = async (...a) => { const r = await f(...a);
+    if (String(a[0]).includes('/analisis/pdf')) window.__pdf.push(r.status + ' ' + r.headers.get('content-type') + ' ' + (await r.clone().arrayBuffer()).byteLength); return r; };
+    HTMLAnchorElement.prototype.click = function () { if (!this.download) HTMLElement.prototype.click.call(this); };`);
+  for (const [id, minimo] of [['rutas', 4], ['incidencias', 3], ['paradas', 5], ['calidad', 9]]) {
+    await seccion(id, 5000); await foto('11_tablero_' + id);
+    await tablero(`document.querySelectorAll('.analytics_charts .analytics_chart').length >= ${minimo}`, `Faltan gráficos en ${id}`);
+    await tablero(`!document.querySelector('.fleet_analytics .is_error, .o_error_dialog')`, `Error en ${id}`);
+    await tablero(`document.querySelector('.fleet_main').scrollWidth <= document.querySelector('.fleet_main').clientWidth + 1`, `Desborde horizontal en ${id}`);
+    await js(`document.querySelector('.fleet_main').scrollTop = 99999`); await dormir(500); await foto('11_tablero_' + id + '_final');
+    await js(`document.querySelector('.fleet_main').scrollTop = 0`);
+    await clic('.analytics_commands .btn.p', '', 5000);
+    const pdf = await js(`window.__pdf.at(-1) || (document.querySelector('.fleet_analytics .is_error')?.textContent || 'sin petición')`);
+    if (!/^200 application.pdf.* [0-9]{4,}$/.test(pdf)) errores.push({ pantalla: 'tableros', error: `El PDF de ${id} no se generó: ${pdf}` });
+    await js('window.__pdf = []');
+  }
+  await seccion('rutas'); await clic('.analytics_zoom', '', 1500); await foto('11b_tablero_zoom');
+  await tablero(`!!document.querySelector('.analytics_chart_dialog')`, 'No amplía el gráfico');
+  await clic('.analytics_modal_close', '', 1000);
+  await clic('.analytics_commands .btn', 'Filtros', 1000); await foto('11c_tablero_filtros');
+  await tablero(`!document.body.textContent.includes('Prueba de carga') && !document.querySelector('.fa-flask')`, 'Sigue visible el generador sintético');
+  await clic('.analytics_commands [aria-label="Ver registros"]', '', 5000); await foto('11d_tablero_registros');
+  await tablero(`!!document.querySelector('.o_list_view')`, 'No abre los registros');
+  await clic('.breadcrumb .o_back_button', '', 6000);
+  await tablero(`document.querySelector('.fleet_sections .active')?.dataset.section === 'rutas'`, 'Al volver no conserva la sección');
+  await clic('.tb_toggle', '', 1000); await foto('11e_menu_contraido');
+  await clic('.tb_toggle', '', 1000);
+  await tamano(390, 844); await dormir(1500); await foto('11f_tablero_movil');
+  await tablero(`document.querySelector('.fleet_main').scrollWidth <= document.querySelector('.fleet_main').clientWidth + 1`, 'Desborde horizontal en el teléfono');
+  await tamano(1440, 900); await seccion('resumen'); await foto('11g_resumen');
+  await tablero(`!!document.querySelector('.fleet_filters') && !document.querySelector('.fleet_analytics')`, 'El resumen no volvió');
+  await tablero(`[...document.querySelectorAll('.tb_nav_item')].every((x) => x.textContent.trim() !== 'Dashboard')`, 'Quedó el menú Dashboard');
   // Vista de trazado (no existe en la versión "antes"). La propuesta no se guarda.
   await ir('/fleet_rutas/trazado/1', 4000);
   if (await js(`!!document.getElementById('osrm')`)) {

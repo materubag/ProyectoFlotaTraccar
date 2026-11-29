@@ -686,6 +686,16 @@ La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes 
 
 **Actuar.** Falta comprobar con usuarios si localizan cada función sin ayuda (prueba de usabilidad pendiente).
 
+### Ciclo 5g — realizado (29/11/2026): tableros de análisis integrados en Indicadores
+
+**Planificar.** La rama `feature/mejoras_dashboard` aportaba cuatro tableros en un menú aparte de Indicadores, con un generador de datos sintéticos visible y lectura de todo el historial cada cinco segundos.
+
+**Hacer.** Integración como secciones de **Indicadores**, sin menú duplicado; el generador queda solo como herramienta de pruebas; los datos de análisis se piden únicamente con un tablero abierto y cada minuto; comparaciones solo con rutas medidas y nombres sin recortes.
+
+**Verificar.** 154 pruebas unitarias, pruebas de lógica en Node (incluidas las de análisis) y recorrido de la interfaz en una copia: las cuatro secciones, sus PDF, ampliación, filtros, registros, menú plegado y ancho de teléfono, sin errores.
+
+**Actuar.** Los resultados disponibles proceden mayoritariamente de datos simulados: hacen falta recorridos reales para usarlos como evidencia.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|
