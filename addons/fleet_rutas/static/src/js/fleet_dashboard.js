@@ -16,9 +16,8 @@ const TABS = [
   { id: "asignaciones", label: "Asignaciones", icon: "fa-calendar-check-o" },
   { id: "recorridos", label: "Historial", icon: "fa-road" },
   { id: "rutas", label: "Rutas y paradas", icon: "fa-calendar" },
-  { id: "sync", label: "Sincronización", icon: "fa-refresh" },
+  { id: "sync", label: "Conexión GPS", icon: "fa-signal" },
   { id: "grafana", label: "Grafana", icon: "fa-line-chart" },
-  { id: "traccar", label: "Traccar", icon: "fa-globe" },
 ];
 const METRICS = [
   [
@@ -128,6 +127,10 @@ class FleetRutasDashboard extends Component {
       tripId: saved.tripId || null,
       activeId: null,
       routeId: null,
+      routeSearch: "",
+      routeBusy: false,
+      routeMessage: "",
+      routeError: false,
       routeFilter: "",
       period: "",
       origin: "auto",
@@ -145,13 +148,15 @@ class FleetRutasDashboard extends Component {
       syncMessage: "",
       traccarUrl: "",
       traccarError: "",
+      connection: null,
+      connectionError: "",
       updated: "",
     });
     this.disposed = false;
     this.inFlight = false;
     onMounted(() => {
       this.announceTab();
-      if (this.state.tab === "traccar") this.loadTraccarUrl();
+      if (this.state.tab === "sync") this.loadTraccarUrl();
       this.loadData();
       this.timer = setInterval(() => this.loadData(), 5000);
     });
@@ -181,7 +186,10 @@ class FleetRutasDashboard extends Component {
     this.state.tab = id;
     this.save();
     this.announceTab();
-    if (id === "traccar") this.loadTraccarUrl();
+    if (id === "sync") {
+      this.loadTraccarUrl();
+      this.loadData();
+    }
   }
   async loadTraccarUrl() {
     this.state.traccarError = "";
@@ -286,6 +294,21 @@ class FleetRutasDashboard extends Component {
     } while (batch.length === 200);
     return result;
   }
+  async loadConnection() {
+    try {
+      this.state.connection = await this.call("fleet.traccar.sync", "estado_conexion");
+      this.state.connectionError = "";
+    } catch (e) {
+      this.state.connectionError = e?.data?.message || "No se pudo consultar la conexión GPS.";
+    }
+  }
+  gpsProblem(vehicle) {
+    return {
+      sin_senal: "Sin señal reciente",
+      lenta: `Envía cada ${vehicle.interval} s`,
+      eliminado: "No existe en Traccar",
+    }[vehicle.state] || vehicle.state;
+  }
   /** Lectura completa después de guardar, esperando la que esté en marcha. */
   async reload() {
     while (this.inFlight && !this.disposed) await new Promise((done) => setTimeout(done, 100));
@@ -325,6 +348,7 @@ class FleetRutasDashboard extends Component {
             "destino",
             "distancia_estimada_km",
             "duracion_estimada_min",
+            "publicada_app",
           ]),
           this.rows(
             "fleet.parada",
@@ -398,6 +422,7 @@ class FleetRutasDashboard extends Component {
         error: "",
         updated: new Date().toLocaleTimeString("es-EC"),
       });
+      if (this.state.tab === "sync") await this.loadConnection();
       if (this.state.tripId && !trips.some((t) => t.id === this.state.tripId))
         this.state.tripId = null;
       const activeIds = trips
@@ -530,8 +555,43 @@ class FleetRutasDashboard extends Component {
   get selectedRoute() {
     return (
       this.state.routes.find((r) => r.id === this.state.routeId) ||
-      this.state.routes[0]
+      this.listedRoutes[0]
     );
+  }
+  get listedRoutes() {
+    const plain = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const query = plain(this.state.routeSearch).trim();
+    return this.state.routes.filter((r) => plain(`${r.name} ${r.code} ${r.origen} ${r.destino}`).includes(query));
+  }
+  routeState(value) {
+    return { activa: "Activa", mantenimiento: "En mantenimiento", suspendida: "Suspendida" }[value] || value;
+  }
+  selectRoute(id) {
+    this.state.routeId = id;
+    this.state.routeMessage = "";
+  }
+  /** Cambia la visibilidad en la app o el estado desde el propio panel. */
+  async updateRoute(values, done) {
+    const route = this.selectedRoute;
+    if (!route || this.state.routeBusy) return;
+    Object.assign(this.state, { routeId: route.id, routeBusy: true, routeMessage: "", routeError: false });
+    try {
+      await this.call("fleet.ruta", "write", [[route.id], values]);
+      await this.reload();
+      this.state.routeMessage = done;
+    } catch (e) {
+      this.state.routeError = true;
+      this.state.routeMessage = e?.data?.message || "No se pudo guardar el cambio.";
+      await this.reload();
+    } finally {
+      this.state.routeBusy = false;
+    }
+  }
+  openRouteForm() {
+    this.save();
+    this.actionService.doAction({
+      type: "ir.actions.act_window", res_model: "fleet.ruta", res_id: this.selectedRoute.id, views: [[false, "form"]],
+    });
   }
   get routeStops() {
     return this.selectedRoute
@@ -555,11 +615,6 @@ class FleetRutasDashboard extends Component {
   }
   get latestSync() {
     return this.state.syncs[0];
-  }
-  get outdated() {
-    return this.state.vehicles.filter(
-      (v) => v.traccar_device_id && this.stale(v),
-    ).length;
   }
   get programming() {
     return this.state.trips.filter((t) =>
@@ -640,7 +695,7 @@ class FleetRutasDashboard extends Component {
 FleetRutasDashboard.template = xml/* xml */`
 <div class="o_fleet_rutas_dashboard o_uta">
   <main t-att-class="'fleet_main' + (state.tab === 'grafana' ? ' fleet_main_grafana' : '')">
-    <div class="hd" t-if="state.tab !== 'grafana' &amp;&amp; state.tab !== 'traccar'">
+    <div class="hd" t-if="state.tab !== 'grafana'">
       <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
       <div class="fleet_toolbar">
         <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'monitoreo'">Lectura: <t t-esc="state.updated" />
@@ -863,14 +918,21 @@ FleetRutasDashboard.template = xml/* xml */`
         <div class="fleet_routes_layout">
           <aside class="card fleet_routes_list">
             <h3>Rutas registradas</h3>
-            <button t-foreach="state.routes" t-as="r" t-key="r.id"
+            <input type="search" class="fleet_route_search" placeholder="Buscar por nombre, origen o destino"
+                   aria-label="Buscar rutas" t-model="state.routeSearch" />
+            <button t-foreach="listedRoutes" t-as="r" t-key="r.id"
                     t-att-class="'fleet_route_item'+(selectedRoute&amp;&amp;selectedRoute.id===r.id?' selected':'')"
-                    t-on-click="()=&gt;state.routeId=r.id">
+                    t-on-click="()=&gt;this.selectRoute(r.id)">
               <b t-esc="r.name" />
               <span t-esc="(r.origen || '')+' - '+(r.destino || '')" />
               <span t-esc="(r.distancia_estimada_km || 0).toFixed(1)+' km'" />
+              <span class="fleet_route_tags">
+                <span t-if="r.estado !== 'activa'" class="pill am" t-esc="routeState(r.estado)" />
+                <span t-att-class="r.publicada_app ? 'pill gn' : 'pill'" t-esc="r.publicada_app ? 'En la app' : 'No visible'" />
+              </span>
             </button>
             <p t-if="!state.routes.length">Aún no hay rutas registradas.</p>
+            <p t-elif="!listedRoutes.length">Ninguna ruta coincide.</p>
           </aside>
           <section t-if="selectedRoute" class="fleet_routes_detail">
             <div class="card fleet_route_summary">
@@ -886,7 +948,23 @@ FleetRutasDashboard.template = xml/* xml */`
                   <button class="btn s" t-on-click="openEditRoute">
                     <i class="fa fa-pencil" /> Editar ruta
                   </button>
+                  <button class="btn s" t-on-click="openRouteForm" title="Datos generales, notas, seguidores y archivo">
+                    <i class="fa fa-external-link" /> Abrir ficha
+                  </button>
                 </div>
+              </div>
+              <div class="fleet_route_settings">
+                <label class="fleet_switch">
+                  <input type="checkbox" role="switch" name="publicada" t-att-checked="selectedRoute.publicada_app" t-att-disabled="state.routeBusy"
+                         t-on-change="(ev) =&gt; this.updateRoute({ publicada_app: ev.target.checked }, ev.target.checked ? 'La ruta ya se ve en la app.' : 'La ruta dejó de verse en la app.')" />
+                  Visible en la app
+                </label>
+                <label>Estado
+                  <select name="estado" t-att-disabled="state.routeBusy" t-on-change="(ev) =&gt; this.updateRoute({ estado: ev.target.value }, 'Estado actualizado.')">
+                    <option t-foreach="['activa', 'mantenimiento', 'suspendida']" t-as="e" t-key="e" t-att-value="e" t-att-selected="selectedRoute.estado === e" t-esc="routeState(e)" />
+                  </select>
+                </label>
+                <span t-if="state.routeMessage" t-att-class="state.routeError ? 'fleet_route_error' : 'lb'" t-att-role="state.routeError ? 'alert' : 'status'" t-esc="state.routeMessage" />
               </div>
               <div class="g g4">
                 <div><span class="lb">Origen</span><b t-esc="selectedRoute.origen" /></div>
@@ -927,74 +1005,67 @@ FleetRutasDashboard.template = xml/* xml */`
         </div>
     </t>
     <t t-if="state.tab==='sync'">
-      <div class="hd">
-        <h3>Traccar y recepción de posiciones</h3>
-        <button class="btn p" t-att-disabled="state.syncBusy" t-on-click="triggerSync" t-esc="state.syncBusy?'Sincronizando…':'Sincronizar ahora'" />
-      </div>
-      <p t-if="state.syncMessage" role="status" t-esc="state.syncMessage" />
-      <div class="g g4">
-        <div class="card">
-          <div class="lb">Última sincronización</div>
-          <b t-esc="latestSync?stamp(latestSync.fecha_inicio):'Sin registros'" />
-          <p t-if="latestSync" t-esc="latestSync.estado==='completado'?'Completada':latestSync.estado==='error'?'Error':'Pendiente'" />
+      <p t-if="state.connectionError" class="fleet_notice is_error" role="alert" t-esc="state.connectionError" />
+      <t t-if="state.connection">
+        <t t-set="c" t-value="state.connection" />
+        <div t-att-class="'fleet_connection ' + c.tone" role="status">
+          <i t-att-class="'fa ' + (c.tone === 'bueno' ? 'fa-check-circle' : 'fa-exclamation-triangle')" aria-hidden="true" />
+          <span t-esc="c.text" />
         </div>
-        <div class="card">
-          <div class="lb">Posiciones procesadas / nuevas</div>
-          <b>
-            <t t-esc="latestSync?latestSync.registros_procesados:0" /> / <t t-esc="latestSync?latestSync.registros_nuevos:0" />
-          </b>
+        <div class="g g4">
+          <div class="card">
+            <div class="lb">Última posición por reenvío inmediato</div>
+            <b t-esc="c.paths.reenvio.last ? stamp(c.paths.reenvio.last) : 'Sin registros'" />
+            <div class="lb"><t t-esc="c.paths.reenvio.hour" /> en la última hora</div>
+          </div>
+          <div class="card">
+            <div class="lb">Última por consulta cada minuto (respaldo)</div>
+            <b t-esc="c.paths.consulta.last ? stamp(c.paths.consulta.last) : 'Sin registros'" />
+            <div class="lb"><t t-esc="c.paths.consulta.hour" /> en la última hora</div>
+          </div>
+          <div class="card">
+            <div class="lb">Vehículos que requieren atención</div>
+            <b><t t-esc="c.attention.length" /> de <t t-esc="c.devices" /></b>
+          </div>
+          <div class="card">
+            <div class="lb">Última sincronización</div>
+            <b t-esc="latestSync?stamp(latestSync.fecha_inicio):'Sin registros'" />
+            <div class="lb" t-if="latestSync" t-esc="latestSync.estado==='completado'?'Completada':latestSync.estado==='error'?'Con error':'Pendiente'" />
+          </div>
         </div>
-        <div class="card">
-          <div class="lb">Duplicados evitados</div>
-          <b t-esc="latestSync?latestSync.registros_duplicados:0" />
+      </t>
+      <p t-if="latestSync &amp;&amp; latestSync.error_mensaje" class="fleet_notice is_error" role="alert" t-esc="latestSync.error_mensaje" />
+      <div class="card" t-if="state.connection">
+        <div class="fleet_card_head">
+          <h3>Vehículos que requieren atención</h3>
+          <button class="btn p" t-att-disabled="state.syncBusy" t-on-click="triggerSync" t-esc="state.syncBusy?'Sincronizando…':'Sincronizar ahora'" />
         </div>
-        <div class="card">
-          <div class="lb">Dispositivos con datos desactualizados</div>
-          <b t-esc="outdated" />
-        </div>
-      </div>
-      <p t-if="latestSync &amp;&amp; latestSync.error_mensaje" role="alert" t-esc="latestSync.error_mensaje" />
-      <div class="card">
-        <h3>Dispositivos asociados</h3>
-        <div class="tw">
+        <p t-if="state.syncMessage" role="status" t-esc="state.syncMessage" />
+        <p t-if="!state.connection.attention.length">Todos los vehículos con seguimiento envían correctamente.</p>
+        <div t-else="" class="tw">
           <table class="uta-table">
-            <thead>
-              <tr>
-                <th>Dispositivo</th>
-                <th>Identificador</th>
-                <th>Vehículo</th>
-                <th>Estado</th>
-                <th>Última posición</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Vehículo</th><th>Identificador</th><th>Problema</th><th>Última posición</th><th>Precisión</th></tr></thead>
             <tbody>
-              <tr t-foreach="state.vehicles.filter(v=&gt;v.traccar_device_id)" t-as="v" t-key="v.id">
-                <td t-esc="v.traccar_device_id" />
-                <td t-esc="v.traccar_unique_id||'—'" />
-                <td t-esc="v.display_name || v.license_plate" />
-                <td t-esc="v.traccar_device_status==='online'?'En línea':v.traccar_device_status==='offline'?'Fuera de línea':v.traccar_device_status==='removed'?'No disponible en Traccar':'Desconocido'" />
-                <td t-esc="stamp(v.traccar_last_update)" />
+              <tr t-foreach="state.connection.attention" t-as="v" t-key="v.id">
+                <td t-esc="v.name" />
+                <td t-esc="v.device || '—'" />
+                <td><span class="pill am" t-esc="gpsProblem(v)" /></td>
+                <td t-esc="v.last ? stamp(v.last) : 'Nunca'" />
+                <td t-esc="v.accuracy ? v.accuracy + ' m' : '—'" />
               </tr>
             </tbody>
           </table>
         </div>
       </div>
-      <p class="lb">Conectividad externa: el estado del túnel no está disponible en Odoo.</p>
-    </t>
-    <t t-if="state.tab === 'traccar'">
-      <div class="hd">
-        <h2>Traccar</h2>
-        <div class="fleet_toolbar">
-          <button class="btn s" t-att-disabled="state.syncBusy" t-on-click="triggerSync" t-esc="state.syncBusy?'Sincronizando…':'Sincronizar dispositivos'" />
+      <div class="card">
+        <div class="fleet_card_head">
+          <h3>Traccar</h3>
           <a t-if="state.traccarUrl" class="btn s" t-att-href="state.traccarUrl" target="_blank" rel="noopener noreferrer">Abrir en otra pestaña</a>
         </div>
-      </div>
-      <p t-if="state.syncMessage" role="status" t-esc="state.syncMessage" />
-      <p class="lb">Inicie sesión con su cuenta de Traccar. Los dispositivos nuevos aparecen en Odoo al sincronizar, al llegar su primera posición o en un máximo de 5 minutos.</p>
-      <p t-if="state.traccarError" class="fleet_notice is_error" role="alert" t-esc="state.traccarError" />
-      <p t-elif="traccarBlocked" class="fleet_notice is_error" role="alert">El navegador bloquea Traccar por HTTP dentro de Odoo por HTTPS. Configure una URL HTTPS de Traccar en Ajustes.</p>
-      <div t-elif="state.traccarUrl" class="card">
-        <iframe class="fleet_map_frame fleet_traccar_frame" title="Traccar" t-att-src="state.traccarUrl" />
+        <p class="lb">Inicie sesión con su cuenta de Traccar. Los dispositivos nuevos aparecen en Odoo al sincronizar, al llegar su primera posición o en un máximo de 5 minutos.</p>
+        <p t-if="state.traccarError" class="fleet_notice is_error" role="alert" t-esc="state.traccarError" />
+        <p t-elif="traccarBlocked" class="fleet_notice is_error" role="alert">El navegador bloquea Traccar por HTTP dentro de Odoo por HTTPS. Configure una URL HTTPS de Traccar en Ajustes.</p>
+        <iframe t-elif="state.traccarUrl" class="fleet_map_frame fleet_traccar_frame" title="Traccar" t-att-src="state.traccarUrl" />
       </div>
     </t>
     <t t-if="state.tab === 'grafana'">

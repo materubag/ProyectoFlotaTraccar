@@ -105,7 +105,17 @@ def lugares_distintos():
     comprobar('C7', 'Misma hora y distinto lugar sin id: se conservan', 2, len(filas(v)))
 
 
-for funcion in (reenvio, cron_primero, ids_distintos, lugares_distintos):
+def vias():
+    v = vehiculo(5)
+    cron(v, punto(v, 0, 700500))
+    comprobar('V1', 'La consulta periódica queda identificada', 'consulta', filas(v).via)
+    webhook(punto(v, 0))
+    comprobar('V2', 'Si luego llega por reenvío, se registra esa vía', ['reenvio'], filas(v).mapped('via'))
+    estado = env['fleet.traccar.sync'].with_user(env.ref('base.user_admin')).estado_conexion()
+    comprobar('V3', 'El diagnóstico reconoce el reenvío', 'ok', estado['status'])
+
+
+for funcion in (reenvio, cron_primero, ids_distintos, lugares_distintos, vias):
     caso(funcion)
 env.cr.rollback()
 print('RESULT:' + json.dumps(resultados, ensure_ascii=False))

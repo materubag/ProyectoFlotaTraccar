@@ -101,6 +101,9 @@ class FleetPosicionGps(models.Model):
         index=True,
         help='ID de posición en Traccar para evitar duplicados',
     )
+    via = fields.Selection(
+        [('reenvio', 'Reenvío de Traccar'), ('consulta', 'Consulta periódica'), ('historial', 'Importación de historial')],
+        string='Vía de recepción', readonly=True, index=True)
     avance_m = fields.Float(
         string='Avance sobre la ruta (m)', default=-1, readonly=True,
         help='Metros recorridos sobre el trazado. -1: fuera de la ruta o sin calcular.')

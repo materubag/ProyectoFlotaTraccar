@@ -666,6 +666,16 @@ La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes 
 
 **Actuar.** Escanear el QR con un teléfono real **no se ha probado**, ni que los ajustes (`stop_detection` desactivado) eviten los huecos observados. Probarlo antes de adoptarlos como procedimiento.
 
+### Ciclo 5e — realizado (28/11/2026): menos pantallas y diagnóstico de la conexión GPS (O3, O5)
+
+**Planificar.** «Rutas (tabla)» duplicaba «Rutas y paradas»; «Sincronización» y «Traccar» eran dos pantallas del mismo asunto y, en la prueba fallida, ninguna decía por qué vía llegaban las posiciones.
+
+**Hacer.** «Rutas y paradas» incorpora búsqueda, visibilidad en la app, estado y acceso a la ficha, y la tabla sale del menú. Una sola entrada **Conexión GPS**: diagnóstico del reenvío, última posición por reenvío y por consulta, vehículos que requieren atención (sin señal, envío lento o ausentes en Traccar) y Traccar integrado. Cada posición registra su vía de recepción.
+
+**Verificar.** 154 pruebas unitarias, 13/13 de recepción de posiciones (incluye la vía y el diagnóstico) y recorrido de la interfaz en una copia sin errores.
+
+**Actuar.** Las posiciones anteriores no tienen vía registrada: el diagnóstico se basa en las nuevas.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|

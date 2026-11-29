@@ -4,7 +4,7 @@ import math
 from datetime import datetime, timedelta
 
 from fleet_paso import (avance_en_ruta, compatible_con_avance, factor_de_ritmo, paradas_cruzadas,
-                        proyectar_intervalos, estado_gps)
+                        proyectar_intervalos, estado_gps, diagnostico_reenvio)
 
 LAT0, LON0 = -1.34, -78.59
 M = 6371000 * math.pi / 180
@@ -105,3 +105,12 @@ def test_estado_del_gps():
     assert estado_gps(muestras(60, kmh=0), T0, T0)['state'] == 'ok'
     assert estado_gps(muestras(1), T0, T0 + timedelta(seconds=121))['state'] == 'sin_senal'
     assert estado_gps([], None, T0) == {'state': 'sin_senal', 'age': None, 'interval': None}
+
+
+def test_diagnostico_del_reenvio():
+    hace = lambda minutos: T0 - timedelta(minutes=minutos)
+    assert diagnostico_reenvio(hace(1), hace(1), T0)[0] == 'ok'
+    assert diagnostico_reenvio(hace(60), hace(1), T0)[0] == 'sin_reenvio'
+    assert diagnostico_reenvio(None, hace(1), T0)[0] == 'sin_reenvio'
+    assert diagnostico_reenvio(hace(60), hace(60), T0)[0] == 'sin_datos'
+    assert diagnostico_reenvio(None, None, T0)[0] == 'sin_datos'

@@ -182,7 +182,7 @@ En Flota → Configuración → Ajustes:
 1. **Ruta:** Panel → Rutas y programación → Nueva ruta. Marcar al menos dos puntos y pulsar **Continuar con trazado**; revisar la propuesta antes de guardar.
 2. **Cuentas de la app:** Flota → Configuración → *Usuarios de la aplicación* (estudiantes), *Conductores de la aplicación*
    o *Importar cuentas de la app* (CSV con `nombre,correo,rol`). Con contraseña temporal, la app pide cambiarla.
-   Marcar cada ruta como **Visible en la app**; el estudiante la sigue y elige su parada. Al conductor se le asigna
+   Marcar cada ruta como **Visible en la app** (en *Rutas y paradas*); el estudiante la sigue y elige su parada. Al conductor se le asigna
    en *Asignaciones*.
    **Teléfono del conductor:** en Ajustes indicar la *Dirección del receptor GPS* y escanear en Traccar Client
    el código QR del vehículo (pestaña *Dispositivo y última posición*).

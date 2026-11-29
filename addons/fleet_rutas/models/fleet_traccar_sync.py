@@ -420,6 +420,7 @@ class FleetTraccarSync(models.Model):
         pos_record = self.env["fleet.posicion.gps"].sudo().create(
             {
                 "payload_origen": json.dumps(pos),
+                "via": "consulta",
                 "traccar_position_id": traccar_pos_id,
                 "vehicle_id": vehicle.id,
                 "recorrido_id": recorrido.id if recorrido else False,
@@ -636,6 +637,7 @@ class FleetTraccarSync(models.Model):
                 attributes = pos.get('attributes', {})
                 vals = {
                     "payload_origen": json.dumps(pos),
+                    "via": "historial",
                     "traccar_position_id": pos.get("id"),
                     "vehicle_id": vehicle.id,
                     "recorrido_id": recorrido.id,

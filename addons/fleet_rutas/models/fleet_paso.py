@@ -128,3 +128,26 @@ def estado_gps(muestras, ultima, ahora):
     else:
         estado = 'ok'
     return {'state': estado, 'age': edad, 'interval': intervalo}
+
+
+# Ventana en la que se espera haber recibido algo si hay teléfonos enviando.
+RECEPCION_RECIENTE_S = 900
+
+
+def diagnostico_reenvio(ultimo_reenvio, ultima_consulta, ahora):
+    """
+    Estado de la recepción a partir de cuándo llegó la última posición por cada vía.
+    Devuelve (clave, tono, explicación).
+    """
+    def reciente(momento):
+        return bool(momento) and (ahora - momento).total_seconds() <= RECEPCION_RECIENTE_S
+
+    if reciente(ultimo_reenvio):
+        return 'ok', 'bueno', 'El reenvío inmediato de Traccar está funcionando.'
+    if reciente(ultima_consulta):
+        return ('sin_reenvio', 'malo',
+                'Las posiciones llegan solo por la consulta periódica (una por minuto): el reenvío de Traccar '
+                'no está llegando. Revise la dirección y el secreto del webhook.')
+    return ('sin_datos', 'aviso',
+            'No llegaron posiciones en los últimos 15 minutos. Es normal si ningún teléfono está enviando; '
+            'si hay un bus en ruta, revise Traccar Client y el servidor Traccar.')

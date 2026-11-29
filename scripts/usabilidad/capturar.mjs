@@ -109,6 +109,11 @@ await dormir(1500); await foto('05b_historial_filtrado');
 await clic('.th_filters button', 'Limpiar filtros', 2000);
 if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push({ pantalla: actual, error: 'Limpiar filtros no devolvió la lista' });
   await clic('.tb_nav_item', 'Rutas y paradas'); await foto('06_rutas');
+  const interruptor = `document.querySelector('.fleet_route_settings input[name="publicada"]')`;
+  const previo = await js(`${interruptor}?.checked`);
+  await js(`${interruptor}?.click()`); await dormir(5000); await foto('06_rutas_publicada');
+  if (await js(`${interruptor}?.checked`) === previo) errores.push({ pantalla: actual, error: 'No cambió la visibilidad en la app' });
+  await js(`${interruptor}?.click()`); await dormir(5000);
   await clic('.fleet_route_summary_actions button', 'Programar recorrido', 4000); await foto('07_asignacion_desde_ruta');
   // Flujo completo en la copia: guardar, rechazar el cruce, modificar y anular.
   const elegir = (nombre, indice) => js(`(() => { const s = document.querySelector('.as select[name="${nombre}"]');
@@ -139,12 +144,11 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   if (await js(`[...document.querySelectorAll('.tb_nav_item')].some((x) => x.textContent.trim() === 'Métricas')`)) {
     await clic('.tb_nav_item', 'Métricas'); await foto('08_metricas');
   }
-  await expandir(); await clic('.tb_nav_item', 'Sincronización'); await foto('09_sincronizacion');
-  await expandir(); await clic('.tb_nav_item', 'Grafana', 8000); await foto('10_grafana');
-  // La pestaña Traccar no existe en la versión "antes".
-  if (await js(`[...document.querySelectorAll('.tb_nav_item')].some((x) => x.textContent.trim() === 'Traccar')`)) {
-    await expandir(); await clic('.tb_nav_item', 'Traccar', 9000); await foto('10b_traccar');
+  await expandir(); await clic('.tb_nav_item', 'Conexión GPS', 9000); await foto('09_conexion_gps');
+  if (!await js(`!!document.querySelector('.fleet_connection') && !!document.querySelector('.fleet_traccar_frame, .fleet_notice')`)) {
+    errores.push({ pantalla: actual, error: 'Conexión GPS no muestra el diagnóstico y Traccar' });
   }
+  await expandir(); await clic('.tb_nav_item', 'Grafana', 8000); await foto('10_grafana');
   // Vista de trazado (no existe en la versión "antes"). La propuesta no se guarda.
   await ir('/fleet_rutas/trazado/1', 4000);
   if (await js(`!!document.getElementById('osrm')`)) {
