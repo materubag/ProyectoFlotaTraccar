@@ -3,9 +3,10 @@
   'use strict';
   const L10 = window.AppLogic;
   const $ = id => document.getElementById(id);
-  const VIEWS = ['shift', 'home', 'explore', 'route', 'alerts', 'trips'];
+  const VIEWS = ['account', 'shift', 'home', 'explore', 'route', 'alerts', 'trips'];
   const roles = document.querySelector('meta[name="roles"]').content.split(' ');
   const rider = roles.includes('rider'), driver = roles.includes('driver');
+  const pending = document.querySelector('meta[name="password-pending"]').content === '1';
   const STATUS = { programado: 'Programada', en_curso: 'En recorrido', completado: 'Completada',
     con_incidencias: 'Con incidencias' };
   let state = null, view = 'home', previous = 'home', routeId = null, detail = null, track = null;
@@ -292,7 +293,7 @@
   }
 
   async function refresh() {
-    if (busy || document.hidden) return;
+    if (pending || busy || document.hidden) return;
     busy = true;
     try {
       if (view === 'shift') {
@@ -447,9 +448,25 @@
     }).catch(() => message('No se pudo preparar la instalación. Las rutas siguen disponibles en el navegador.'));
   }
   window.AppShell = { $, node, api, post, message };
+  $('password-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if ($('new-password').value !== $('repeat-password').value) { message('Las contraseñas nuevas no coinciden.'); return; }
+    $('save-password').disabled = true;
+    try {
+      const result = await post('password', { current: $('current-password').value, new: $('new-password').value });
+      if (result.ok) location.replace('/flota/app'); else message(result.message);
+    } catch (error) { message(error.message); } finally { $('save-password').disabled = false; }
+  });
   document.querySelectorAll('[data-role]').forEach(b => { b.hidden = !roles.includes(b.dataset.role); });
   // driver.js se carga después: la primera lectura espera a que esté disponible.
   document.addEventListener('DOMContentLoaded', () => {
+    if (pending) {
+      document.querySelector('.bottom-nav').hidden = true;
+      $('connection').hidden = true;
+      view = 'account';
+      VIEWS.forEach(v => { $(v).hidden = v !== 'account'; });
+      return;
+    }
     if (driver && (!rider || location.hash !== '#alerts')) show('shift');
     else if (location.hash === '#alerts') show('alerts');
     refresh();

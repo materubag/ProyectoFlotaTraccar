@@ -1004,10 +1004,11 @@ body,
 .o_control_panel .btn:not(.o_facet_remove),
 .o_cp_buttons .btn:not(.o_facet_remove),
 .o_statusbar_buttons .btn,
-.o_form_view .btn,
+.o_form_view .btn:not(.d-none),
 .o_list_view .btn:not(.o_facet_remove),
-.btn-primary:not(.o_facet_remove),
-.btn-secondary:not(.o_facet_remove) {
+/* :not(.d-none): Odoo oculta así el botón "Ok" sobrante de las ventanas. */
+.btn-primary:not(.o_facet_remove):not(.d-none),
+.btn-secondary:not(.o_facet_remove):not(.d-none) {
     border-radius: 0 !important;
     height: 36px !important;
     padding: 0 16px !important;

@@ -653,6 +653,19 @@ La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes 
 
 **Actuar.** Pendiente: prueba con un conductor real; revisar que el uso sea con el vehículo detenido.
 
+### Ciclo 5d — realizado (28/11/2026): alta de cuentas y configuración del teléfono
+
+**Planificar.** Crear cuentas una por una no escala y la configuración manual de Traccar Client se presta a errores; en la prueba fallida el envío fue deficiente sin que se supiera la causa.
+
+**Hacer.**
+- **Importar cuentas** desde CSV (nombre, correo, rol; hasta 500). Las existentes no se modifican; contraseñas temporales aleatorias descargables una vez; celdas protegidas contra fórmulas. Solo administrador del sistema.
+- La app obliga a cambiar la contraseña temporal; hasta entonces su API está bloqueada.
+- **Código QR por vehículo** con la dirección del receptor y los ajustes de envío. El formato se verificó en el código de Traccar Client (rama principal): URL http(s) del receptor con parámetros `id`, `accuracy`, `distance`, `interval`, `heartbeat`, `stop_detection`, `buffer`, `wakelock`. Se aplican sin confirmación, por lo que el código solo lo ve el administrador.
+
+**Verificar.** Integración 62/62, 153 pruebas unitarias, flujo de cambio de contraseña, importación y QR en una copia (`usabilidad/app_fase4/`) y recorrido completo de la interfaz sin errores. La prueba en la interfaz detectó que un administrador sin permiso de contactos no podía importar (la integración usaba el usuario `admin`): corregido y cubierto con un caso. También se corrigió un botón «Ok» sobrante en las ventanas, causado por los estilos del tema.
+
+**Actuar.** Escanear el QR con un teléfono real **no se ha probado**, ni que los ajustes (`stop_detection` desactivado) eviten los huecos observados. Probarlo antes de adoptarlos como procedimiento.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|

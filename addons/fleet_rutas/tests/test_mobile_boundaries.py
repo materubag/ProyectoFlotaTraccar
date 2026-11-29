@@ -75,13 +75,14 @@ def test_app_service_methods_cannot_be_called_by_rpc():
 
 
 @pytest.mark.parametrize('name', ['state', 'route_detail', 'follow', 'stop', 'history', 'track', 'push',
-                                   'driver_shift', 'driver_start', 'driver_finish', 'driver_report'])
+                                   'driver_shift', 'driver_start', 'driver_finish', 'driver_report', 'password'])
 def test_every_api_endpoint_checks_the_role_first(name):
     tree = ast.parse((ROOT / 'controllers/mobile.py').read_text(encoding='utf-8'))
     fn = next(n for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body
               if isinstance(n, ast.FunctionDef) and n.name == name)
     first = ast.unparse(fn.body[0])
-    guard = 'driver_user()' if name.startswith('driver_') else ('app_user()' if name == 'push' else 'mobile_user()')
+    guard = 'driver_user()' if name.startswith('driver_') else {
+        'push': 'app_user()', 'password': 'account_user()'}.get(name, 'mobile_user()')
     assert first == 'user = ' + guard
 
 
@@ -102,6 +103,16 @@ def test_each_role_only_enters_its_own_api(groups, rider, driver):
         else:
             with pytest.raises(Denied):
                 guard()
+
+
+def test_temporary_password_only_allows_changing_it():
+    user = SimpleNamespace(app_cambiar_clave=True, has_group=lambda g: g == 'fleet_rutas.group_mobile_user')
+    scope = {'request': SimpleNamespace(env=SimpleNamespace(user=user))}
+    scope['_role'] = function('controllers/mobile.py', '_role', scope)
+    for name in ('mobile_user', 'app_user'):
+        with pytest.raises(Denied):
+            function('controllers/mobile.py', name, scope)()
+    assert function('controllers/mobile.py', 'account_user', scope)() is user
 
 
 def test_old_admin_endpoints_reject_passenger():

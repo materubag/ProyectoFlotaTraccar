@@ -180,7 +180,12 @@ En Flota → Configuración → Ajustes:
 
 ### C5. Rutas, pasajeros y recorridos
 1. **Ruta:** Panel → Rutas y programación → Nueva ruta. Marcar al menos dos puntos y pulsar **Continuar con trazado**; revisar la propuesta antes de guardar.
-2. **Pasajero:** Flota → Configuración → Usuarios de la aplicación. Después, asignarlo en la pestaña correspondiente de la ruta.
+2. **Cuentas de la app:** Flota → Configuración → *Usuarios de la aplicación* (estudiantes), *Conductores de la aplicación*
+   o *Importar cuentas de la app* (CSV con `nombre,correo,rol`). Con contraseña temporal, la app pide cambiarla.
+   Marcar cada ruta como **Visible en la app**; el estudiante la sigue y elige su parada. Al conductor se le asigna
+   en *Asignaciones*.
+   **Teléfono del conductor:** en Ajustes indicar la *Dirección del receptor GPS* y escanear en Traccar Client
+   el código QR del vehículo (pestaña *Dispositivo y última posición*).
 3. **Recorrido:** asignar ruta, vehículo, fecha y hora, **sin** marcarlo como simulado.
 
 El PDF exige como mínimo 2 vehículos, 3 rutas con 4 puntos de control cada una y 10 recorridos documentados.
@@ -225,7 +230,7 @@ Para cambios posteriores de código en Windows: `.\scripts\manage.ps1 -Action up
 | `docker compose logs --tail=100 odoo` | Sin líneas `ERROR` ni `CRITICAL` |
 | Enviar una posición desde el teléfono | Aparece en Registros → Posiciones GPS |
 | Panel | Muestra indicadores y mapa |
-| `/flota/app` con un pasajero | Muestra sus rutas |
+| `/flota/app` con un estudiante | Muestra las rutas visibles y las que sigue |
 
 ### E2. Recorrido real
 Crear una ruta con paradas separadas al menos 150 m y un recorrido para dentro de 5 minutos.

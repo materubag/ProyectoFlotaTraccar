@@ -98,3 +98,6 @@ button.big{min-height:56px;font-size:1.05rem}
 .card details summary{min-height:36px;cursor:pointer;color:var(--blue);padding-top:6px}
 .card ol{margin:4px 0 0;padding-left:20px;font-size:.85rem;line-height:1.7}
 #shift .cards{grid-template-columns:1fr}
+
+.bottom-nav[hidden]{display:none}
+.report label{display:grid;gap:4px;font-size:.9rem}

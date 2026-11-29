@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__"><meta name="roles" content="__ROLES__">
+  <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__"><meta name="roles" content="__ROLES__"><meta name="password-pending" content="__PENDING__">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Mi Ruta · Flota</title>
   <link rel="manifest" href="/flota/manifest.webmanifest">
@@ -25,6 +25,17 @@
   <p id="connection" class="connection" role="status">Conectando…</p>
   <main>
     <div id="message" class="message" role="status" hidden></div>
+
+    <section id="account" class="view" aria-labelledby="account-title" hidden>
+      <h1 id="account-title">Crea tu contraseña</h1>
+      <p>Entraste con una contraseña temporal. Elige una propia para continuar.</p>
+      <form id="password-form" class="notice-card report">
+        <label>Contraseña temporal<input type="password" id="current-password" autocomplete="current-password" required></label>
+        <label>Contraseña nueva (mínimo 8 caracteres)<input type="password" id="new-password" autocomplete="new-password" minlength="8" required></label>
+        <label>Repite la contraseña nueva<input type="password" id="repeat-password" autocomplete="new-password" minlength="8" required></label>
+        <button type="submit" id="save-password">Guardar contraseña</button>
+      </form>
+    </section>
 
     <section id="shift" class="view" aria-labelledby="shift-title" hidden>
       <h1 id="shift-title">Mi turno</h1>

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from odoo import http
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessDenied, UserError, ValidationError
 from odoo.http import request, Response
 from odoo.addons.web.controllers.home import Home
 from werkzeug.exceptions import Forbidden, BadRequest
@@ -14,11 +14,14 @@ from ..models.fleet_mobile import valid_push_endpoint
 STATIC = Path(__file__).resolve().parents[1] / 'static' / 'mobile'
 
 
-def _role(*groups):
+def _role(*groups, pending=False):
     """El usuario autenticado si tiene alguno de los roles de la app y no es interno."""
     user = request.env.user
     if user.has_group('base.group_user') or not any(user.has_group(g) for g in groups):
         raise Forbidden('Esta aplicación es exclusiva para usuarios de Flota.')
+    # Con una contraseña temporal solo se puede cambiarla.
+    if not pending and getattr(user, 'app_cambiar_clave', False):
+        raise Forbidden('Cambia tu contraseña temporal para continuar.')
     return user
 
 
@@ -32,6 +35,10 @@ def driver_user():
 
 def app_user():
     return _role('fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver')
+
+
+def account_user():
+    return _role('fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver', pending=True)
 
 
 def uses_app(user):
@@ -80,7 +87,7 @@ class FleetHome(Home):
 class FleetMobile(http.Controller):
     @http.route('/flota/app', auth='user', type='http', methods=['GET'])
     def app(self, **kw):
-        user = app_user()
+        user = account_user()
         roles = [name for name, group in (('rider', 'group_mobile_user'), ('driver', 'group_mobile_driver'))
                  if user.has_group('fleet_rutas.' + group)]
         # A token is generated per session; no authenticated document is cached by the SW.
@@ -89,6 +96,7 @@ class FleetMobile(http.Controller):
         version = max(int(f.stat().st_mtime) for f in STATIC.iterdir())
         body = body.replace('__CSRF__', request.csrf_token()).replace('__VERSION__', str(version))
         body = body.replace('__ROLES__', ' '.join(roles))
+        body = body.replace('__PENDING__', '1' if user.app_cambiar_clave else '0')
         return private_response(body, 'text/html; charset=utf-8')
 
     @http.route('/flota/manifest.webmanifest', auth='public', type='http', methods=['GET'])
@@ -139,6 +147,21 @@ class FleetMobile(http.Controller):
                 user, int(route_id), int(stop_id or 0), notify == '1', int(minutes or 5)))
         except (TypeError, ValueError, UserError):
             raise BadRequest('No se pudo guardar la parada.')
+
+    @http.route('/flota/api/password', auth='user', type='http', methods=['POST'])
+    def password(self, current=None, new=None, **kw):
+        user = account_user()
+        try:
+            with request.env.cr.savepoint():
+                request.env['res.users']._clave_propia(current, new)
+        except AccessDenied:
+            return json_response({'ok': False, 'message': 'La contraseña actual no es correcta.'})
+        except (UserError, ValidationError) as exc:
+            return json_response({'ok': False, 'message': exc.args[0]})
+        # La sesión depende de la contraseña: se renueva para no cerrar la actual.
+        request.env.registry.clear_caches()
+        request.session.session_token = user.sudo()._compute_session_token(request.session.sid)
+        return json_response({'ok': True, 'message': 'Contraseña actualizada.'})
 
     def _driver(self, action):
         """Ejecuta una acción del conductor; un rechazo vuelve como mensaje, sin cambios."""

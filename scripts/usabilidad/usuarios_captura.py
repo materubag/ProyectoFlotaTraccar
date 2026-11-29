@@ -18,6 +18,10 @@ rutas[:2].write({'mobile_user_ids': [(4, pasajero.id)]})
 conductor = Users.create({'name': 'Conductor de prueba', 'login': 'ui_conductor', 'password': clave,
                           'tz': 'America/Guayaquil', 'groups_id': [(6, 0, [
                               env.ref('base.group_portal').id, env.ref('fleet_rutas.group_mobile_driver').id])]})
+Users.create({'name': 'Cuenta nueva', 'login': 'ui_nuevo', 'password': clave, 'app_cambiar_clave': True,
+              'tz': 'America/Guayaquil', 'groups_id': [(6, 0, [
+                  env.ref('base.group_portal').id, env.ref('fleet_rutas.group_mobile_user').id])]})
+env['ir.config_parameter'].set_param('fleet_rutas.gps_url', 'https://gps.ejemplo.edu.ec')
 if os.environ.get('UI_EN_VIVO') == '1':
     # Recorrido SIMULADO en curso, solo en la copia, para ver la estimación de llegada.
     from datetime import timedelta

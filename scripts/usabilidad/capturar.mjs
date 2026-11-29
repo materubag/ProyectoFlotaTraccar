@@ -216,7 +216,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await clic('.bottom-nav [data-view="home"]', '', 3000);
   await app(`document.querySelectorAll('#followed .card').length === 3`, 'La ruta seguida no aparece en Inicio');
   await foto('16b_app_inicio_tres');
-  await js(`document.querySelector('#followed .card .summary.live, #followed .card .summary.late')?.closest('.card').click()`);
+  await js(`(document.querySelector('#followed .card .summary.live, #followed .card .summary.late')?.closest('.card') || document.querySelector('#followed .card'))?.click()`);
   await dormir(6000); await foto('16c_app_ruta_en_vivo');
   await js(`[...document.querySelectorAll('.stop-pick')][2]?.click()`);
   await dormir(6000);
@@ -233,7 +233,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   // Conductor: turno, estado del GPS, aviso antes de iniciar sin señal, novedad y cierre.
   await entrar('ui_conductor');
   await ir('/flota/app', 9000); await foto('19_conductor_turno');
-  await app(`!document.querySelector('[data-view="home"]')?.offsetParent && !!document.querySelector('[data-shift]')`, 'El conductor no ve solo su turno');
+  await app(`!document.querySelector('[data-view="home"]')?.offsetParent && !!document.querySelector('${process.env.UI_EN_VIVO === '1' ? '[data-shift]' : '#shift-list > *'}')`, 'El conductor no ve solo su turno');
   if (process.env.UI_EN_VIVO === '1') {
     const boton = (texto) => js(`[...document.querySelectorAll('#shift button')].find((b) => b.textContent.trim() === ${JSON.stringify(texto)})?.click()`);
     await boton('Iniciar recorrido'); await dormir(3000); await foto('19b_conductor_sin_gps');
@@ -247,6 +247,33 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
     await app(`document.getElementById('message').textContent.includes('finalizado')`, 'No finalizó el recorrido');
   }
   await app(`fetch('/flota/api/state').then((r) => r.status === 403 || r.redirected)`, 'El conductor leyó la API de pasajeros');
+  // Contraseña temporal: la API queda bloqueada hasta cambiarla.
+  await entrar('ui_nuevo');
+  await ir('/flota/app', 6000); await foto('20_app_contrasena');
+  await app(`fetch('/flota/api/state').then((r) => r.status === 403 || r.redirected)`, 'Con contraseña temporal se leyó la API');
+  const escribir = (id, valor) => js(`document.getElementById('${id}').value = ${JSON.stringify(valor)}`);
+  await escribir('current-password', 'incorrecta1'); await escribir('new-password', clave + 'Nueva'); await escribir('repeat-password', clave + 'Nueva');
+  await clic('#save-password', '', 4000);
+  await app(`document.getElementById('message').textContent.includes('actual no es correcta')`, 'Aceptó una contraseña actual incorrecta');
+  await escribir('current-password', clave); await clic('#save-password', '', 9000); await foto('20b_app_tras_cambio');
+  await app(`!!document.querySelector('.bottom-nav') && !document.querySelector('.bottom-nav').hidden && document.getElementById('account').hidden`, 'No pudo entrar tras cambiar la contraseña');
+  await app(`fetch('/flota/api/state').then((r) => r.status === 200)`, 'La sesión no se conservó tras el cambio');
+  // Odoo: QR de un vehículo e importación de cuentas.
+  await tamano(1440, 900);
+  await entrar('ui_admin');
+  await ir('/web#action=fleet_rutas.action_mobile_import', 9000); await foto('21_odoo_importar');
+  await app(`!!document.querySelector('.modal button[name="action_importar"]')`, 'No abre el asistente de importación');
+  const csv = join(mkdtempSync(join(tmpdir(), 'csv-')), 'cuentas.csv');
+  writeFileSync(csv, 'nombre,correo,rol\nPersona Uno,uno@ejemplo.edu.ec,estudiante\nMalo,x,estudiante\n');
+  const raiz = (await cdp('DOM.getDocument', {depth: -1, pierce: true})).root.nodeId;
+  const { nodeId } = await cdp('DOM.querySelector', {nodeId: raiz, selector: '.modal input[type="file"]'});
+  await cdp('DOM.setFileInputFiles', {nodeId, files: [csv]});
+  await dormir(2500); await clic('.modal button[name="action_importar"]', '', 7000); await foto('21b_odoo_importado');
+  await app(`document.querySelector('.modal')?.textContent.includes('1 cuentas creadas de 2 filas')`, 'La importación no informó el resultado');
+  const vehiculo = await js(`fetch('/web/dataset/call_kw', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', params: {model: 'fleet.vehicle', method: 'search', args: [[['traccar_unique_id', '!=', false], ['license_plate', '=', '1-MER-001']]], kwargs: {}}})}).then((r) => r.json()).then((r) => r.result[0])`);
+  await ir(`/web#model=fleet.vehicle&view_type=form&id=${vehiculo}`, 9000);
+  await clic('.o_notebook .nav-link', 'Dispositivo', 2000); await clic('button[name="action_qr_traccar"]', '', 6000); await foto('21c_odoo_qr');
+  await app(`(document.querySelector('.modal .o_field_image img')?.naturalWidth || 0) > 100`, 'No muestra el código QR');
 } finally {
   console.log(JSON.stringify({ capturas: hechas, errores }, null, 1));
   ws.close();

@@ -223,6 +223,59 @@ comprobar('C16', 'Asignaciones ofrece conductores de la app', True,
 comprobar('C17', 'Un portal no puede listar conductores', 'AccessError',
           falla(lambda: env['fleet.recorrido'].with_user(chofer).conductores_disponibles()))
 
+# ── Cuentas y código QR ──
+import base64  # noqa: E402
+import csv  # noqa: E402
+import io  # noqa: E402
+
+Asistente = env['fleet.mobile.import'].with_user(admin)
+
+
+def importar(texto):
+    asistente = Asistente.create({'archivo': base64.b64encode(texto.encode())})
+    asistente.action_importar()
+    return list(csv.DictReader(io.StringIO(base64.b64decode(asistente.resultado).decode('utf-8-sig')))), asistente
+
+
+previo = usuario('previo@uni.edu.ec')
+filas, asistente = importar('nombre,correo,rol\nEva Uno,eva@uni.edu.ec,estudiante\n'
+                            'Rui Dos,rui@uni.edu.ec,conductor\n=Formula,previo@uni.edu.ec,\nMal,no-correo,\n')
+nuevos = env['res.users'].search([('login', 'in', ['eva@uni.edu.ec', 'rui@uni.edu.ec'])], order='login')
+comprobar('I1', 'Crea solo las filas válidas', 2, len(nuevos))
+comprobar('I2', 'Son portal con su rol y deben cambiar la clave', [(True, False, True), (False, True, True)],
+          [(u.has_group('fleet_rutas.group_mobile_user'), u.has_group('fleet_rutas.group_mobile_driver'),
+            u.app_cambiar_clave and u.share) for u in nuevos])
+comprobar('I3', 'No modifica una cuenta existente', ('Ya existía; no se modificó', 'Persona previo@uni.edu.ec', False),
+          (filas[2]['resultado'], previo.name, previo.app_cambiar_clave))
+comprobar('I4', 'El resultado neutraliza fórmulas y solo da claves a las creadas', (True, [True, True, False, False]),
+          (filas[2]['nombre'].startswith("'"), [bool(f['contraseña temporal']) for f in filas]))
+comprobar('I5', 'No conserva el archivo subido', False, asistente.archivo)
+comprobar('I6', 'Un administrador de flota sin ajustes no puede importar', True,
+          falla(lambda: env['fleet.mobile.import'].with_user(chofer).create({})) == 'AccessError')
+sistema = Users.create({'name': 'Solo sistema', 'login': 'ap_sistema', 'groups_id': [(6, 0, [
+    env.ref('base.group_user').id, env.ref('base.group_system').id])]})
+Asistente = env['fleet.mobile.import'].with_user(sistema)
+comprobar('I10', 'Importa un administrador sin permiso de contactos', 'Creada',
+          importar('nombre,correo\nSol,sol@uni.edu.ec\n')[0][0]['resultado'])
+clave = filas[0]['contraseña temporal']
+propia = env['res.users'].with_user(nuevos[0])
+comprobar('I7', 'Rechaza una clave nueva corta', 'UserError', falla(lambda: propia._clave_propia(clave, 'abc')))
+comprobar('I8', 'Rechaza la clave actual incorrecta', 'AccessDenied', falla(lambda: propia._clave_propia('mala', 'Nueva-clave-9')))
+propia._clave_propia(clave, 'Nueva-clave-9')
+comprobar('I9', 'Al cambiarla deja de estar pendiente', False, nuevos[0].app_cambiar_clave)
+
+env['ir.config_parameter'].set_param('fleet_rutas.gps_url', 'https://gps.prueba.ec')
+veh = env['fleet.vehicle'].create({'model_id': modelo.id, 'license_plate': 'AP-QR', 'traccar_unique_id': '555000'})
+comprobar('Q1', 'Genera el enlace y la imagen', (True, True),
+          (veh.traccar_config_url.startswith('https://gps.prueba.ec?id=555000&'),
+           base64.b64decode(veh.traccar_qr).startswith(b'\x89PNG')))
+comprobar('Q2', 'Abre el asistente', 'new', veh.with_user(admin).action_qr_traccar()['target'])
+comprobar('Q3', 'Un conductor no puede leer el código', 'AccessError',
+          falla(lambda: veh.with_user(chofer).read(['traccar_qr'])))
+env['ir.config_parameter'].set_param('fleet_rutas.gps_url', '')
+veh.invalidate_recordset()
+comprobar('Q4', 'Sin dirección configurada lo explica', 'UserError', falla(lambda: veh.with_user(admin).action_qr_traccar()))
+
 env.cr.rollback()
 print('RESULT:' + json.dumps({'casos': resultados, 'aprobadas': sum(c['ok'] for c in resultados),
                               'total': len(resultados), 'informativo': informativo}, ensure_ascii=False, default=str))
