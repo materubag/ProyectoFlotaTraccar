@@ -676,6 +676,16 @@ La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes 
 
 **Actuar.** Las posiciones anteriores no tienen vía registrada: el diagnóstico se basa en las nuevas.
 
+### Ciclo 5f — realizado (28/11/2026): menú simplificado (O5)
+
+**Planificar.** «Registros» repetía datos ya visibles en el Historial y el Monitoreo; las cuentas de la app ocupaban tres entradas; Grafana duplicaba la puerta de Indicadores; las notificaciones de la app estaban en los ajustes generales, Grafana en una pantalla sin menú y el catálogo de vehículos en dos entradas más.
+
+**Hacer.** Los indicadores de cada recorrido pasan al Historial, con **Recalcular** tras validar incidencias. Una pantalla **Cuentas de la app** (crear, rol, contraseña, activar, importar CSV; solo administrador y solo cuentas de la app). **Ajustes** reúne Traccar, notificaciones, Grafana, colores y catálogo. Grafana se abre desde Indicadores. Configuración pasa de nueve entradas a tres: Conexión GPS, Cuentas de la app y Ajustes. Las tablas completas siguen disponibles con un botón en la pantalla correspondiente.
+
+**Verificar.** 154 pruebas unitarias, 73/73 de la aplicación sobre una copia de la base, pruebas de lógica en Node y recorrido de la interfaz (56 capturas) sin errores.
+
+**Actuar.** Falta comprobar con usuarios si localizan cada función sin ayuda (prueba de usabilidad pendiente).
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|
