@@ -67,9 +67,8 @@ a.link { display: inline-block; margin-top: 10px; color: var(--primary); }
 #legend .preview-line { height: 4px; background: #7c3aed; }
 .incident, .incident-marker { display: inline-flex !important; align-items: center; justify-content: center; width: 18px !important;
   height: 18px; border-radius: 50%; background: #b42a2a; color: #fff; font-style: normal; font-weight: 700; font-size: 12px; border: 2px solid #fff; }
-.bus { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 8px #0006;
-  display: flex; align-items: center; justify-content: center; }
-.bus::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+.bus { width: 30px; height: 30px; box-sizing: border-box; border-radius: 4px; border: 2px solid #fff; box-shadow: 0 2px 8px #0006; }
+.bus::after { content: ""; display: block; width: 100%; height: 100%; background: url(/fleet_rutas/static/mobile/bus.svg) center / 76% no-repeat; }
 .bus.stale { border-color: #e0a100; border-style: dashed; }
 .bus.selected { transform: scale(1.3); }
 

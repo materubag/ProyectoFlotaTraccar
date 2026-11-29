@@ -110,8 +110,25 @@
     return { tone: 'idle', title: departureText(route.next, now), detail: 'No hay un bus en recorrido ahora' };
   }
 
+  /** Cómo va el conductor frente al horario de la próxima parada. */
+  function pace(delay, tolerance) {
+    if (delay > tolerance) return { tone: 'late', text: 'Vas ' + Math.round(delay) + ' min tarde' };
+    if (delay < -tolerance) return { tone: 'early', text: 'Vas ' + Math.round(-delay) + ' min adelantado' };
+    return { tone: 'live', text: 'Vas a tiempo' };
+  }
+
+  /** Avance por las paradas: una omitida ya quedó atrás, pero no cuenta como registrada. */
+  function progress(stops) {
+    const visited = stops.filter(s => s.state === 'visitada').length;
+    const skipped = stops.filter(s => s.state === 'omitida').length;
+    return {
+      total: stops.length, visited, passed: visited + skipped,
+      text: visited + ' de ' + stops.length + ' paradas registradas' + (skipped ? ' · ' + skipped + ' sin registro' : ''),
+    };
+  }
+
   root.AppLogic = {
     normalize, distance, metresText, minutesText, age, clock, departureText,
-    searchRoutes, nearbyRoutes, stopOfInterest, routeSummary,
+    searchRoutes, nearbyRoutes, stopOfInterest, routeSummary, pace, progress,
   };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -92,3 +92,26 @@ export function groupTrips(trips, now, { routeId = "", vehicleId = "" } = {}) {
     { key: "expired", name: "Sin iniciar (hora vencida)", trips: planned.filter((t) => end(t) < now).sort((a, b) => start(b) - start(a)) },
   ];
 }
+
+export const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const MAX_DAYS = 200;
+
+/** Una hora después, para proponer la siguiente salida del día. */
+export function nextDeparture(time) {
+  const [h, m] = String(time || "06:00").split(":").map(Number);
+  return `${two((h + 1) % 24)}:${two(m || 0)}`;
+}
+
+/** Datos que faltan para revisar un horario; los cruces los comprueba el servidor. */
+export function timetableProblems({ routeId, from, to, days, rows }) {
+  const list = [];
+  if (!routeId) list.push("Elija una ruta.");
+  const span = (Date.parse(to) - Date.parse(from)) / 86400000;
+  if (!from || !to) list.push("Indique desde y hasta qué fecha.");
+  else if (span < 0) list.push("La fecha final no puede ser anterior a la inicial.");
+  else if (span >= MAX_DAYS) list.push(`El periodo no puede pasar de ${MAX_DAYS} días.`);
+  if (!days.length) list.push("Elija al menos un día de servicio.");
+  if (rows.some((r) => !r.time)) list.push("Indique la hora de cada salida.");
+  if (rows.some((r) => !r.vehicleId)) list.push("Elija el vehículo de cada salida.");
+  return list;
+}

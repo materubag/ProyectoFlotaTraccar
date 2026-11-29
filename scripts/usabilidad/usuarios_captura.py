@@ -43,8 +43,15 @@ if os.environ.get('UI_EN_VIVO') == '1':
             'longitud': a.longitud + f * (b.longitud - a.longitud),
             'fuente': 'simulado'}).detectar_desviacion()
     rec.conductor_id = conductor
+    # Incidencia con ubicación, para justificarla desde el historial.
+    env['fleet.incidencia'].create({
+        'recorrido_id': rec.id, 'tipo': 'desviacion', 'severidad': 'media', 'timestamp': ahora,
+        'latitud': a.latitud, 'longitud': a.longitud, 'descripcion': 'Desviación SIMULADA para la captura.'})
     # Salida próxima del mismo conductor, para ver el botón de inicio.
     otra = env['fleet.vehicle'].search([('license_plate', 'ilike', 'DEMO-UTA-02')], limit=1)
     env['fleet.recorrido'].create({'ruta_id': ruta.id, 'vehicle_id': otra.id, 'conductor_id': conductor.id,
                                    'fecha_inicio': ahora + timedelta(minutes=20), 'simulado': True})
+    for dias, hora in ((1, 0), (1, 3), (2, 1)):
+        env['fleet.recorrido'].create({'ruta_id': ruta.id, 'vehicle_id': otra.id, 'conductor_id': conductor.id,
+                                       'fecha_inicio': ahora + timedelta(days=dias, hours=hora), 'simulado': True})
 env.cr.commit()

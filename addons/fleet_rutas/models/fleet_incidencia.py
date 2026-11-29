@@ -95,6 +95,11 @@ class FleetIncidencia(models.Model):
     validacion = fields.Selection([
         ('pendiente', 'Sin validar'), ('verdadero', 'Verdadero positivo'),
         ('falso', 'Falso positivo')], default='pendiente', string='Validación del evento')
+    # El conductor explica lo ocurrido; resolver o validar sigue siendo del administrador.
+    justificacion = fields.Text(string='Justificación del conductor', readonly=True, copy=False)
+    justificacion_fecha = fields.Datetime(string='Justificada el', readonly=True, copy=False)
+    justificacion_user_id = fields.Many2one(
+        'res.users', string='Justificada por', readonly=True, copy=False)
     # Relacionados para filtros rápidos
     vehicle_id = fields.Many2one(
         comodel_name='fleet.vehicle',

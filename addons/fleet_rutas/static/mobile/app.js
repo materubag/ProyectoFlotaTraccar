@@ -3,7 +3,7 @@
   'use strict';
   const L10 = window.AppLogic;
   const $ = id => document.getElementById(id);
-  const VIEWS = ['account', 'shift', 'home', 'explore', 'route', 'alerts', 'trips'];
+  const VIEWS = ['account', 'shift', 'live', 'week', 'log', 'trip', 'home', 'explore', 'route', 'alerts', 'trips'];
   const roles = document.querySelector('meta[name="roles"]').content.split(' ');
   const rider = roles.includes('rider'), driver = roles.includes('driver');
   const pending = document.querySelector('meta[name="password-pending"]').content === '1';
@@ -21,6 +21,7 @@
     el.append(...children.filter(child => child !== null && child !== undefined && child !== false));
     return el;
   }
+  const icon = name => node('i', { class: 'fa fa-' + name, 'aria-hidden': 'true' });
   const date = iso => (iso ? new Date(iso).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' }) : 'Sin registro');
   const now = () => Date.now();
   const message = text => { $('message').textContent = text; $('message').hidden = !text; };
@@ -48,12 +49,15 @@
     view = name;
     VIEWS.forEach(v => { $(v).hidden = v !== name; });
     document.querySelectorAll('.bottom-nav button').forEach(b => {
-      const active = b.dataset.view === (name === 'route' ? previous : name);
+      const shown = name === 'route' ? previous : name === 'trip' ? 'log' : name;
+      const active = b.dataset.view === shown;
       if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     message('');
     if (name === 'trips') loadHistory(true);
-    if (name === 'shift') refresh();
+    if (name === 'shift' || name === 'live') { window.AppDriver.render(); refresh(); }
+    if (name === 'log') window.AppHistory.load(true);
+    if (name === 'week') window.AppWeek.load();
     render();
     window.scrollTo(0, 0);
   }
@@ -170,7 +174,7 @@
       (detail ? detail.vehicles : []).forEach(v => {
         if (!v.position) return;
         L.marker([v.position.lat, v.position.lng], {
-          icon: L.divIcon({ className: 'bus-marker', html: 'B', iconSize: [34, 34] }), zIndexOffset: 800,
+          icon: L.divIcon({ className: 'bus-marker', html: '', iconSize: [36, 36] }), zIndexOffset: 800, title: v.name,
         }).bindPopup(node('span', {}, v.name)).addTo(layers);
         points.push([v.position.lat, v.position.lng]);
       });
@@ -293,10 +297,11 @@
   }
 
   async function refresh() {
-    if (pending || busy || document.hidden) return;
+    // El historial del conductor se consulta al abrirlo: no se redibuja mientras escribe.
+    if (pending || busy || document.hidden || view === 'week' || view === 'log' || view === 'trip') return;
     busy = true;
     try {
-      if (view === 'shift') {
+      if (view === 'shift' || view === 'live') {
         await window.AppDriver.load();
         $('connection').textContent = 'Actualizado ' + L10.clock(new Date().toISOString());
         $('connection').classList.remove('offline');
@@ -447,7 +452,7 @@
       if ('PushManager' in window) showSubscribed(!!(await registration.pushManager.getSubscription()));
     }).catch(() => message('No se pudo preparar la instalación. Las rutas siguen disponibles en el navegador.'));
   }
-  window.AppShell = { $, node, api, post, message };
+  window.AppShell = { $, node, icon, api, post, message, show, view: () => view };
   $('password-form').addEventListener('submit', async event => {
     event.preventDefault();
     if ($('new-password').value !== $('repeat-password').value) { message('Las contraseñas nuevas no coinciden.'); return; }
@@ -458,7 +463,7 @@
     } catch (error) { message(error.message); } finally { $('save-password').disabled = false; }
   });
   document.querySelectorAll('[data-role]').forEach(b => { b.hidden = !roles.includes(b.dataset.role); });
-  // driver.js se carga después: la primera lectura espera a que esté disponible.
+  // Los módulos del conductor se cargan después: la primera lectura espera a que estén.
   document.addEventListener('DOMContentLoaded', () => {
     if (pending) {
       document.querySelector('.bottom-nav').hidden = true;

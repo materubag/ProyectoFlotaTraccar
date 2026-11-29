@@ -205,6 +205,9 @@ class FleetMobileApp(models.AbstractModel):
             self._dominio_historial(user) + [('id', '=', int(trip_id))], limit=1)
         if not recorrido:
             return False
+        return {'route': recorrido.ruta_id.name, 'sampled': True, 'points': self._puntos(recorrido)}
+
+    def _puntos(self, recorrido):
         # SQL sampling bounds the response while retaining the first and last fix.
         self.env.cr.execute('''SELECT latitud, longitud, timestamp FROM (
             SELECT latitud, longitud, timestamp, id,
@@ -212,5 +215,4 @@ class FleetMobileApp(models.AbstractModel):
                 count(*) OVER () AS total FROM fleet_posicion_gps WHERE recorrido_id = %s
             ) p WHERE n = 1 OR n = total OR mod(n, greatest(1, ceil(total / 1500.0)::int)) = 0
             ORDER BY timestamp, id''', (recorrido.id,))
-        return {'route': recorrido.ruta_id.name, 'sampled': True,
-                'points': [{'lat': lat, 'lng': lng, 'at': iso(at)} for lat, lng, at in self.env.cr.fetchall()]}
+        return [{'lat': lat, 'lng': lng, 'at': iso(at)} for lat, lng, at in self.env.cr.fetchall()]

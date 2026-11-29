@@ -98,3 +98,21 @@
 .o_fleet_rutas_dashboard .ac_actions { display: flex; flex-direction: row; gap: 6px; }
 .o_fleet_rutas_dashboard .ac .ac_actions button.btn { width: auto; margin: 0; white-space: nowrap; }
 .o_fleet_rutas_dashboard .ac .ac_actions button.ac_icon { justify-content: center; width: 38px; height: 38px; padding: 0; }
+
+/* Horario repetido. */
+.o_fleet_rutas_dashboard .tt_mode, .o_fleet_rutas_dashboard .tt_days, .o_fleet_rutas_dashboard .tt_holidays { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.o_fleet_rutas_dashboard .tt_mode button[aria-pressed="true"], .o_fleet_rutas_dashboard .tt_days button[aria-pressed="true"] { background: var(--bl, #0057ff); border-color: var(--bl, #0057ff); color: #fff; }
+.o_fleet_rutas_dashboard .tt h4 { margin: 8px 0; font-size: 13px; }
+.o_fleet_rutas_dashboard .tt_row { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1fr) 44px; align-items: end; gap: 8px; margin-bottom: 8px; }
+.o_fleet_rutas_dashboard .tt_row label { display: grid; gap: 4px; margin: 0; }
+.o_fleet_rutas_dashboard .tt_remove { height: 36px; }
+.o_fleet_rutas_dashboard .tt_add { margin-bottom: 12px; }
+.o_fleet_rutas_dashboard .tt_chip { border: 0; cursor: pointer; }
+.o_fleet_rutas_dashboard .tt_plan .tw { max-height: 260px; overflow: auto; margin-bottom: 12px; }
+@media (max-width: 767px) { .o_fleet_rutas_dashboard .tt_row { grid-template-columns: 1fr 44px; } .o_fleet_rutas_dashboard .tt_row label { grid-column: 1; } .o_fleet_rutas_dashboard .tt_remove { grid-column: 2; grid-row: 1; } }
+.o_fleet_rutas_dashboard .tt_holidays input { width: 180px; }
+.o_fleet_rutas_dashboard .fleet_route_summary_header .tt_mode { gap: 0; margin: 0 auto 0 16px; }
+.o_fleet_rutas_dashboard .as_conflict { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid #b42a2a; background: #fdeaea; color: #8f1f1f; }
+.o_fleet_rutas_dashboard .as_conflict ul { margin: 6px 0 0; padding-left: 20px; }
+.o_fleet_rutas_dashboard .as_conflict p { margin: 4px 0 8px; }
+.o_fleet_rutas_dashboard .as_conflict .tw { max-height: 240px; overflow: auto; background: var(--card); color: var(--tx); }

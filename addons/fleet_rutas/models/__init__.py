@@ -18,3 +18,4 @@ from . import fleet_mobile_driver
 from . import fleet_alta
 from . import fleet_conexion
 from . import fleet_cuentas
+from . import fleet_seguridad

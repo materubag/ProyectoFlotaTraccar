@@ -58,6 +58,16 @@ caso('agrupa en curso, próximas y vencidas', () => {
   assert.deepEqual(g.map((x) => x.trips.map((t) => t.id)), [[2], [1], [4]]);
 });
 
+caso('horario repetido: propone la siguiente hora y avisa lo que falta', () => {
+  assert.equal(a.nextDeparture('07:30'), '08:30');
+  assert.equal(a.nextDeparture('23:00'), '00:00');
+  const completo = { routeId: 1, from: '2026-12-01', to: '2026-12-31', days: [0], rows: [{ time: '07:00', vehicleId: 2 }] };
+  assert.deepEqual(a.timetableProblems(completo), []);
+  assert.equal(a.timetableProblems({ ...completo, to: '2026-11-01' }).length, 1);
+  assert.equal(a.timetableProblems({ ...completo, to: '2027-12-31' }).length, 1);
+  assert.equal(a.timetableProblems({ ...completo, routeId: '', days: [], rows: [{ time: '', vehicleId: '' }] }).length, 4);
+});
+
 let fallos = 0;
 for (const [nombre, fn] of casos) {
   try { fn(); console.log('ok  ', nombre); } catch (e) { fallos++; console.log('FALLA', nombre, e.message); }

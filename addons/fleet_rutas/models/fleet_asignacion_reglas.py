@@ -34,3 +34,16 @@ def fin_ocupado(inicio, fin_estimado, en_curso, ahora):
 
 def es_pasado(inicio, ahora):
     return inicio < ahora - timedelta(minutes=MARGEN_PASADO_MIN)
+
+
+# Límites de un horario repetido.
+HORARIO_MAX_DIAS = 200
+HORARIO_MAX_SALIDAS = 12
+HORARIO_MAX_RECORRIDOS = 300
+
+
+def fechas_horario(desde, hasta, dias, excluidas=()):
+    """Fechas de servicio entre dos días inclusive. `dias`: 0 es lunes."""
+    total = (hasta - desde).days + 1
+    fechas = (desde + timedelta(days=i) for i in range(max(total, 0)))
+    return [f for f in fechas if f.weekday() in dias and f not in excluidas]

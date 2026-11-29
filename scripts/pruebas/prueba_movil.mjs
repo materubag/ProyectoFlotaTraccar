@@ -69,6 +69,15 @@ caso('sin bus muestra la próxima salida o que no está disponible', () => {
   assert.equal(a.routeSummary(ruta(4, 'D', { status: 'suspendida' }), [], ahora).tone, 'warn');
 });
 
+caso('ritmo y avance del conductor', () => {
+  assert.deepEqual(a.pace(7.4, 5), { tone: 'late', text: 'Vas 7 min tarde' });
+  assert.equal(a.pace(-8, 5).tone, 'early');
+  assert.equal(a.pace(2, 5).text, 'Vas a tiempo');
+  const p = a.progress([{ state: 'visitada' }, { state: 'omitida' }, { state: 'pendiente' }]);
+  assert.deepEqual([p.visited, p.passed, p.total], [1, 2, 3]);
+  assert.match(p.text, /1 de 3 paradas registradas · 1 sin registro/);
+});
+
 let fallos = 0;
 for (const [nombre, fn] of casos) {
   try { fn(); console.log('ok  ', nombre); } catch (e) { fallos++; console.log('FALLA', nombre, e.message); }

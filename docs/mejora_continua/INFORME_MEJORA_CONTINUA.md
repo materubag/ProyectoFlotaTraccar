@@ -696,6 +696,56 @@ La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes 
 
 **Actuar.** Los resultados disponibles proceden mayoritariamente de datos simulados: hacen falta recorridos reales para usarlos como evidencia.
 
+### Ciclo 5h — realizado (29/11/2026): mapa, historial y justificaciones del conductor
+
+**Planificar.** El conductor no veía el mapa ni sus recorridos anteriores y no podía explicar una incidencia.
+
+**Hacer.** Panel de siguiente parada y mapa en **Mi turno**; sección **Historial** con trazado e incidencias; justificación con autor y fecha, visible para el administrador y sin alterar la validación ni los indicadores.
+
+**Verificar.** Sobre copias temporales de la base: 87 de 87 casos de integración (14 nuevos de historial, permisos y justificación) y recorrido de la app en ancho de teléfono sin errores; 154 pruebas unitarias y pruebas de lógica en Node.
+
+**Actuar.** Falta probarlo en un teléfono real durante un recorrido.
+
+### Ciclo 5i — realizado (29/11/2026): horarios, seguimiento del conductor y estilo móvil
+
+**Planificar.** Programar cada salida una por una era lento; en la app, los recorridos terminados se mezclaban con el actual y el bus se confundía con otros marcadores.
+
+**Hacer.** Horario repetido con revisión previa y anulación por serie; app del conductor en **Mi turno**, **Seguimiento** e **Historial**; icono de bus en todos los mapas; bordes rectos.
+
+**Verificar.** Pruebas de lógica y de integración (26 de 26 en programación, 87 de 87 en la app) y recorrido de la interfaz sobre una copia temporal.
+
+**Actuar.** Falta validarlo con conductores y administradores reales.
+
+### Ciclo 5j — realizado (29/11/2026): horario semanal, cruces e iconos
+
+**Planificar.** El conductor no tenía una vista semanal; los cruces de horario no señalaban con claridad el recorrido que ocupaba y la ficha permitía crearlos.
+
+**Hacer.** Pestaña **Horario** con PDF; control de cruces en el modelo y aviso detallado; selector **Una salida / Horario** dentro de la tarjeta; iconos en la app móvil.
+
+**Verificar.** 154 pruebas unitarias, pruebas de lógica en Node, integración sobre copias temporales (app 91 de 91, programación 31 de 31 y las demás sin fallos) y recorrido de la interfaz sin errores.
+
+**Actuar.** Falta validarlo con usuarios reales.
+
+### Ciclo 5k — realizado (29/11/2026): endurecimiento del acceso
+
+**Planificar.** La revisión mostró el gestor de bases accesible con la clave maestra por defecto, PostgreSQL publicado en todas las interfaces y registro público abierto.
+
+**Hacer.** Gestor desactivado; base y paneles internos solo en la máquina; sin registro público ni recuperación por correo; longitud mínima de contraseña; sesiones inactivas de 3 días.
+
+**Verificar.** Integración sobre copia temporal y comprobación de las respuestas y puertos de la instalación local.
+
+**Actuar.** En el servidor: clave maestra propia, HTTPS y cambio de las contraseñas de administrador y de Traccar.
+
+### Ciclo 5l — realizado (29/11/2026): datos de demostración e instalación limpia
+
+**Planificar.** Faltaba una forma repetible de mostrar el sistema en un servidor nuevo.
+
+**Hacer.** Generador de datos simulados con acciones crear, vivo, estado y borrar. Al probarlo apareció que la instalación en una base vacía fallaba por menús sin definición; se retiraron (misma corrección que en `develop`).
+
+**Verificar.** En copia temporal: crear y borrar dejan los datos originales con los mismos conteos; en base vacía, instalación sin errores y datos creados.
+
+**Actuar.** Retirar los datos de demostración antes de recoger evidencia real.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|

@@ -730,7 +730,7 @@ function showPosition(i,fit=false){
 if(!track.length)return;
 index=Math.max(0,Math.min(i,track.length-1));
 const p=track[index];
-const icon=L.divIcon({className:'',html:'<div style="width:24px;height:24px;border:3px solid #fff;border-radius:50%;background:#1e7a4c;box-shadow:0 2px 8px #333"></div>',iconSize:[24,24],iconAnchor:[12,12]});
+const icon=L.divIcon({className:'',html:'<div style="width:32px;height:32px;box-sizing:border-box;border:2px solid #fff;border-radius:4px;background:#1e7a4c url(/fleet_rutas/static/mobile/bus.svg) center/72% no-repeat;box-shadow:0 2px 8px #333"></div>',iconSize:[32,32],iconAnchor:[16,16]});
 if(!marker){marker=L.marker([p.lat,p.lng],{icon}).addTo(map)}else{marker.setLatLng([p.lat,p.lng]).setIcon(icon)}
 played.setLatLngs(track.slice(0,index+1).map(x=>[x.lat,x.lng]));
 document.getElementById('progress').value=index;
@@ -883,11 +883,11 @@ if (typeof L === 'undefined') {
     const lastPos = data.track[data.track.length - 1];
     const busIcon = L.divIcon({
       className: 'custom-bus-marker',
-      html: '<div style="background:#1e7a4c;border:2px solid #ffffff;width:32px;height:32px;box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>',
+      html: '<div style="background:#1e7a4c url(/fleet_rutas/static/mobile/bus.svg) center/72% no-repeat;border:2px solid #ffffff;border-radius:4px;box-sizing:border-box;width:32px;height:32px;box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>',
       iconSize: [32, 32],
       iconAnchor: [16, 16]
     });
-    L.marker(lastPos, { icon: busIcon, zIndexOffset: -1000 }).bindPopup('<b>Última posición GPS registrada</b>').addTo(map);
+    L.marker(lastPos, { icon: busIcon, zIndexOffset: 800 }).bindPopup('<b>Última posición GPS registrada</b>').addTo(map);
   }
 
   const allPoints = [...(data.reference || []), ...(data.track || [])];

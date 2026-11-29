@@ -5,6 +5,7 @@ import { useService } from "@web/core/utils/hooks";
 import {
   duration, groupTrips, nextSlot, problems, routeStops, schedule, toDate, toLocalInput, toOdoo,
 } from "@fleet_rutas/js/assignment_logic";
+import { TripTimetable } from "@fleet_rutas/js/trip_timetable";
 
 const empty = (routeId) => ({
   id: null, routeId: routeId || "", vehicleId: "", driverId: "", start: toLocalInput(nextSlot(Date.now())),
@@ -17,6 +18,7 @@ export class TripAssignments extends Component {
     this.state = useState({
       form: empty(this.props.routeId), routeFilter: "", vehicleFilter: "", drivers: [],
       busy: false, message: "", failed: false, confirmCancel: false, editing: !!this.props.routeId, closed: {},
+      repeat: false, confirmSeries: false, all: {},
     });
     onWillStart(async () => {
       try {
@@ -66,7 +68,8 @@ export class TripAssignments extends Component {
       problems: this.readonly ? [] : problems({
         route, stops, start, vehicleId: Number(f.vehicleId), driverId: Number(f.driverId),
         originalStart: this.trip?.fecha_inicio, trips: this.props.trips, exclude: f.id, now: Date.now(),
-        describe: (t) => `${this.label(t.ruta_id)}, ${this.moment(toDate(t.fecha_inicio))}`,
+        describe: (t) => `${this.moment(toDate(t.fecha_inicio))} a ${this.time(toDate(t.fecha_fin_estimada))}, ` +
+          `ruta ${this.label(t.ruta_id)} (bus ${this.plate(t.vehicle_id)}${t.conductor_id ? ", conductor " + t.conductor_id[1] : ""})`,
       }),
     };
   }
@@ -79,7 +82,10 @@ export class TripAssignments extends Component {
     this.open(empty(this.state.routeFilter));
   }
   open(form) {
-    Object.assign(this.state, { form, message: "", failed: false, confirmCancel: false, editing: true });
+    Object.assign(this.state, {
+      form, message: "", failed: false, confirmCancel: false, confirmSeries: false, editing: true,
+      repeat: this.state.repeat && !form.id,
+    });
   }
   select(trip) {
     this.open({
@@ -128,6 +134,25 @@ export class TripAssignments extends Component {
     const id = this.state.form.id;
     return this.run(() => this.call("fleet.recorrido", "action_cancelar", [[id]]), "Recorrido anulado.");
   }
+  cancelSeries() {
+    const id = this.state.form.id;
+    this.state.confirmSeries = false;
+    return this.run(() => this.call("fleet.recorrido", "anular_serie", [id]), "Se anularon este recorrido y los siguientes de su horario.");
+  }
+  /** Un horario largo no llena la lista: se muestra por tandas. */
+  shown(group) {
+    return this.state.all[group.key] ? group.trips : group.trips.slice(0, 30);
+  }
+  conflicts(list) {
+    return list.filter((p) => p.includes("ya está asignado"));
+  }
+  others(list) {
+    return list.filter((p) => !p.includes("ya está asignado"));
+  }
+  setRepeat(value) {
+    this.state.repeat = value;
+    this.state.message = "";
+  }
   openForm() {
     this.actions.doAction({
       type: "ir.actions.act_window", res_model: "fleet.recorrido", res_id: this.state.form.id, views: [[false, "form"]],
@@ -155,6 +180,7 @@ export class TripAssignments extends Component {
   }
 }
 
+TripAssignments.components = { TripTimetable };
 TripAssignments.props = ["trips", "routes", "vehicles", "stops", "routeId", "reload"];
 
 TripAssignments.template = xml/* xml */`
@@ -186,7 +212,7 @@ TripAssignments.template = xml/* xml */`
             </button>
           </h4>
           <t t-if="!state.closed[g.key]">
-            <button t-foreach="g.trips" t-as="t" t-key="t.id" type="button"
+            <button t-foreach="shown(g)" t-as="t" t-key="t.id" type="button"
                     t-att-class="'fleet_route_item' + (state.form.id === t.id ? ' selected' : '')"
                     t-att-aria-current="state.form.id === t.id ? 'true' : undefined" t-on-click="() => this.select(t)">
               <b t-esc="when(t.fecha_inicio)" />
@@ -194,10 +220,14 @@ TripAssignments.template = xml/* xml */`
               <span><i class="fa fa-bus" aria-hidden="true" /> <t t-esc="plate(t.vehicle_id)" /></span>
               <span class="fleet_route_tags">
                 <span t-att-class="'pill ' + (g.key === 'expired' ? 'rd' : 'am')" t-esc="g.key === 'active' ? 'En curso' : g.key === 'next' ? 'Programado' : 'Vencido'" />
+                <span class="pill" t-if="t.serie">Horario</span>
                 <span class="pill" t-if="t.simulado">Simulado</span>
               </span>
             </button>
             <p class="lb" t-if="!g.trips.length">Ninguno.</p>
+            <button type="button" class="btn s" t-if="shown(g).length &lt; g.trips.length" t-on-click="() => state.all[g.key] = true">
+              Ver los <t t-esc="g.trips.length" />
+            </button>
           </t>
         </t>
       </div>
@@ -206,9 +236,15 @@ TripAssignments.template = xml/* xml */`
     <section class="fleet_routes_detail th_detail" aria-label="Formulario del recorrido">
       <t t-set="d" t-value="view" />
       <button type="button" class="btn s th_back" t-on-click="back"><i class="fa fa-arrow-left" aria-hidden="true" /> Volver a la lista</button>
-      <form class="card fleet_route_summary" t-on-submit.prevent="save">
+      <TripTimetable t-if="state.repeat and !state.form.id" routes="props.routes" vehicles="vehicles"
+                     drivers="state.drivers" routeId="state.form.routeId" reload="props.reload" setRepeat.bind="setRepeat" />
+      <form class="card fleet_route_summary" t-else="" t-on-submit.prevent="save">
         <div class="fleet_route_summary_header">
           <h3 t-esc="readonly ? 'Recorrido en curso' : state.form.id ? 'Modificar recorrido' : 'Nuevo recorrido'" />
+          <div class="tt_mode" role="group" aria-label="Tipo de programación" t-if="!state.form.id">
+            <button type="button" class="btn s" aria-pressed="true">Una salida</button>
+            <button type="button" class="btn s" aria-pressed="false" t-on-click="() => this.setRepeat(true)">Horario</button>
+          </div>
           <div class="fleet_route_summary_actions">
             <button type="submit" class="btn p" t-if="!readonly" t-att-disabled="state.busy or d.problems.length > 0">
               <i class="fa fa-check" aria-hidden="true" /> Guardar recorrido
@@ -219,6 +255,13 @@ TripAssignments.template = xml/* xml */`
               <t t-else="">
                 <button type="button" class="btn s as_danger" t-on-click="cancelTrip">Confirmar anulación</button>
                 <button type="button" class="btn s" t-on-click="() => state.confirmCancel = false">Conservar</button>
+              </t>
+            </t>
+            <t t-if="trip and trip.serie and !readonly">
+              <button type="button" class="btn s" t-if="!state.confirmSeries" t-att-disabled="state.busy" t-on-click="() => state.confirmSeries = true"><i class="fa fa-calendar-times-o" aria-hidden="true" /> Anular esta y las siguientes</button>
+              <t t-else="">
+                <button type="button" class="btn s as_danger" t-on-click="cancelSeries">Confirmar: anular las siguientes</button>
+                <button type="button" class="btn s" t-on-click="() => state.confirmSeries = false">Conservar</button>
               </t>
             </t>
             <button type="button" class="btn s" t-if="trip" t-on-click="openForm"><i class="fa fa-external-link" aria-hidden="true" /> Abrir ficha</button>
@@ -240,8 +283,12 @@ TripAssignments.template = xml/* xml */`
             <option t-foreach="state.drivers" t-as="u" t-key="u.id" t-att-value="u.id" t-att-selected="state.form.driverId == u.id" t-esc="u.name" />
           </select></label>
         </fieldset>
-        <ul class="as_problems" role="status" t-if="d.problems.length">
-          <li t-foreach="d.problems" t-as="p" t-key="p" t-esc="p" />
+        <div class="as_conflict" role="alert" t-if="conflicts(d.problems).length">
+          <b><i class="fa fa-exclamation-circle" aria-hidden="true" /> Horario ocupado: no se puede guardar</b>
+          <ul><li t-foreach="conflicts(d.problems)" t-as="p" t-key="p" t-esc="p" /></ul>
+        </div>
+        <ul class="as_problems" role="status" t-if="others(d.problems).length">
+          <li t-foreach="others(d.problems)" t-as="p" t-key="p" t-esc="p" />
         </ul>
         <p t-if="state.message" t-att-class="state.failed ? 'as_message error' : 'as_message'" t-att-role="state.failed ? 'alert' : 'status'" t-esc="state.message" />
         <div class="g g4" t-if="d.end">
@@ -252,7 +299,7 @@ TripAssignments.template = xml/* xml */`
         </div>
       </form>
 
-      <div class="card">
+      <div class="card" t-if="!state.repeat or state.form.id">
         <h3>Puntos de control</h3>
         <p t-if="!d.route">Elija una ruta para ver sus puntos de control y horas previstas.</p>
         <p t-elif="!d.points.length">La ruta no tiene paradas.</p>

@@ -10,6 +10,7 @@ from odoo.addons.web.controllers.home import Home
 from werkzeug.exceptions import Forbidden, BadRequest
 
 from ..models.fleet_mobile import valid_push_endpoint
+from .horario_pdf import horario_pdf
 
 STATIC = Path(__file__).resolve().parents[1] / 'static' / 'mobile'
 
@@ -192,6 +193,46 @@ class FleetMobile(http.Controller):
     def driver_report(self, trip_id=None, category=None, note=None, **kw):
         user = driver_user()
         return self._driver(lambda s: s._reportar(user, int(trip_id), category, note))
+
+    @http.route('/flota/api/driver/history', auth='user', type='http', methods=['GET'])
+    def driver_history(self, **kw):
+        user = driver_user()
+        try:
+            offset = max(0, min(int(kw.get('offset', 0)), 100000))
+        except (ValueError, TypeError):
+            raise BadRequest('Página inválida')
+        return json_response(request.env['fleet.mobile.driver'].sudo()._historial(user, offset))
+
+    @http.route('/flota/api/driver/trip/<int:trip_id>', auth='user', type='http', methods=['GET'])
+    def driver_trip(self, trip_id, **kw):
+        user = driver_user()
+        try:
+            return json_response(request.env['fleet.mobile.driver'].sudo()._detalle(user, trip_id))
+        except UserError:
+            return request.not_found()
+
+    def _semana(self, user, offset):
+        try:
+            offset = int(offset or 0)
+        except (ValueError, TypeError):
+            raise BadRequest('Semana inválida')
+        return request.env['fleet.mobile.driver'].sudo()._semana(user, offset)
+
+    @http.route('/flota/api/driver/week', auth='user', type='http', methods=['GET'])
+    def driver_week(self, offset=0, **kw):
+        return json_response(self._semana(driver_user(), offset))
+
+    @http.route('/flota/driver/horario.pdf', auth='user', type='http', methods=['GET'])
+    def driver_week_pdf(self, offset=0, **kw):
+        semana = self._semana(driver_user(), offset)
+        response = private_response(horario_pdf(semana), 'application/pdf')
+        response.headers['Content-Disposition'] = 'attachment; filename="horario_%s.pdf"' % semana['from']
+        return response
+
+    @http.route('/flota/api/driver/justify', auth='user', type='http', methods=['POST'])
+    def driver_justify(self, incident_id=None, text=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._justificar(user, int(incident_id), text))
 
     @http.route('/flota/api/history', auth='user', type='http', methods=['GET'])
     def history(self, **kw):

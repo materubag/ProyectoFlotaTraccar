@@ -43,6 +43,8 @@ body.o_trazabus .o_main_navbar {
   background: #fff !important; border-bottom: 1px solid #dde3ee !important;
 }
 body.o_trazabus .o_main_navbar .o_menu_sections { display: none !important; }
+/* El cambio de aplicación va al extremo derecho: a la izquierda su lista quedaba bajo el menú lateral. */
+body.o_trazabus .o_main_navbar .o_navbar_apps_menu { order: 1; }
 body.o_trazabus .o_main_navbar .dropdown-toggle,
 body.o_trazabus .o_main_navbar .o_menu_systray a,
 body.o_trazabus .o_main_navbar .o_menu_systray button,

@@ -37,7 +37,7 @@ git clone https://github.com/materubag/ProyectoFlotaTraccar.git
 cd ProyectoFlotaTraccar
 ```
 ```powershell
-git checkout feature/mejoras_seguimiento
+git checkout NOMBRE_DE_LA_RAMA_A_DESPLEGAR
 ```
 
 ### A2. Crear `.env`
@@ -99,21 +99,31 @@ Continuar en la [sección C](#c-configuración-inicial-ambos-casos).
 ```bash
 git clone https://github.com/materubag/ProyectoFlotaTraccar.git
 cd ProyectoFlotaTraccar
-git checkout feature/mejoras_seguimiento
+git checkout NOMBRE_DE_LA_RAMA_A_DESPLEGAR
 cp .env.example .env
 nano .env          # completar como en A2
 openssl rand -hex 24   # genera una clave
 ```
 
 ### B2. Asegurar antes de publicar
-1. En `config/odoo.conf`, bajo `[options]`, desactivar el gestor de bases y definir una clave maestra propia:
-   ```ini
-   list_db = False
-   admin_passwd = UNA_CLAVE_LARGA_PROPIA
-   ```
-   La variable `ODOO_ADMIN_PASSWORD` de `.env` no se usa en ese archivo. No subir la clave a git.
-2. En el cortafuegos, **no abrir** el puerto de PostgreSQL (5433 en el host). Para limitarlo a la propia máquina, cambiar en `docker-compose.yml` la publicación a `"127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"`.
-3. Definir la cuenta de Traccar en `.env` y cambiar la contraseña inicial de Odoo en el primer acceso (sección C).
+
+Ya viene aplicado en el proyecto:
+
+| Ajuste | Dónde |
+|---|---|
+| Gestor de bases desactivado (`list_db = False`) | `config/odoo.conf` |
+| PostgreSQL publicado solo en `127.0.0.1` | `docker-compose.yml` |
+| Webs de Traccar y Grafana solo en `127.0.0.1` (`BIND_PANELES`) | `.env` |
+| Sin registro público ni recuperación por correo; contraseñas de 8 o más; sesiones inactivas eliminadas a los 3 días | al instalar o actualizar `fleet_rutas` (una sola vez) |
+
+Falta hacer en cada servidor:
+
+1. Definir una clave maestra propia en `config/odoo.conf`, bajo `[options]`, **sin subirla a git**: `admin_passwd = UNA_CLAVE_LARGA_PROPIA`. La variable `ODOO_ADMIN_PASSWORD` de `.env` no se usa en ese archivo.
+2. En el cortafuegos, abrir solo HTTPS y el puerto del receptor GPS que se vaya a usar.
+3. Definir la cuenta de Traccar en `.env`, con una contraseña propia, y cambiar la contraseña inicial de Odoo en el primer acceso (sección C).
+4. Publicar Odoo siempre por HTTPS (B4) y marcar la cookie de sesión como `Secure` en el proxy.
+
+Si las pestañas de Traccar o Grafana deben abrirse desde otros equipos, poner `BIND_PANELES=0.0.0.0` (o publicarlas por el proxy HTTPS) y recrear los servicios.
 
 ### B3. Instalar y levantar
 ```bash
@@ -195,6 +205,31 @@ El PDF exige como mínimo 2 vehículos, 3 rutas con 4 puntos de control cada una
 
 ---
 
+## Datos de demostración
+
+Llenan los tableros, el historial, el monitoreo y la app con datos **simulados**. Sirven para mostrar el funcionamiento, no como evidencia de calidad. Requieren los servicios levantados y el módulo instalado.
+
+Servidor (Linux), desde la raíz del proyecto:
+
+```bash
+bash scripts/datos_demo.sh crear
+```
+
+Windows:
+
+```powershell
+.\scripts\datos_demo.ps1 crear
+```
+
+| Acción | Qué hace |
+|---|---|
+| `crear` | 4 rutas publicadas, 5 buses, 3 semanas de recorridos con incidencias, 2 buses en ruta y el horario de las próximas dos semanas. Crea `demo.conductor@trazabus.local` y `demo.estudiante@trazabus.local` y muestra su contraseña una sola vez |
+| `vivo` | Reinicia los 2 recorridos en curso y mueve sus buses en tiempo real (20 min). Ejecutarlo justo antes de presentar |
+| `estado` | Cuenta lo creado |
+| `borrar` | Elimina solo lo de demostración. Se niega si hay recorridos reales sobre esas rutas o buses |
+
+Opciones: `DEMO_CLAVE` fija la contraseña; `DEMO_DIAS` (o `-Dias`) el historial; `DEMO_MINUTOS` (o `-Minutos`) la duración de `vivo`. Todo se marca como simulado, con rutas `[DEMO]` (código `SEED-`) y placas `SIM-`. No genera registros de sincronización con Traccar. Las rutas son visibles para todos los estudiantes: **borrar antes de usar el sistema en serio**.
+
 ## D. Actualizar una instalación existente
 
 ```bash
@@ -203,7 +238,7 @@ docker compose exec -T db pg_dump -U postgres -Fc odoo_flota > backups/antes_act
 
 # 2. Código y variables nuevas (comparar .env con .env.example)
 git fetch
-git checkout feature/mejoras_seguimiento
+git checkout NOMBRE_DE_LA_RAMA_A_DESPLEGAR
 git pull
 
 # 3. Imagen y módulos

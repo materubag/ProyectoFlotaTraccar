@@ -335,6 +335,7 @@ TripHistory.template = xml/* xml */`
                 <span class="th_line"><b t-esc="type(i.tipo)" />
                   <span t-att-class="'pill ' + (i.resuelta ? 'gn' : 'am')" t-esc="i.resuelta ? 'Resuelta' : 'Pendiente'" /></span>
                 <span t-esc="i.descripcion" />
+                <span t-if="i.justificacion"><b>Justificación del conductor:</b> <t t-esc="i.justificacion" /></span>
                 <span class="lb"><t t-esc="day(i.timestamp)" /> · <t t-esc="hour(i.timestamp)" /></span>
               </button>
             </li>

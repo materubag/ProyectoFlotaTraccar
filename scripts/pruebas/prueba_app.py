@@ -223,6 +223,72 @@ comprobar('C16', 'Asignaciones ofrece conductores de la app', True,
 comprobar('C17', 'Un portal no puede listar conductores', 'AccessError',
           falla(lambda: env['fleet.recorrido'].with_user(chofer).conductores_disponibles()))
 
+# ── Historial, mapa y justificaciones del conductor ──
+extra = env['fleet.incidencia'].create({'recorrido_id': mio.id, 'tipo': 'desviacion', 'descripcion': 'desvío'})
+env['fleet.posicion.gps'].create({'recorrido_id': mio.id, 'vehicle_id': mio.vehicle_id.id, 'timestamp': T,
+                                 'latitud': -1.25, 'longitud': -78.62})
+env.invalidate_all()
+lista = Driver._historial(chofer)['items']
+comprobar('J1', 'Historial solo con sus recorridos iniciados', [mio.id], [h['id'] for h in lista])
+comprobar('J2', 'Cuenta lo pendiente de justificar, sin las novedades propias', True,
+          lista[0]['pending'] >= 1 and lista[0]['incidents'] == lista[0]['pending'] + 1)
+ficha = Driver._detalle(chofer, mio.id)
+comprobar('J3', 'El detalle trae mapa, paradas y trazado GPS', (True, 3, True),
+          (len(ficha['path']) >= 2, len(ficha['stops']), len(ficha['track']) >= 1))
+comprobar('J4', 'Otro conductor no abre el detalle', 'UserError', falla(lambda: Driver._detalle(ajeno, mio.id)))
+comprobar('J5', 'Otro conductor no justifica', 'UserError',
+          falla(lambda: Driver._justificar(ajeno, extra.id, 'Texto suficientemente largo')))
+comprobar('J6', 'Exige un texto mínimo y máximo', ('UserError', 'UserError'),
+          (falla(lambda: Driver._justificar(chofer, extra.id, '  corto   ')),
+           falla(lambda: Driver._justificar(chofer, extra.id, 'x' * 501))))
+comprobar('J7', 'No justifica su propia novedad', 'UserError',
+          falla(lambda: Driver._justificar(chofer, nov.id, 'Texto suficientemente largo')))
+Driver._justificar(chofer, extra.id, '  Calle   cerrada por obras  ')
+comprobar('J8', 'Guarda el texto y su autor sin resolver ni validar', ('Calle cerrada por obras', chofer.id, False, 'pendiente'),
+          (extra.justificacion, extra.justificacion_user_id.id, extra.resuelta, extra.validacion))
+Driver._justificar(chofer, extra.id, 'Calle cerrada: se tomó la paralela')
+comprobar('J9', 'Puede corregirla mientras siga abierta', 'Calle cerrada: se tomó la paralela', extra.justificacion)
+extra.action_resolver()
+comprobar('J10', 'Resuelta ya no admite cambios', 'UserError',
+          falla(lambda: Driver._justificar(chofer, extra.id, 'Otro texto suficientemente largo')))
+extra.action_reabrir()
+comprobar('J11', 'Reabrir conserva la justificación', 'Calle cerrada: se tomó la paralela', extra.justificacion)
+extra.validacion = 'falso'
+comprobar('J12', 'Una incidencia descartada no admite justificación', False,
+          next(i for i in Driver._detalle(chofer, mio.id)['incidents'] if i['id'] == extra.id)['can_justify'])
+comprobar('J13', 'El conductor no lee incidencias por RPC', 'AccessError',
+          falla(lambda: env['fleet.incidencia'].with_user(chofer).search([]).mapped('justificacion')))
+env.invalidate_all()
+comprobar('J14', 'Los avisos del pasajero no incluyen la justificación', False,
+          'justific' in json.dumps(App._estado(ana)))
+
+extra.unlink()  # no debe alterar los indicadores que se miden a continuación
+
+# ── Horario semanal ──
+semana = Driver._semana(chofer, 0)
+ids = [t['id'] for d in semana['days'] for t in d['trips']]
+comprobar('W1', 'Siete días con sus recorridos asignados', (7, True, 0),
+          (len(semana['days']), mio.id in ids, len([t for d in Driver._semana(ajeno, 0)['days'] for t in d['trips']])))
+comprobar('W2', 'Limita las semanas consultables', (-4, 12),
+          (Driver._semana(chofer, -99)['offset'], Driver._semana(chofer, 99)['offset']))
+comprobar('W4', 'Todo recorrido del horario indica su hora de fin', True,
+          all(t['end'] for d in semana['days'] for t in d['trips']))
+from odoo.addons.fleet_rutas.controllers.horario_pdf import horario_pdf
+comprobar('W3', 'Genera el PDF con y sin recorridos', (True, True),
+          (horario_pdf(semana).startswith(b'%PDF'), horario_pdf(Driver._semana(ajeno, 0)).startswith(b'%PDF')))
+
+# ── Ajustes de acceso ──
+Parametros = env['ir.config_parameter'].sudo()
+comprobar('G1', 'Sin registro público ni recuperación por correo', ('b2b', 'False'),
+          (Parametros.get_param('auth_signup.invitation_scope'), Parametros.get_param('auth_signup.reset_password')))
+comprobar('G2', 'Rechaza contraseñas cortas también desde Odoo', 'UserError',
+          falla(lambda: luis.write({'password': 'corta1'})))
+comprobar('G3', 'Las sesiones inactivas caducan antes de una semana', True,
+          0 < int(Parametros.get_param('sessions.max_inactivity_seconds') or 0) < 7 * 86400)
+Parametros.set_param('auth_signup.invitation_scope', 'b2c')
+comprobar('G4', 'No pisa lo que el administrador cambie después', (False, 'b2c'),
+          (env['fleet.seguridad']._aplicar(), Parametros.get_param('auth_signup.invitation_scope')))
+
 # ── Recalcular indicadores tras validar ──
 Metricas = env['fleet.metricas.recorrido'].with_user(admin)
 fila_m = lambda: env['fleet.metricas.recorrido'].search([('recorrido_id', '=', mio.id)])

@@ -408,6 +408,7 @@ class FleetRutasDashboard extends Component {
               "distancia_real_km",
               "porcentaje_paradas_cumplidas",
               "tiene_desviacion",
+              "serie",
             ],
             [],
             "fecha_inicio desc, id desc",
@@ -462,7 +463,7 @@ class FleetRutasDashboard extends Component {
           ]),
           this.rows(
             "fleet.incidencia",
-            ["recorrido_id", "tipo", "timestamp", "descripcion", "resuelta", "validacion", "severidad"],
+            ["recorrido_id", "tipo", "timestamp", "descripcion", "resuelta", "validacion", "severidad", "justificacion"],
             [],
             "timestamp desc,id desc",
           ),
