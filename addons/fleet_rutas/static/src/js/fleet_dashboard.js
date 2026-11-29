@@ -10,8 +10,11 @@ import {
 import { STATES, TYPES } from "@fleet_rutas/js/history_logic";
 import { TripHistory } from "@fleet_rutas/js/trip_history";
 import { TripAssignments } from "@fleet_rutas/js/trip_assignments";
+import { FleetAnalytics } from "@fleet_rutas/js/fleet_analytics";
+
 const TABS = [
   { id: "panel", label: "Indicadores", icon: "fa-dashboard" },
+  { id: "dashboard", label: "Dashboard", icon: "fa-pie-chart" },
   { id: "monitoreo", label: "Monitoreo GPS", icon: "fa-map-marker" },
   { id: "asignaciones", label: "Asignaciones", icon: "fa-calendar-check-o" },
   { id: "recorridos", label: "Historial", icon: "fa-road" },
@@ -106,7 +109,7 @@ const METRICS = [
   ],
 ];
 class FleetRutasDashboard extends Component {
-  static components = { TripHistory, TripAssignments };
+  static components = { TripHistory, TripAssignments, FleetAnalytics };
   setup() {
     this.rpc = useService("rpc");
     this.actionService = useService("action");
@@ -139,6 +142,9 @@ class FleetRutasDashboard extends Component {
       stops: [],
       vehicles: [],
       metrics: [],
+      gpsGroups: [],
+      originalGroups: [],
+      checks: [],
       incidents: [],
       syncs: [],
       activeChecks: [],
@@ -318,7 +324,7 @@ class FleetRutasDashboard extends Component {
     if (this.inFlight || this.disposed) return;
     this.inFlight = true;
     try {
-      const [trips, routes, stops, vehicles, metrics, incidents, syncs] =
+      const [trips, routes, stops, vehicles, metrics, incidents, syncs, gpsGroups, originalGroups, checks] =
         await Promise.all([
           this.rows(
             "fleet.recorrido",
@@ -390,13 +396,11 @@ class FleetRutasDashboard extends Component {
           ]),
           this.rows(
             "fleet.incidencia",
-            ["recorrido_id", "tipo", "timestamp", "descripcion", "resuelta"],
+            ["recorrido_id", "tipo", "timestamp", "descripcion", "resuelta", "validacion", "severidad"],
             [],
             "timestamp desc,id desc",
           ),
-          this.call("fleet.traccar.sync", "search_read", [], {
-            domain: [],
-            fields: [
+          this.rows("fleet.traccar.sync", [
               "fecha_inicio",
               "estado",
               "registros_procesados",
@@ -404,10 +408,17 @@ class FleetRutasDashboard extends Component {
               "registros_duplicados",
               "registros_error",
               "error_mensaje",
-            ],
-            limit: 1,
-            order: "id desc",
+              "fecha_fin",
+              "duracion_segundos",
+            ], [], "id desc"),
+          this.call("fleet.posicion.gps", "read_group", [], {
+            domain: [["recorrido_id", "!=", false]], fields: ["recorrido_id"], groupby: ["recorrido_id"], lazy: false,
           }),
+          this.call("fleet.posicion.gps", "read_group", [], {
+            domain: [["recorrido_id", "!=", false], ["payload_origen", "!=", false], ["payload_origen", "!=", ""]],
+            fields: ["recorrido_id"], groupby: ["recorrido_id"], lazy: false,
+          }),
+          this.rows("fleet.cumplimiento.parada", ["recorrido_id", "parada_id", "cumplida", "retraso_min"]),
         ]);
       if (this.disposed) return;
       Object.assign(this.state, {
@@ -416,6 +427,9 @@ class FleetRutasDashboard extends Component {
         stops,
         vehicles,
         metrics,
+        gpsGroups,
+        originalGroups,
+        checks,
         incidents,
         syncs,
         loading: false,
@@ -654,17 +668,19 @@ class FleetRutasDashboard extends Component {
     return actions.contains("fleet_reports.grafana_dashboard")
       ? actions.get("fleet_reports.grafana_dashboard") : null;
   }
-  openRecords() {
+  openRecords(analysisTab) {
     this.save();
     const actions = {
       panel: "fleet_rutas.action_fleet_metricas",
+      dashboard: "fleet_rutas.action_fleet_metricas",
       monitoreo: "fleet_rutas.action_fleet_posicion_gps",
       recorridos: "fleet_rutas.action_fleet_recorrido",
       rutas: "fleet_rutas.action_fleet_ruta",
       asignaciones: "fleet_rutas.action_fleet_recorrido",
       sync: "fleet_rutas.action_fleet_traccar_sync",
     };
-    this.actionService.doAction(actions[this.state.tab]);
+    const analysisActions = { rutas: "fleet_rutas.action_fleet_metricas", incidencias: "fleet_rutas.action_fleet_incidencia", paradas: "fleet_rutas.action_fleet_ruta", calidad: "fleet_rutas.action_fleet_metricas" };
+    this.actionService.doAction(this.state.tab === "dashboard" && typeof analysisTab === "string" ? analysisActions[analysisTab] : actions[this.state.tab]);
   }
   async triggerSync() {
     if (this.state.syncBusy) return;
@@ -695,7 +711,7 @@ class FleetRutasDashboard extends Component {
 FleetRutasDashboard.template = xml/* xml */`
 <div class="o_fleet_rutas_dashboard o_uta">
   <main t-att-class="'fleet_main' + (state.tab === 'grafana' ? ' fleet_main_grafana' : '')">
-    <div class="hd" t-if="state.tab !== 'grafana'">
+    <div class="hd" t-if="state.tab !== 'grafana' &amp;&amp; state.tab !== 'dashboard'">
       <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
       <div class="fleet_toolbar">
         <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'monitoreo'">Lectura: <t t-esc="state.updated" />
@@ -710,6 +726,7 @@ FleetRutasDashboard.template = xml/* xml */`
       <span t-esc="state.error" />
       <button class="btn s" t-on-click="loadData">Reintentar</button>
     </div>
+    <FleetAnalytics t-if="state.tab === 'dashboard'" trips="state.trips" routes="state.routes" metrics="state.metrics" incidents="state.incidents" gpsGroups="state.gpsGroups" originalGroups="state.originalGroups" vehicles="state.vehicles" checks="state.checks" syncs="state.syncs" updated="state.updated" onRefresh.bind="reload" onRecords.bind="openRecords" />
     <t t-if="state.tab==='panel'">
       <t t-set="d" t-value="board" />
       <div class="fleet_filters">
