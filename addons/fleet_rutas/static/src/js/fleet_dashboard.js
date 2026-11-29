@@ -19,7 +19,7 @@ const TABS = [
   { id: "rutas", label: "Rutas y paradas", icon: "fa-calendar" },
   { id: "cuentas", label: "Cuentas de la app", icon: "fa-users" },
   { id: "sync", label: "Conexión GPS", icon: "fa-signal" },
-  { id: "grafana", label: "Grafana", icon: "fa-line-chart" },
+  { id: "grafana", label: "Reportes en Grafana", icon: "fa-line-chart" },
 ];
 const METRICS = [
   [
@@ -112,6 +112,7 @@ class FleetRutasDashboard extends Component {
   setup() {
     this.rpc = useService("rpc");
     this.actionService = useService("action");
+    this.user = useService("user");
     this.routeImportInput = useRef("routeImportInput");
     this.tabs = TABS;
     let saved = {};
@@ -714,6 +715,8 @@ FleetRutasDashboard.template = xml/* xml */`
         <span class="lb" t-if="state.tab === 'monitoreo'">Se actualiza cada 5 segundos</span>
         <button class="btn s" t-if="state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas'" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
         <button class="btn s" t-if="recordsLabel" t-on-click="openRecords" t-esc="recordsLabel" />
+        <button class="btn s fleet_to_grafana" t-if="state.tab === 'panel' &amp;&amp; user.isSystem &amp;&amp; GrafanaDashboard"
+                t-on-click="() => this.setTab('grafana')"><i class="fa fa-line-chart" aria-hidden="true" /> Reportes en Grafana</button>
       </div>
     </div>
     <p t-if="state.loading &amp;&amp; state.tab !== 'grafana'" role="status">Cargando registros…</p>

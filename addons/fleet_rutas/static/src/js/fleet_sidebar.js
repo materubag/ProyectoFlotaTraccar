@@ -27,7 +27,7 @@ const TAB_MENUS = {
   asignaciones: "fleet_rutas.menu_fleet_recorridos_action",
   cuentas: "fleet_rutas.menu_tb_cuentas",
   sync: "fleet_rutas.menu_tb_sync",
-  grafana: "fleet_rutas.menu_tb_grafana",
+  grafana: "fleet_rutas.menu_fleet_rutas_dashboard",
 };
 
 export class FleetSidebar extends Component {

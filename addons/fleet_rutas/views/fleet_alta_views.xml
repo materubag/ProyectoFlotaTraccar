@@ -57,7 +57,7 @@ Luis Mora,luis.mora@ejemplo.edu.ec,conductor</pre>
                     <group><field name="archivo" filename="nombre_archivo"/></group>
                 </div>
                 <div attrs="{'invisible': [('resumen', '=', False)]}">
-                    <div class="alert alert-warning"><field name="resumen"/></div>
+                    <div class="alert alert-warning" role="status"><field name="resumen"/></div>
                     <group><field name="resultado" filename="nombre_resultado"/></group>
                     <p>Entregue cada contraseña a su titular. La app pedirá cambiarla al entrar.</p>
                 </div>

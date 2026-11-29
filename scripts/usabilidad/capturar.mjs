@@ -62,6 +62,8 @@ const foto = async (nombre) => {
   writeFileSync(join(salida, nombre + '.png'), Buffer.from(data, 'base64'));
   hechas.push(nombre);
 };
+// Comprueba una condición de la pantalla y anota el fallo.
+const app = async (codigo, caso) => { if (!await js(codigo)) errores.push({ pantalla: actual, error: caso }); };
 const entrar = async (login) => {
   await cdp('Network.clearBrowserCookies');
   await ir('/web/login', 3000);
@@ -153,7 +155,18 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   if (!await js(`!!document.querySelector('.fleet_connection') && !!document.querySelector('.fleet_traccar_frame, .fleet_notice')`)) {
     errores.push({ pantalla: actual, error: 'Conexión GPS no muestra el diagnóstico y Traccar' });
   }
-  await expandir(); await clic('.tb_nav_item', 'Grafana', 8000); await foto('10_grafana');
+  await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 8000);
+  await clic('.fleet_to_grafana', '', 8000); await foto('10_grafana');
+  await ir('/web#action=fleet_rutas.action_fleet_rutas_config_settings', 8000); await foto('10b_ajustes');
+  await app(`['uta_conexion', 'uta_app', 'uta_grafana', 'uta_apariencia', 'uta_catalogo'].every((id) => !!document.getElementById(id))`,
+    'Ajustes no reúne todas las secciones');
+  await js(`document.getElementById('uta_catalogo').scrollIntoView()`); await dormir(500); await foto('10c_ajustes_catalogo');
+  await clic('#uta_catalogo button', 'Fabricantes', 5000);
+  await app(`!!document.querySelector('.o_kanban_view, .o_list_view')`, 'Ajustes no abre el catálogo');
+  await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 8000); await expandir();
+  await app(`[...document.querySelectorAll('.tb_nav_item')].every((x) => !['Grafana', 'Modelos', 'Fabricantes', 'Registros'].includes(x.textContent.trim()))`,
+    'El menú conserva entradas retiradas');
+  await foto('10d_menu');
   // Vista de trazado (no existe en la versión "antes"). La propuesta no se guarda.
   await ir('/fleet_rutas/trazado/1', 4000);
   if (await js(`!!document.getElementById('osrm')`)) {
@@ -206,7 +219,6 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await tamano(390, 844, true);
   await entrar('ui_pasajero');
   await ir('/flota/app', 9000); await foto('15_app_inicio');
-  const app = async (codigo, caso) => { if (!await js(codigo)) errores.push({ pantalla: actual, error: caso }); };
   await app(`document.querySelectorAll('#followed .card').length === 2`, 'Inicio no muestra las dos rutas seguidas');
   await clic('.bottom-nav [data-view="explore"]', '', 2000); await foto('15b_app_explorar');
   await app(`document.querySelectorAll('#catalog .card').length >= 3`, 'Explorar no lista las rutas publicadas');

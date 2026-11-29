@@ -126,7 +126,7 @@ AppAccounts.template = xml/* xml */`
             <span t-else="" class="pill gn">Activa</span>
           </td>
           <td t-att-title="a.routes.join(', ')" t-esc="a.routes.length" />
-          <td class="ac_actions">
+          <td><div class="ac_actions">
             <t t-if="state.confirm and state.confirm.id === a.id">
               <button type="button" class="btn p" t-on-click="() => state.confirm.kind === 'reset' ? this.reset(a) : this.setActive(a, false)">
                 <t t-esc="state.confirm.kind === 'reset' ? 'Confirmar cambio de contraseña' : 'Confirmar desactivación'" /></button>
@@ -137,7 +137,7 @@ AppAccounts.template = xml/* xml */`
               <button type="button" class="btn s" t-if="a.active" t-att-disabled="state.busy" t-on-click="() => state.confirm = { id: a.id, kind: 'off' }">Desactivar</button>
               <button type="button" class="btn s" t-else="" t-att-disabled="state.busy" t-on-click="() => this.setActive(a, true)">Activar</button>
             </t>
-          </td>
+          </div></td>
         </tr>
       </tbody>
     </table>

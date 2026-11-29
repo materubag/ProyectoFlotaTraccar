@@ -8,8 +8,8 @@ Implementada en `fleet_rutas` para Odoo 16. No requiere otro servicio web.
 - **Administrador de Flota:** usuario interno con `Acceso a Flota / Administrador de Flota`. Entra en `/web`. Gestiona rutas, vehículos, recorridos e incidencias. No puede consultar la PWA como pasajero.
 - Los administradores de Ajustes reciben automáticamente el rol Administrador de Flota al actualizar el módulo. Solo estos administradores pueden crear usuarios y configurar claves push.
 - Las cuentas existentes no se convierten automáticamente a Portal. Para una cuenta de pasajero existente, quitar permisos internos y elegir Portal antes de asignar el rol de la aplicación. No asignar ambos roles a una cuenta.
-- En **Flota / Configuración / Usuarios de la aplicación**, crear las cuentas de pasajeros. La acción prepara los grupos Portal y Usuario de la aplicación. Configurar las credenciales mediante los mecanismos normales de Odoo.
-- En cada ruta, pestaña **Usuarios de la aplicación**, asignar quién puede consultarla. Sin asignaciones, el usuario ve un estado vacío. La aplicación no permite autoasignarse rutas.
+- En **Flota / Configuración / Cuentas de la app**, crear las cuentas (una por una o con **Importar CSV**), cambiar su rol, restablecer la contraseña o desactivarlas. La contraseña temporal se muestra una sola vez y la app pide cambiarla.
+- Cada ruta marcada como **Visible en la app** aparece en *Explorar*; el usuario elige cuáles seguir. En la pestaña **Aplicación móvil** de la ruta se pueden revisar o corregir los seguidores.
 
 Los pasajeros no tienen ACL sobre los modelos operativos. Las API devuelven campos explícitos, filtrando las rutas por el usuario de la sesión antes de elevar permisos. El historial y sus posiciones vuelven a comprobar la asignación. Las solicitudes POST utilizan la protección CSRF de Odoo.
 
@@ -46,8 +46,8 @@ Los avisos dentro de la aplicación funcionan al recibir nuevas incidencias, sin
 Para recibir notificaciones con la aplicación cerrada:
 
 1. Reconstruir Odoo con la dependencia `pywebpush` y habilitar HTTPS.
-2. En Ajustes / Aplicación móvil, indicar un contacto válido como `mailto:soporte@universidad.edu.ec` y guardar.
-3. Pulsar **Generar claves Web Push**. La clave privada queda en parámetros restringidos al administrador y nunca se entrega al navegador. No se reemplazan claves existentes para conservar las suscripciones.
+2. En Flota / Configuración / Ajustes, sección **Aplicación móvil**, indicar un contacto válido como `mailto:soporte@universidad.edu.ec` y guardar.
+3. Pulsar **Generar claves de notificaciones**. La clave privada queda en parámetros restringidos al administrador y nunca se entrega al navegador. No se reemplazan claves existentes para conservar las suscripciones.
 4. En la PWA, abrir Avisos / Activar notificaciones y aceptar el permiso del navegador. En iPhone se necesita una PWA instalada compatible con Web Push.
 
 Las incidencias nuevas se encolan al crearse y el cron entrega lotes de diez cada minuto. El envío en segundo plano puede tardar aproximadamente un minuto o más por carga, reintentos, sistema operativo y servicio push; no se garantiza entrega instantánea. Los avisos dentro de la aplicación se detectan en el siguiente sondeo de cinco segundos desde que Odoo registra la incidencia.

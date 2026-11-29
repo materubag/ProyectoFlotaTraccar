@@ -170,16 +170,19 @@ En Flota → Configuración → Ajustes:
 | Secreto del webhook | Dejar vacío para usar el de `.env` |
 | URL para el navegador | Vacía en local; la dirección HTTPS en servidor |
 
+En la misma pantalla están las notificaciones de la app móvil, los reportes de Grafana, los colores y el catálogo
+de modelos y fabricantes. Grafana se abre desde **Indicadores → Reportes en Grafana**.
+
 ### C4. Teléfono
 1. En Traccar, crear un dispositivo con el **identificador** que muestra Traccar Client.
 2. En Traccar Client, servidor:
    - Misma red Wi-Fi: `http://IP_DEL_EQUIPO:5055`
    - Datos móviles: la dirección HTTPS del túnel, sin puerto
 3. Precisión alta, intervalo 10 s, distancia mínima 0, ubicación permitida siempre y sin ahorro de batería.
-4. En Odoo, Panel → Sincronización → **Sincronizar ahora**. El vehículo aparece solo.
+4. En Odoo, Configuración → Conexión GPS → **Sincronizar ahora**. El vehículo aparece solo.
 
 ### C5. Rutas, pasajeros y recorridos
-1. **Ruta:** Panel → Rutas y programación → Nueva ruta. Marcar al menos dos puntos y pulsar **Continuar con trazado**; revisar la propuesta antes de guardar.
+1. **Ruta:** Rutas y paradas → Nueva ruta. Marcar al menos dos puntos y pulsar **Continuar con trazado**; revisar la propuesta antes de guardar.
 2. **Cuentas de la app:** Flota → Configuración → *Cuentas de la app*: crear una por una o *Importar CSV*
    (`nombre,correo,rol`). Con contraseña temporal, la app pide cambiarla.
    Marcar cada ruta como **Visible en la app** (en *Rutas y paradas*); el estudiante la sigue y elige su parada. Al conductor se le asigna
@@ -228,8 +231,8 @@ Para cambios posteriores de código en Windows: `.\scripts\manage.ps1 -Action up
 |---|---|
 | `docker compose ps` | Cuatro servicios activos |
 | `docker compose logs --tail=100 odoo` | Sin líneas `ERROR` ni `CRITICAL` |
-| Enviar una posición desde el teléfono | Aparece en Registros → Posiciones GPS |
-| Panel | Muestra indicadores y mapa |
+| Enviar una posición desde el teléfono | Aparece en Monitoreo GPS (tabla completa: botón *Posiciones GPS*) |
+| Indicadores | Muestra los indicadores |
 | `/flota/app` con un estudiante | Muestra las rutas visibles y las que sigue |
 
 ### E2. Recorrido real
@@ -244,7 +247,7 @@ Crear una ruta con paradas separadas al menos 150 m y un recorrido para dentro d
 | Pasar a una parada posterior sin visitar otra | Parada omitida |
 | Más de 2 minutos sin enviar | Pérdida de señal |
 | Llegar al destino pasando por al menos la mitad de las intermedias | El recorrido se cierra y calcula métricas |
-| Panel → Datos: Reales | Aparecen los resultados |
+| Indicadores → Datos: Reales | Aparecen los resultados |
 
 Guardar capturas de cada paso, incluida una del teléfono con datos móviles.
 

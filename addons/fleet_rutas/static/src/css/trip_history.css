@@ -85,5 +85,5 @@
 .o_fleet_rutas_dashboard .ac_secret code { font-size: 16px; user-select: all; }
 .o_fleet_rutas_dashboard .ac_message { padding: 8px 12px; background: var(--gns); color: var(--gn); }
 .o_fleet_rutas_dashboard .ac_message.error { background: var(--rds); color: var(--rd); }
-.o_fleet_rutas_dashboard .ac_actions { white-space: nowrap; }
-.o_fleet_rutas_dashboard .ac .ac_actions button.btn { display: inline-block; width: auto; margin: 0 6px 0 0; white-space: nowrap; }
+.o_fleet_rutas_dashboard .ac_actions { display: flex; flex-direction: row; gap: 6px; }
+.o_fleet_rutas_dashboard .ac .ac_actions button.btn { width: auto; margin: 0; white-space: nowrap; }
