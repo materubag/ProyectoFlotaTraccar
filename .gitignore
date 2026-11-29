@@ -52,3 +52,6 @@ coverage.xml
 
 # Temporales de sonar-scanner
 .scannerwork/
+
+# Archivos temporales
+tmp/

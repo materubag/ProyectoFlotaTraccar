@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monitoreo GPS en vivo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="/fleet_rutas/static/monitor/monitor.css?v=__VERSION__">
+<style>:root { --primary: #714b67; }</style>
+</head>
+<body>
+<header id="toolbar">
+  <div id="filters" role="group" aria-label="Filtrar vehículos">
+    <button type="button" data-filter="todos" aria-pressed="true">Todos <b></b></button>
+    <button type="button" data-filter="ruta" aria-pressed="false">En recorrido <b></b></button>
+    <button type="button" data-filter="senal" aria-pressed="false">Con señal <b></b></button>
+    <button type="button" data-filter="sin_senal" aria-pressed="false">Sin señal <b></b></button>
+  </div>
+  <input id="search" type="search" placeholder="Buscar vehículo o ruta" aria-label="Buscar vehículo o ruta">
+</header>
+<p id="offline" role="alert" hidden>Sin conexión con Odoo. Se muestra la última lectura.</p>
+<main>
+  <aside id="list-panel" aria-label="Vehículos">
+    <ul id="vehicles"></ul>
+    <p id="empty" hidden></p>
+  </aside>
+  <div id="stage">
+    <div id="map" aria-label="Mapa de vehículos"></div>
+    <section id="detail" aria-label="Vehículo seleccionado" hidden>
+      <button type="button" id="close" aria-label="Cerrar detalle">×</button>
+      <div id="info"></div>
+      <form id="assign">
+        <label for="route">Asignar ruta</label>
+        <select id="route"></select>
+        <div id="preview" role="status"></div>
+        <div class="actions">
+          <button type="button" class="secondary" data-start="false">Asignar</button>
+          <button type="button" data-start="true">Asignar e iniciar</button>
+        </div>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+    <div id="legend">
+      <span><i class="planned"></i>Ruta programada</span>
+      <span><i class="real"></i>Recorrido real</span>
+      <span><i class="incident">!</i>Incidencia</span>
+      <span><i class="preview-line"></i>Vista previa</span>
+    </div>
+  </div>
+</main>
+<script>const DATOS = __DATOS__;</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script src="/fleet_rutas/static/monitor/monitor_logic.js?v=__VERSION__"></script>
+<script src="/fleet_rutas/static/monitor/monitor.js?v=__VERSION__"></script>
+</body>
+</html>

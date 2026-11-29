@@ -6,9 +6,10 @@
 
     <!-- Acción Cliente OWL Dashboard -->
     <record id="action_fleet_rutas_dashboard" model="ir.actions.client">
-        <field name="name">Centro de Control de Rutas</field>
+        <field name="name">Indicadores</field>
         <field name="tag">fleet_rutas.dashboard</field>
         <field name="target">current</field>
+        <field name="context">{'fleet_tab': 'panel'}</field>
     </record>
 
     <!-- ─── VISTA Y ACCIÓN DE INCIDENCIAS ────────────────────────── -->
@@ -32,6 +33,7 @@
                        decoration-info="severidad == 'baja'"/>
                 <field name="valor_detectado" string="Valor"/>
                 <field name="unidad" string="Unidad"/>
+                <field name="justificacion" optional="show"/>
                 <field name="resuelta" string="Resuelta" widget="boolean_toggle"/>
             </tree>
         </field>
@@ -73,6 +75,11 @@
                     </group>
                     <group string="Descripción">
                         <field name="descripcion" nolabel="1"/>
+                    </group>
+                    <group string="Justificación del conductor" attrs="{'invisible': [('justificacion', '=', False)]}">
+                        <field name="justificacion" nolabel="1" colspan="2"/>
+                        <field name="justificacion_user_id"/>
+                        <field name="justificacion_fecha"/>
                     </group>
                     <group string="Resolución" attrs="{'invisible': [('resuelta', '=', False)]}">
                         <field name="notas_resolucion" placeholder="Explique las acciones tomadas para resolver la incidencia..."/>

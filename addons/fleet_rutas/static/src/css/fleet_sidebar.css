@@ -1,0 +1,121 @@
+/* Navegación Traza bus: ancho completo o iconos; altura independiente del contenido. */
+:root { --tb-sidebar:#385072; --tb-width:250px; --tb-top:46px; --tb-ease:cubic-bezier(.2,.8,.2,1); }
+body.o_trazabus.tb_mini { --tb-width:72px; }
+.tb_sidebar {
+  position:fixed; top:var(--tb-top); bottom:0; left:0; width:var(--tb-width); z-index:1000;
+  box-sizing:border-box; display:flex; flex-direction:column; gap:2px; padding:12px 10px calc(12px + env(safe-area-inset-bottom,0px));
+  margin:0; min-height:0; overflow:hidden auto; overscroll-behavior:contain;
+  background:var(--tb-sidebar); color:white; transition:width .34s var(--tb-ease);
+}
+.tb_nav_item {
+  display:flex; align-items:center; gap:16px; flex:none; width:100%; min-height:46px;
+  padding:8px 15px; border:0; border-radius:10px !important; background:transparent;
+  color:#fff; font-size:16px; text-align:left; cursor:pointer; white-space:nowrap; overflow:hidden;
+  transition:background .15s;
+}
+.tb_nav_item > i:first-child { flex:none; width:22px; text-align:center; font-size:19px; }
+.tb_nav_item > span { flex:1; min-width:0; opacity:1; transition:opacity .2s,transform .3s var(--tb-ease); }
+.tb_nav_item:hover { background:#ffffff1f; }
+.tb_nav_item.on { background:#ffffff2b; font-weight:600; }
+.tb_nav_item:focus-visible,.tb_toggle:focus-visible { outline:2px solid #ffd54a; outline-offset:-2px; }
+.tb_nav_item.tb_child { min-height:40px; padding-left:53px; font-size:14px; color:#ffffffdf; white-space:normal; }
+.tb_caret { flex:none; width:16px; margin-left:auto; transition:transform .3s var(--tb-ease),opacity .2s; }
+.tb_group_wrap { flex:none; min-width:0; }
+.tb_group_wrap.expanded .tb_caret { transform:rotate(180deg); }
+.tb_submenu { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s var(--tb-ease); }
+.tb_submenu > div { min-height:0; overflow:hidden; }
+.tb_group_wrap.expanded .tb_submenu { grid-template-rows:1fr; }
+body.tb_mini .tb_nav_item { padding-left:0; padding-right:0; gap:0; justify-content:center; }
+body.tb_mini .tb_nav_item > span { flex:0; width:0; opacity:0; transform:translateX(-10px); pointer-events:none; }
+body.tb_mini .tb_caret { width:0; margin:0; opacity:0; }
+.tb_toggle {
+  display:flex; align-items:center; justify-content:center; position:fixed;
+  top:calc((var(--tb-top) - 40px)/2); left:6px; width:40px; height:40px; z-index:1031;
+  padding:0; border:0; border-radius:8px !important; background:transparent; color:var(--tb-sidebar); font-size:20px; cursor:pointer;
+}
+.tb_toggle:hover { background:var(--bls,#edf4ff); }
+.tb_veil { display:none; }
+body.o_web_client.o_trazabus > .o_action_manager { margin-left:var(--tb-width); transition:margin-left .34s var(--tb-ease); min-width:0; }
+body.o_trazabus .o_progressbar .o_progress > div:not(.o_progress_exceed) { background-color:var(--bl,#0057ff) !important; }
+body.o_trazabus .o_main_navbar { padding-left:50px !important; }
+/* Cabecera: marca, cambio de aplicación, avisos y usuario; la navegación va a la izquierda. */
+body.o_trazabus .o_main_navbar {
+  background: #fff !important; border-bottom: 1px solid #dde3ee !important;
+}
+body.o_trazabus .o_main_navbar .o_menu_sections { display: none !important; }
+/* El cambio de aplicación va al extremo derecho: a la izquierda su lista quedaba bajo el menú lateral. */
+body.o_trazabus .o_main_navbar .o_navbar_apps_menu { order: 1; }
+body.o_trazabus .o_main_navbar .dropdown-toggle,
+body.o_trazabus .o_main_navbar .o_menu_systray a,
+body.o_trazabus .o_main_navbar .o_menu_systray button,
+body.o_trazabus .o_main_navbar .o_menu_systray .oe_topbar_name,
+body.o_trazabus .o_main_navbar .o_navbar_apps_menu button {
+  color: var(--tb-sidebar) !important; background: transparent !important;
+}
+body.o_trazabus .o_main_navbar .o_menu_brand {
+  display: flex !important; align-items: center; gap: 8px; font-size: 0 !important;
+}
+body.o_trazabus .o_main_navbar .o_menu_brand::before {
+  content: ""; width: 30px; height: 30px;
+  background: url("/fleet_rutas/static/mobile/icon.svg?v=tb1") center / contain no-repeat;
+}
+body.o_trazabus .o_main_navbar .o_menu_brand::after {
+  content: "Traza bus"; font-size: 19px; font-weight: 700; color: var(--tb-sidebar);
+}
+
+
+@media(max-width:767.98px) {
+  body.o_web_client.o_trazabus > .o_action_manager { margin-left:0; transition:none; }
+  .tb_sidebar { width:min(280px,85vw); transform:translateX(-100%); visibility:hidden; transition:transform .3s var(--tb-ease),visibility .3s; }
+  .tb_sidebar.open { transform:none; visibility:visible; box-shadow:6px 0 24px #0005; }
+  .tb_veil { display:block; position:fixed; inset:var(--tb-top) 0 0; z-index:999; border:0; background:#0006; cursor:pointer; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .tb_sidebar,.tb_nav_item > span,.tb_caret,.tb_submenu,body.o_web_client.o_trazabus > .o_action_manager { transition:none !important; }
+}
+
+/* Icono para regresar en las pantallas sin ruta de navegación (pestañas del panel y Grafana). */
+.tb_back_icon {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px;
+  padding: 0; border: 0; border-radius: 50% !important; background: transparent;
+  color: var(--mu, #6b6b6b); font-size: 15px; cursor: pointer;
+}
+.tb_back_icon:hover { background: var(--bls, #edf4ff); color: var(--bl, #0057ff); }
+.tb_back_icon:focus-visible { outline: 2px solid var(--bl, #0057ff); outline-offset: 1px; }
+.o_fleet_rutas_dashboard .tb_title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+/* Encabezado de listas: a la izquierda qué datos se ven (filtros) y a la derecha cómo (vistas). */
+@media (min-width: 768px) {
+  body.o_trazabus .o_control_panel .o_cp_bottom { align-items: center; gap: 12px; }
+  /* La búsqueda y su fila de opciones comparten ancho, suficiente para no partirse. */
+  body.o_trazabus .o_control_panel .o_cp_top_left,
+  body.o_trazabus .o_control_panel .o_cp_bottom_left { flex: 1 1 0; width: auto; min-width: 0; }
+  body.o_trazabus .o_control_panel .o_cp_top_right,
+  body.o_trazabus .o_control_panel .o_cp_bottom_right { flex: 0 0 min(max(50%, 800px), 75%); width: auto; min-width: 0; }
+  body.o_trazabus .o_control_panel .o_cp_bottom_right { align-items: center; justify-content: flex-start; gap: 8px; }
+  body.o_trazabus .o_control_panel .o_search_options { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; }
+  body.o_trazabus .o_control_panel .o_search_options .btn { padding: 0 10px !important; white-space: nowrap; }
+  body.o_trazabus .o_control_panel .o_cp_pager { order: 1; margin-left: auto; white-space: nowrap; }
+  body.o_trazabus .o_control_panel .o_cp_switch_buttons {
+    order: 2; flex: none; padding-left: 12px; border-left: 2px solid var(--bd, #d0d0d0);
+  }
+  body.o_trazabus .o_control_panel .o_cp_switch_buttons .o_switch_view {
+    min-width: 38px; padding: 0 10px !important;
+  }
+  body.o_trazabus .o_control_panel .o_cp_switch_buttons .o_switch_view.active {
+    background: var(--bls, #edf4ff) !important; color: var(--bl, #0057ff) !important;
+    box-shadow: inset 0 -2px 0 var(--bl, #0057ff) !important;
+  }
+}
+
+/* Ajustes de Flota tiene una sola sección: sobra la columna de pestañas. */
+.o_fleet_settings .settings_tab { display: none !important; }
+
+/* Ajustes de Flota sin buscador: título a la izquierda y Guardar y Descartar a la derecha. */
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel { display: flex; align-items: center; gap: 16px; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel > .o_cp_top { flex: 1 1 auto; min-height: 0; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel > .o_cp_bottom { flex: 0 0 auto; min-height: 0; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_top_right,
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_right { display: none; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_top_left,
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_left { flex: 0 1 auto; width: auto; }

@@ -101,6 +101,12 @@ class FleetPosicionGps(models.Model):
         index=True,
         help='ID de posición en Traccar para evitar duplicados',
     )
+    via = fields.Selection(
+        [('reenvio', 'Reenvío de Traccar'), ('consulta', 'Consulta periódica'), ('historial', 'Importación de historial')],
+        string='Vía de recepción', readonly=True, index=True)
+    avance_m = fields.Float(
+        string='Avance sobre la ruta (m)', default=-1, readonly=True,
+        help='Metros recorridos sobre el trazado. -1: fuera de la ruta o sin calcular.')
     es_desviacion = fields.Boolean(
         string='¿Es Desviación de Ruta?',
         default=False,
@@ -144,13 +150,12 @@ class FleetPosicionGps(models.Model):
     @api.model
     def buscar_equivalente(self, vehicle_id, timestamp, latitud, longitud, traccar_id=None):
         """
-        Busca el mismo punto GPS cuando el ID de Traccar no sirve para compararlo.
+        Busca la misma lectura GPS ya guardada.
 
-        El reenvío de Traccar puede entregar posiciones con ``id = 0``, mientras
-        que la API entrega después el mismo punto con su ID real. Se consideran
-        iguales si coinciden vehículo, segundo y coordenadas, y al menos uno de
-        los dos no tiene ID. Si llega el ID real, se completa en el registro.
-        Dos puntos con ID real distinto nunca se fusionan.
+        Dos registros son la misma lectura si coinciden vehículo, segundo y
+        coordenadas, aunque Traccar les asigne ID distintos: el teléfono reintenta
+        el envío y cada intento recibe uno nuevo. El reenvío puede además entregar
+        ``id = 0``; si luego llega el ID real, se completa en el registro.
         """
         segundo = timestamp.replace(microsecond=0)
         candidatas = self.search([
@@ -159,11 +164,9 @@ class FleetPosicionGps(models.Model):
             ('timestamp', '<', segundo + timedelta(seconds=1)),
         ])
         for candidata in candidatas:
-            if candidata.traccar_position_id and traccar_id:
-                continue
             if (math.isclose(candidata.latitud, latitud, rel_tol=0, abs_tol=1e-6)
                     and math.isclose(candidata.longitud, longitud, rel_tol=0, abs_tol=1e-6)):
-                if traccar_id:
+                if traccar_id and not candidata.traccar_position_id:
                     candidata.write({'traccar_position_id': traccar_id})
                 return candidata
         return self.browse()
@@ -268,43 +271,98 @@ class FleetPosicionGps(models.Model):
                 existente.write(valores)
 
     def _verificar_paradas(self, recorrido, posicion):
-        """Verifica si la posición actual completa alguna parada pendiente."""
+        """
+        Marca las paradas por las que pasó el vehículo: las cruzadas entre esta
+        lectura y sus vecinas (hora interpolada) y las que la tienen dentro de su radio.
+        """
+        from .fleet_algoritmos import haversine_distance_m, proyectar_en_polilinea
+        from .fleet_paso import avance_en_ruta, compatible_con_avance, paradas_cruzadas
+        linea = recorrido.ruta_id.puntos_referencia()
+        paradas = recorrido.paradas_del_recorrido()
+        referencias, previo = {}, 0.0
+        for parada in paradas:
+            avance, separacion = proyectar_en_polilinea(parada.latitud, parada.longitud, linea, previo)
+            previo = previo if avance is None else avance
+            referencias[parada.id] = {'id': parada.id, 'avance': previo, 'separacion': separacion,
+                                      'radio': parada.radio_proximidad_m}
+
+        vecina = [('recorrido_id', '=', recorrido.id), ('id', '!=', posicion.id)]
+        anterior = self.search(vecina + [('timestamp', '<', posicion.timestamp)],
+                               order='timestamp desc, id desc', limit=1)
+        conocida = self.search(vecina + [('timestamp', '<', posicion.timestamp), ('avance_m', '>=', 0)],
+                               order='timestamp desc, id desc', limit=1)
+        avance = avance_en_ruta(
+            linea, posicion.latitud, posicion.longitud,
+            previo=conocida.avance_m if conocida else None,
+            segundos=(posicion.timestamp - conocida.timestamp).total_seconds() if conocida else None)
+        posicion.avance_m = -1 if avance is None else avance
+
+        # Una lectura atrasada también cierra el tramo con la lectura posterior.
+        siguiente = self.search(vecina + [('timestamp', '>', posicion.timestamp)],
+                                order='timestamp, id', limit=1)
+        for desde, hasta in ((anterior, posicion), (posicion, siguiente)):
+            if not desde or not hasta:
+                continue
+            tramo = [{'timestamp': p.timestamp, 'lat': p.latitud, 'lon': p.longitud,
+                      'avance': p.avance_m if p.avance_m >= 0 else None} for p in (desde, hasta)]
+            for parada_id, momento in paradas_cruzadas(tramo[0], tramo[1], list(referencias.values())):
+                cumplimiento = recorrido.cumplimiento_parada_ids.filtered(
+                    lambda c: c.parada_id.id == parada_id and not c.cumplida)
+                if not cumplimiento or recorrido._es_destino_sin_recorrer(cumplimiento.parada_id):
+                    continue
+                parada = cumplimiento.parada_id
+                # Si una de las dos lecturas ya está dentro del radio, la hora es medida.
+                cerca = [(haversine_distance_m(p.latitud, p.longitud, parada.latitud, parada.longitud), p)
+                         for p in (desde, hasta)]
+                dentro = [(d, p) for d, p in cerca if d <= parada.radio_proximidad_m]
+                if dentro:
+                    distancia, lectura = dentro[0]
+                    self._marcar_visita(recorrido, cumplimiento, lectura.timestamp, distancia, lectura, False)
+                else:
+                    self._marcar_visita(recorrido, cumplimiento, momento,
+                                        referencias[parada_id]['separacion'], hasta, True)
+
         for cumplimiento in recorrido.cumplimiento_parada_ids.filtered(lambda c: not c.cumplida):
             parada = cumplimiento.parada_id
-            from .fleet_algoritmos import haversine_distance_m
             dist = haversine_distance_m(
-                posicion.latitud, posicion.longitud,
-                parada.latitud, parada.longitud,
-            )
-            if dist <= parada.radio_proximidad_m:
+                posicion.latitud, posicion.longitud, parada.latitud, parada.longitud)
+            if (dist <= parada.radio_proximidad_m and parada.id in referencias
+                    and compatible_con_avance(avance, referencias[parada.id]['avance'],
+                                              parada.radio_proximidad_m)):
                 if recorrido._es_destino_sin_recorrer(parada):
                     continue
-                retraso_min = 0
-                if recorrido.fecha_inicio:
-                    programado = recorrido.hora_programada(parada)
-                    diff_seg = (posicion.timestamp - programado).total_seconds()
-                    retraso_min = round(diff_seg / 60, 2)
+                self._marcar_visita(recorrido, cumplimiento, posicion.timestamp, dist, posicion, False)
 
-                cumplimiento.write({
-                    'cumplida': True,
-                    'timestamp_llegada': posicion.timestamp,
-                    'distancia_minima_m': round(dist, 2),
-                    'posicion_id': posicion.id,
-                    'retraso_min': retraso_min,
-                })
-                incidencias = self.env['fleet.incidencia']
-                previas = incidencias.search([('recorrido_id', '=', recorrido.id),
-                                              ('parada_id', '=', parada.id), ('resuelta', '=', False)])
-                if retraso_min > parada.tolerancia_min:
-                    incidencias.registrar_en_parada(recorrido, parada, 'retraso', {
-                        'timestamp': posicion.timestamp,
-                        'descripcion': f'Retraso en {parada.name}: {retraso_min} minutos.',
-                        'valor_detectado': retraso_min, 'valor_esperado': parada.tolerancia_min,
-                        'unidad': 'min'})
-                # Una parada dada por omitida que finalmente se visitó queda resuelta.
-                previas.filtered(lambda i: i.tipo == 'parada_omitida').write(
-                    {'resuelta': True, 'notas_resolucion': 'La parada se visitó después.'})
-                _logger.info(
-                    'Parada "%s" cumplida para recorrido %s (distancia: %.1f m, retraso: %d min)',
-                    parada.name, recorrido.name, dist, retraso_min,
-                )
+    def _marcar_visita(self, recorrido, cumplimiento, momento, distancia, posicion, estimada):
+        """Registra la llegada a una parada y actualiza sus incidencias."""
+        parada = cumplimiento.parada_id
+        retraso_min = 0
+        if recorrido.fecha_inicio:
+            diff_seg = (momento - recorrido.hora_programada(parada)).total_seconds()
+            retraso_min = round(diff_seg / 60, 2)
+
+        cumplimiento.write({
+            'cumplida': True,
+            'timestamp_llegada': momento,
+            'distancia_minima_m': round(distancia, 2),
+            'posicion_id': posicion.id,
+            'retraso_min': retraso_min,
+            'llegada_estimada': estimada,
+        })
+        incidencias = self.env['fleet.incidencia']
+        previas = incidencias.search([('recorrido_id', '=', recorrido.id),
+                                      ('parada_id', '=', parada.id), ('resuelta', '=', False)])
+        if retraso_min > parada.tolerancia_min:
+            incidencias.registrar_en_parada(recorrido, parada, 'retraso', {
+                'timestamp': momento,
+                'descripcion': f'Retraso en {parada.name}: {retraso_min} minutos.'
+                               + (' Hora estimada entre dos posiciones.' if estimada else ''),
+                'valor_detectado': retraso_min, 'valor_esperado': parada.tolerancia_min,
+                'unidad': 'min'})
+        # Una parada dada por omitida que finalmente se visitó queda resuelta.
+        previas.filtered(lambda i: i.tipo == 'parada_omitida').write(
+            {'resuelta': True, 'notas_resolucion': 'La parada se visitó después.'})
+        _logger.info(
+            'Parada "%s" cumplida para recorrido %s (distancia: %.1f m, retraso: %d min, estimada: %s)',
+            parada.name, recorrido.name, distancia, retraso_min, estimada,
+        )

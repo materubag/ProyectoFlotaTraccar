@@ -30,10 +30,13 @@ def valid_push_endpoint(endpoint):
 class FleetMobileRuta(models.Model):
     _inherit = 'fleet.ruta'
 
+    publicada_app = fields.Boolean(
+        string='Visible en la app', default=False,
+        help='Los usuarios de la aplicación pueden ver y seguir esta ruta.')
     mobile_user_ids = fields.Many2many(
         'res.users', 'fleet_ruta_mobile_user_rel', 'ruta_id', 'user_id',
-        string='Usuarios de la aplicación', groups='fleet_rutas.group_fleet_admin',
-        help='Solo estos usuarios pueden consultar la ruta y recibir sus incidencias.')
+        string='Seguidores en la app', groups='fleet_rutas.group_fleet_admin',
+        help='Cada usuario elige en la app las rutas que sigue y de las que recibe avisos.')
 
     @api.constrains('mobile_user_ids')
     def _check_mobile_assignees(self):
@@ -47,10 +50,13 @@ class FleetMobileUser(models.Model):
 
     @api.constrains('groups_id')
     def _check_mobile_role(self):
-        app = self.env.ref('fleet_rutas.group_mobile_user')
+        # Al instalar, la restricción puede evaluarse antes de que existan ambos grupos.
+        vacio = self.env['res.groups']
+        app = self.env.ref('fleet_rutas.group_mobile_user', raise_if_not_found=False) or vacio
+        driver = self.env.ref('fleet_rutas.group_mobile_driver', raise_if_not_found=False) or vacio
         internal = self.env.ref('base.group_user')
         for user in self:
-            if app in user.groups_id and internal in user.groups_id:
+            if (app | driver) & user.groups_id and internal in user.groups_id:
                 raise ValidationError(_('El usuario de la aplicación debe ser de tipo Portal, sin acceso interno.'))
 
 
@@ -99,15 +105,43 @@ class FleetMobileDelivery(models.Model):
     _description = 'Cola de notificaciones de incidencias'
 
     push_id = fields.Many2one('fleet.mobile.push', required=True, ondelete='cascade')
-    incidence_id = fields.Many2one('fleet.incidencia', required=True, ondelete='cascade')
+    # Un aviso es de una incidencia o de la llegada a la parada elegida.
+    incidence_id = fields.Many2one('fleet.incidencia', ondelete='cascade')
+    recorrido_id = fields.Many2one('fleet.recorrido', ondelete='cascade')
+    parada_id = fields.Many2one('fleet.parada', ondelete='cascade')
+    texto = fields.Char()
     attempts = fields.Integer(default=0)
     state = fields.Selection([('pending', 'Pendiente'), ('sent', 'Enviada'),
                               ('discarded', 'Descartada')], default='pending', index=True)
     next_try = fields.Datetime(default=fields.Datetime.now, index=True)
-    _sql_constraints = [('delivery_unique', 'unique(push_id, incidence_id)', 'Aviso ya encolado.')]
+    _sql_constraints = [
+        ('delivery_unique', 'unique(push_id, incidence_id)', 'Aviso ya encolado.'),
+        ('llegada_unica', 'unique(push_id, recorrido_id, parada_id)', 'Aviso de llegada ya encolado.')]
+
+    def _mensaje(self, ahora):
+        """Título, texto y etiqueta del aviso, o None si ya no debe enviarse."""
+        self.ensure_one()
+        push, inc = self.push_id, self.incidence_id
+        user = push.user_id
+        if (not push.active or not user.active or not user.has_group('fleet_rutas.group_mobile_user')
+                or not valid_push_endpoint(push.endpoint)):
+            return None
+        if not inc:
+            if not self.env['fleet.mobile.parada']._vigente(self, ahora):
+                return None
+            return {'title': 'Tu bus está por llegar', 'body': self.texto,
+                    'tag': 'llegada-%s-%s' % (self.recorrido_id.id, self.parada_id.id)}
+        if (inc.resuelta or inc.validacion == 'falso' or ahora - self.create_date > timedelta(hours=24)
+                or user not in inc.ruta_id.mobile_user_ids or not inc.ruta_id.publicada_app):
+            return None
+        tipo = dict(inc._fields['tipo'].selection).get(inc.tipo, inc.tipo)
+        return {'title': 'Incidencia en tu ruta',
+                'body': inc.ruta_id.name + ': ' + tipo + (' en ' + inc.parada_id.name if inc.parada_id else ''),
+                'tag': 'incidence-%s' % inc.id}
 
     @api.model
     def _send_pending(self):
+        self.env['fleet.mobile.parada']._encolar_llegadas()
         if not importlib.util.find_spec('pywebpush'):
             return
         from pywebpush import webpush, WebPushException
@@ -122,20 +156,14 @@ class FleetMobileDelivery(models.Model):
             WHERE state = 'pending' AND next_try <= NOW() AT TIME ZONE 'UTC'
             ORDER BY id LIMIT 10 FOR UPDATE SKIP LOCKED""")
         for delivery in self.browse([row[0] for row in self.env.cr.fetchall()]):
-            push, inc = delivery.push_id, delivery.incidence_id
-            user = push.user_id
-            if (not push.active or not user.active or inc.resuelta or
-                inc.validacion == 'falso' or now - delivery.create_date > timedelta(hours=24) or
-                user not in inc.ruta_id.mobile_user_ids or
-                not user.has_group('fleet_rutas.group_mobile_user') or
-                not valid_push_endpoint(push.endpoint)):
+            push = delivery.push_id
+            mensaje = delivery._mensaje(now)
+            if not mensaje:
                 delivery.state = 'discarded'
                 continue
             try:
                 webpush(subscription_info=json.loads(push.subscription),
-                    data=json.dumps({'title': 'Incidencia en tu ruta',
-                        'body': inc.ruta_id.name + ': ' + dict(inc._fields['tipo'].selection).get(inc.tipo, inc.tipo),
-                        'tag': 'incidence-%s' % inc.id}),
+                    data=json.dumps(mensaje),
                     vapid_private_key=private, vapid_claims={'sub': subject},
                     timeout=5, ttl=300)
                 delivery.state = 'sent'
@@ -165,7 +193,10 @@ class FleetMobileIncidence(models.Model):
         for inc in records:
             if inc.resuelta or inc.validacion == 'falso':
                 continue
-            users = inc.sudo().ruta_id.mobile_user_ids.filtered(
+            ruta = inc.sudo().ruta_id
+            if not ruta.publicada_app:
+                continue
+            users = ruta.mobile_user_ids.filtered(
                 lambda u: u.active and u.has_group('fleet_rutas.group_mobile_user'))
             for push in self.env['fleet.mobile.push'].sudo().search([('user_id', 'in', users.ids)]):
                 deliveries.append({'push_id': push.id, 'incidence_id': inc.id})

@@ -11,3 +11,12 @@ from . import fleet_mobile
 from . import fleet_trazado
 from . import fleet_automatico
 from . import fleet_eta
+from . import fleet_asignacion
+from . import fleet_mobile_app
+from . import fleet_mobile_parada
+from . import fleet_mobile_driver
+from . import fleet_alta
+from . import fleet_conexion
+from . import fleet_cuentas
+from . import fleet_seguridad
+from . import fleet_idioma

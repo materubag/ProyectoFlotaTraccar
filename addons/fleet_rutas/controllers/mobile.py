@@ -3,22 +3,48 @@ import importlib.util
 import json
 from pathlib import Path
 
-from odoo import http, fields
+from odoo import http
+from odoo.exceptions import AccessDenied, UserError, ValidationError
 from odoo.http import request, Response
 from odoo.addons.web.controllers.home import Home
 from werkzeug.exceptions import Forbidden, BadRequest
 
 from ..models.fleet_mobile import valid_push_endpoint
+from .horario_pdf import horario_pdf
 
 STATIC = Path(__file__).resolve().parents[1] / 'static' / 'mobile'
 
 
-def mobile_user():
+def _role(*groups, pending=False):
+    """El usuario autenticado si tiene alguno de los roles de la app y no es interno."""
     user = request.env.user
-    if (not user.has_group('fleet_rutas.group_mobile_user') or
-            user.has_group('base.group_user')):
+    if user.has_group('base.group_user') or not any(user.has_group(g) for g in groups):
         raise Forbidden('Esta aplicación es exclusiva para usuarios de Flota.')
+    # Con una contraseña temporal solo se puede cambiarla.
+    if not pending and getattr(user, 'app_cambiar_clave', False):
+        raise Forbidden('Cambia tu contraseña temporal para continuar.')
     return user
+
+
+def mobile_user():
+    return _role('fleet_rutas.group_mobile_user')
+
+
+def driver_user():
+    return _role('fleet_rutas.group_mobile_driver')
+
+
+def app_user():
+    return _role('fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver')
+
+
+def account_user():
+    return _role('fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver', pending=True)
+
+
+def uses_app(user):
+    return (user.has_group('fleet_rutas.group_mobile_user')
+            or user.has_group('fleet_rutas.group_mobile_driver'))
 
 
 def private_response(body, content_type='application/json; charset=utf-8'):
@@ -31,27 +57,10 @@ def json_response(data):
     return private_response(json.dumps(data, ensure_ascii=False))
 
 
-def arrivals(trip, now):
-    """Estimación para el pasajero: solo nombres, horas y estado de cada parada."""
-    def iso(value):
-        return value.isoformat() + 'Z' if value else None
-    result = trip.estimar_llegadas(ahora=now)
-    return {'reason': result['motivo'], 'stops': [{
-        'id': s['id'], 'name': s['nombre'], 'state': s['estado'],
-        'scheduled': iso(s['programada']), 'arrived': iso(s['llegada']),
-        'estimated': iso(s['estimada']), 'minutes': s['minutos'], 'delay': s['retraso_min'],
-        'late': s['retraso_min'] is not None and s['retraso_min'] > s['tolerancia_min'],
-    } for s in result['paradas']]}
-
-
-def route_domain(user):
-    return [('mobile_user_ids', 'in', [user.id])]
-
-
 class FleetHome(Home):
     def _login_redirect(self, uid, redirect=None):
         user = request.env['res.users'].sudo().browse(uid)
-        if user.has_group('fleet_rutas.group_mobile_user'):
+        if uses_app(user):
             return '/flota/app'
         if user.has_group('fleet_rutas.group_fleet_admin'):
             return '/web'
@@ -61,7 +70,7 @@ class FleetHome(Home):
     def web_client(self, s_action=None, **kw):
         if request.session.uid:
             user = request.env['res.users'].sudo().browse(request.session.uid)
-            if user.has_group('fleet_rutas.group_mobile_user'):
+            if uses_app(user):
                 return request.redirect('/flota/app', 303)
             if not user.has_group('fleet_rutas.group_fleet_admin'):
                 raise Forbidden('El panel web está reservado al administrador de Flota.')
@@ -71,7 +80,7 @@ class FleetHome(Home):
     def index(self, **kw):
         if request.db and request.session.uid:
             user = request.env['res.users'].sudo().browse(request.session.uid)
-            if user.has_group('fleet_rutas.group_mobile_user'):
+            if uses_app(user):
                 return request.redirect('/flota/app')
         return super().index(**kw)
 
@@ -79,10 +88,16 @@ class FleetHome(Home):
 class FleetMobile(http.Controller):
     @http.route('/flota/app', auth='user', type='http', methods=['GET'])
     def app(self, **kw):
-        user = mobile_user()
+        user = account_user()
+        roles = [name for name, group in (('rider', 'group_mobile_user'), ('driver', 'group_mobile_driver'))
+                 if user.has_group('fleet_rutas.' + group)]
         # A token is generated per session; no authenticated document is cached by the SW.
         body = (STATIC / 'index.html').read_text(encoding='utf-8')
-        body = body.replace('__CSRF__', request.csrf_token())
+        # El navegador guarda los estáticos 7 días: la versión evita mezclar archivos antiguos.
+        version = max(int(f.stat().st_mtime) for f in STATIC.iterdir())
+        body = body.replace('__CSRF__', request.csrf_token()).replace('__VERSION__', str(version))
+        body = body.replace('__ROLES__', ' '.join(roles))
+        body = body.replace('__PENDING__', '1' if user.app_cambiar_clave else '0')
         return private_response(body, 'text/html; charset=utf-8')
 
     @http.route('/flota/manifest.webmanifest', auth='public', type='http', methods=['GET'])
@@ -97,82 +112,146 @@ class FleetMobile(http.Controller):
         response.headers['Service-Worker-Allowed'] = '/flota/'
         return response
 
+    def _app(self):
+        return request.env['fleet.mobile.app'].sudo()
+
     @http.route('/flota/api/state', auth='user', type='http', methods=['GET'])
     def state(self, **kw):
         user = mobile_user()
-        routes = request.env['fleet.ruta'].sudo().search(route_domain(user), order='name')
-        route_ids = routes.ids
-        trips = request.env['fleet.recorrido'].sudo().search([
-            ('ruta_id', 'in', route_ids), ('estado', '=', 'en_curso')], order='fecha_inicio desc', limit=100)
-        now = fields.Datetime.now()
-        vehicles = []
-        for trip in trips:
-            pos = request.env['fleet.posicion.gps'].sudo().search([
-                ('recorrido_id', '=', trip.id)], order='timestamp desc, id desc', limit=1)
-            vehicles.append({'id': trip.id, 'route_id': trip.ruta_id.id,
-                'name': trip.vehicle_id.license_plate or 'Vehículo',
-                'position': {'lat': pos.latitud, 'lng': pos.longitud,
-                    'speed': pos.velocidad_kmh, 'at': pos.timestamp.isoformat() + 'Z',
-                    'stale': (now - pos.timestamp).total_seconds() > 120} if pos else None,
-                'eta': arrivals(trip, now)})
-        incidents = request.env['fleet.incidencia'].sudo().search([
-            ('ruta_id', 'in', route_ids), ('resuelta', '=', False),
-            ('validacion', '!=', 'falso')], order='id desc', limit=100)
+        data = self._app()._estado(user)
         params = request.env['ir.config_parameter'].sudo()
         subject = params.get_param('fleet_rutas.vapid_subject', '')
         push_ready = bool(importlib.util.find_spec('pywebpush') and
                           params.get_param('fleet_rutas.vapid_private') and subject.startswith('mailto:'))
-        return json_response({'user': user.name, 'user_id': user.id,
-            'server_time': now.isoformat() + 'Z', 'poll_seconds': 5,
-            'push_key': params.get_param('fleet_rutas.vapid_public') if push_ready else None,
-            'routes': [{'id': r.id, 'name': r.name, 'origin': r.origen, 'destination': r.destino,
-                'status': r.estado, 'duration': r.duracion_estimada_min,
-                'path': r.puntos_referencia(), 'approximate': not r.trazado_vigente,
-                'stops': [{'id': p.id, 'name': p.name, 'lat': p.latitud, 'lng': p.longitud,
-                    'time': p.hora_prevista_str} for p in r.parada_ids.sorted('secuencia')]}
-                for r in routes], 'vehicles': vehicles,
-            'incidents': [{'id': i.id, 'route_id': i.ruta_id.id, 'route': i.ruta_id.name,
-                'type': dict(i._fields['tipo'].selection).get(i.tipo, i.tipo),
-                'severity': i.severidad, 'at': i.timestamp.isoformat() + 'Z'} for i in incidents]})
+        data['push_key'] = params.get_param('fleet_rutas.vapid_public') if push_ready else None
+        return json_response(data)
 
-    @http.route('/flota/api/history', auth='user', type='http', methods=['GET'])
-    def history(self, **kw):
+    @http.route('/flota/api/route/<int:route_id>', auth='user', type='http', methods=['GET'])
+    def route_detail(self, route_id, **kw):
         user = mobile_user()
-        routes = request.env['fleet.ruta'].sudo().search(route_domain(user))
+        data = self._app()._detalle_ruta(user, route_id)
+        return json_response(data) if data else request.not_found()
+
+    @http.route('/flota/api/follow', auth='user', type='http', methods=['POST'])
+    def follow(self, route_id=None, follow=None, **kw):
+        user = mobile_user()
+        try:
+            return json_response(self._app()._seguir(user, int(route_id), follow == '1'))
+        except (TypeError, ValueError, UserError):
+            raise BadRequest('La ruta no está disponible.')
+
+    @http.route('/flota/api/stop', auth='user', type='http', methods=['POST'])
+    def stop(self, route_id=None, stop_id=None, notify=None, minutes=None, **kw):
+        user = mobile_user()
+        try:
+            return json_response(self._app()._elegir_parada(
+                user, int(route_id), int(stop_id or 0), notify == '1', int(minutes or 5)))
+        except (TypeError, ValueError, UserError):
+            raise BadRequest('No se pudo guardar la parada.')
+
+    @http.route('/flota/api/password', auth='user', type='http', methods=['POST'])
+    def password(self, current=None, new=None, **kw):
+        user = account_user()
+        try:
+            with request.env.cr.savepoint():
+                request.env['res.users']._clave_propia(current, new)
+        except AccessDenied:
+            return json_response({'ok': False, 'message': 'La contraseña actual no es correcta.'})
+        except (UserError, ValidationError) as exc:
+            return json_response({'ok': False, 'message': exc.args[0]})
+        # La sesión depende de la contraseña: se renueva para no cerrar la actual.
+        request.env.registry.clear_caches()
+        request.session.session_token = user.sudo()._compute_session_token(request.session.sid)
+        return json_response({'ok': True, 'message': 'Contraseña actualizada.'})
+
+    def _driver(self, action):
+        """Ejecuta una acción del conductor; un rechazo vuelve como mensaje, sin cambios."""
+        try:
+            with request.env.cr.savepoint():
+                return json_response(action(request.env['fleet.mobile.driver'].sudo()))
+        except (UserError, ValidationError) as exc:
+            return json_response({'ok': False, 'message': exc.args[0]})
+        except (TypeError, ValueError):
+            raise BadRequest('Datos inválidos')
+
+    @http.route('/flota/api/driver', auth='user', type='http', methods=['GET'])
+    def driver_shift(self, **kw):
+        user = driver_user()
+        return json_response(request.env['fleet.mobile.driver'].sudo()._turno(user))
+
+    @http.route('/flota/api/driver/start', auth='user', type='http', methods=['POST'])
+    def driver_start(self, trip_id=None, force=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._iniciar(user, int(trip_id), force == '1'))
+
+    @http.route('/flota/api/driver/finish', auth='user', type='http', methods=['POST'])
+    def driver_finish(self, trip_id=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._finalizar(user, int(trip_id)))
+
+    @http.route('/flota/api/driver/report', auth='user', type='http', methods=['POST'])
+    def driver_report(self, trip_id=None, category=None, note=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._reportar(user, int(trip_id), category, note))
+
+    @http.route('/flota/api/driver/history', auth='user', type='http', methods=['GET'])
+    def driver_history(self, **kw):
+        user = driver_user()
         try:
             offset = max(0, min(int(kw.get('offset', 0)), 100000))
         except (ValueError, TypeError):
             raise BadRequest('Página inválida')
-        trips = request.env['fleet.recorrido'].sudo().search([
-            ('ruta_id', 'in', routes.ids)], order='fecha_inicio desc, id desc', limit=21, offset=offset)
-        return json_response({'more': len(trips) > 20, 'items': [{
-            'id': t.id, 'route_id': t.ruta_id.id, 'route': t.ruta_id.name,
-            'vehicle': t.vehicle_id.license_plate or 'Vehículo', 'status': t.estado,
-            'date': t.fecha_inicio.isoformat() + 'Z', 'distance': t.distancia_real_km,
-            'incidents': t.total_incidencias} for t in trips[:20]]})
+        return json_response(request.env['fleet.mobile.driver'].sudo()._historial(user, offset))
+
+    @http.route('/flota/api/driver/trip/<int:trip_id>', auth='user', type='http', methods=['GET'])
+    def driver_trip(self, trip_id, **kw):
+        user = driver_user()
+        try:
+            return json_response(request.env['fleet.mobile.driver'].sudo()._detalle(user, trip_id))
+        except UserError:
+            return request.not_found()
+
+    def _semana(self, user, offset):
+        try:
+            offset = int(offset or 0)
+        except (ValueError, TypeError):
+            raise BadRequest('Semana inválida')
+        return request.env['fleet.mobile.driver'].sudo()._semana(user, offset)
+
+    @http.route('/flota/api/driver/week', auth='user', type='http', methods=['GET'])
+    def driver_week(self, offset=0, **kw):
+        return json_response(self._semana(driver_user(), offset))
+
+    @http.route('/flota/driver/horario.pdf', auth='user', type='http', methods=['GET'])
+    def driver_week_pdf(self, offset=0, **kw):
+        semana = self._semana(driver_user(), offset)
+        response = private_response(horario_pdf(semana), 'application/pdf')
+        response.headers['Content-Disposition'] = 'attachment; filename="horario_%s.pdf"' % semana['from']
+        return response
+
+    @http.route('/flota/api/driver/justify', auth='user', type='http', methods=['POST'])
+    def driver_justify(self, incident_id=None, text=None, **kw):
+        user = driver_user()
+        return self._driver(lambda s: s._justificar(user, int(incident_id), text))
+
+    @http.route('/flota/api/history', auth='user', type='http', methods=['GET'])
+    def history(self, **kw):
+        user = mobile_user()
+        try:
+            offset = max(0, min(int(kw.get('offset', 0)), 100000))
+        except (ValueError, TypeError):
+            raise BadRequest('Página inválida')
+        return json_response(self._app()._historial(user, offset))
 
     @http.route('/flota/api/history/<int:trip_id>', auth='user', type='http', methods=['GET'])
     def track(self, trip_id, **kw):
         user = mobile_user()
-        routes = request.env['fleet.ruta'].sudo().search(route_domain(user))
-        trip = request.env['fleet.recorrido'].sudo().search([
-            ('id', '=', trip_id), ('ruta_id', 'in', routes.ids)], limit=1)
-        if not trip:
-            return request.not_found()
-        # SQL sampling bounds the response while retaining the first and last fix.
-        request.env.cr.execute('''SELECT latitud, longitud, timestamp FROM (
-            SELECT latitud, longitud, timestamp, id,
-                row_number() OVER (ORDER BY timestamp, id) AS n,
-                count(*) OVER () AS total FROM fleet_posicion_gps WHERE recorrido_id = %s
-            ) p WHERE n = 1 OR n = total OR mod(n, greatest(1, ceil(total / 1500.0)::int)) = 0
-            ORDER BY timestamp, id''', (trip.id,))
-        return json_response({'route': trip.ruta_id.name, 'sampled': True,
-            'points': [{'lat': lat, 'lng': lng, 'at': at.isoformat() + 'Z'}
-                       for lat, lng, at in request.env.cr.fetchall()]})
+        data = self._app()._traza(user, trip_id)
+        return json_response(data) if data else request.not_found()
 
     @http.route('/flota/api/push', auth='user', type='http', methods=['POST'])
     def push(self, subscription=None, remove=None, **kw):
-        user = mobile_user()
+        user = app_user()
         try:
             data = json.loads(subscription or '')
             endpoint = data['endpoint']

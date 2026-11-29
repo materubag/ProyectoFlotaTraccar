@@ -17,3 +17,5 @@ access_fleet_traccar_sync_user,fleet.traccar.sync.user,model_fleet_traccar_sync,
 access_fleet_traccar_sync_manager,fleet.traccar.sync.manager,model_fleet_traccar_sync,fleet_rutas.group_fleet_admin,1,1,1,1
 access_mobile_push_admin,Mobile push administrator,model_fleet_mobile_push,base.group_system,1,1,1,1
 access_mobile_delivery_admin,Mobile delivery administrator,model_fleet_mobile_delivery,base.group_system,1,1,1,1
+access_mobile_stop_admin,Mobile stop administrator,model_fleet_mobile_parada,base.group_system,1,1,1,1
+access_mobile_import_admin,Mobile account import,model_fleet_mobile_import,base.group_system,1,1,1,1

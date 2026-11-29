@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="fleet_vehicle_view_qr" model="ir.ui.view">
+        <field name="name">fleet.vehicle.qr</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Configurar Traccar Client" create="false" edit="false" delete="false">
+                <sheet>
+                    <h2><field name="license_plate" readonly="1"/></h2>
+                    <ol>
+                        <li>En el teléfono del conductor, abrir Traccar Client.</li>
+                        <li>Ir a <b>Ajustes</b> y tocar el icono de código QR.</li>
+                        <li>Escanear este código y comprobar que el identificador es el de este vehículo.</li>
+                        <li>Permitir la ubicación siempre, quitar el ahorro de batería e iniciar el seguimiento.</li>
+                    </ol>
+                    <div class="text-center">
+                        <field name="traccar_qr" widget="image" options="{'size': [320, 320]}" readonly="1" nolabel="1"/>
+                    </div>
+                    <group>
+                        <field name="traccar_unique_id" readonly="1"/>
+                        <field name="traccar_config_url" widget="CopyClipboardChar" readonly="1"/>
+                    </group>
+                    <p class="text-muted">Quien escanee el código puede enviar posiciones como este vehículo: no lo publique.</p>
+                </sheet>
+                <footer><button string="Cerrar" class="btn-primary" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="fleet_vehicle_form_qr_button" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.qr.button</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet_traccar.fleet_vehicle_view_form_inherit_traccar"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='traccar_gps_tracking']" position="inside">
+                <button name="action_qr_traccar" type="object" string="Código QR para Traccar Client"
+                        class="btn-primary" icon="fa-qrcode" groups="fleet_rutas.group_fleet_admin"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="fleet_mobile_import_form" model="ir.ui.view">
+        <field name="name">fleet.mobile.import.form</field>
+        <field name="model">fleet.mobile.import</field>
+        <field name="arch" type="xml">
+            <form string="Importar cuentas de la aplicación">
+                <field name="resumen" invisible="1"/>
+                <field name="nombre_archivo" invisible="1"/>
+                <field name="nombre_resultado" invisible="1"/>
+                <div attrs="{'invisible': [('resumen', '!=', False)]}">
+                    <p>Archivo CSV con las columnas <b>nombre</b>, <b>correo</b> y <b>rol</b>
+                       (estudiante o conductor). Hasta 500 filas. Las cuentas existentes no se modifican.</p>
+                    <pre>nombre,correo,rol
+Ana Pérez,ana.perez@ejemplo.edu.ec,estudiante
+Luis Mora,luis.mora@ejemplo.edu.ec,conductor</pre>
+                    <group><field name="archivo" filename="nombre_archivo"/></group>
+                </div>
+                <div attrs="{'invisible': [('resumen', '=', False)]}">
+                    <div class="alert alert-warning" role="status"><field name="resumen"/></div>
+                    <group><field name="resultado" filename="nombre_resultado"/></group>
+                    <p>Entregue cada contraseña a su titular. La app pedirá cambiarla al entrar.</p>
+                </div>
+                <footer>
+                    <button name="action_importar" type="object" string="Crear cuentas" class="btn-primary"
+                            attrs="{'invisible': [('resumen', '!=', False)]}"/>
+                    <button string="Cerrar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mobile_import" model="ir.actions.act_window">
+        <field name="name">Importar cuentas de la aplicación</field>
+        <field name="res_model">fleet.mobile.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

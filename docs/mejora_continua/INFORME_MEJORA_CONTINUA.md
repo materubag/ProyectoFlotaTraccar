@@ -19,7 +19,7 @@
 
 **No verificado:** interfaz en navegador, recorridos nuevos con teléfono y conectividad externa. La detección se midió con escenarios simulados.
 
-> **Advertencia:** `addons/fleet_rutas/docs/plan_pdca_mejora_continua.md` contiene cifras sin evidencia (14,8 % de pérdida, 1.250 eventos, resultados "post-PDCA"). El PDF prohíbe presentar datos ficticios como reales. Este informe lo reemplaza; no debe entregarse el anterior.
+> **Nota:** el informe PDCA anterior contenía cifras sin evidencia (14,8 % de pérdida, 1.250 eventos). Se retiró el 28/11/2026 y este informe lo reemplaza.
 
 ---
 
@@ -60,8 +60,8 @@ C = cumple en código/evidencia; P = parcial; N = no cumple; S = sin evidencia d
 | R01 | Requisitos RF/RNF con criterios | P | Ampliar: app cliente, ETA, reglas automáticas, metas medibles |
 | R02 | Odoo 16 y módulo Fleet | C | Repetir capturas |
 | R03 | Servidor Traccar | C | Repetir capturas |
-| R04 | Traccar Client en teléfono | S | Enviar y capturar |
-| R05 | Conectividad externa con datos móviles | S | Probar sin Wi-Fi |
+| R04 | Traccar Client en teléfono | S | Estado al corte; evidencia del 28/11 en la sección 4 |
+| R05 | Conectividad externa con datos móviles | S | Estado al corte; evidencia del 28/11 en la sección 4 |
 | R06 | Asociar dispositivo y vehículo | C | |
 | R07 | Última posición con fecha | C | |
 | R08 | Historial de posiciones | C | |
@@ -488,6 +488,264 @@ Integración de Traccar: probar primero un `iframe` autenticado. Puede bloquears
 - **Límites:** la selección por defecto muestra datos reales solo cuando existen recorridos reales medidos; hoy muestra simulados y lo indica. El mapa es en vivo y no responde a los filtros. La detección correcta se mide como precisión sobre incidencias validadas.
 - **Actuar:** pendientes las pruebas de usabilidad con participantes y la comprobación de cada indicador contra una consulta SQL.
 
+### Ciclo 3c — realizado (28/11/2026): navegación única y marca Traza bus (O3, H16)
+
+**Planificar.** La aplicación tenía dos menús (barra superior y barra interna del dashboard) y dos secciones de recorridos. Se tomó como referencia la maqueta del equipo: cabecera de marca y menú lateral.
+
+**Hacer.**
+- Menú lateral propio que lee los menús de Odoo (respeta permisos), visible en panel, listas y formularios de Flota; en móvil se abre con un botón. Las demás aplicaciones no cambian.
+- La barra superior queda como cabecera (aplicaciones, marca, avisos y usuario). Se eliminó la barra interna del dashboard.
+- Entradas: Indicadores, Monitoreo GPS, Vehículos, Rutas y paradas, Asignaciones, Historial, Incidencias, Registros y Configuración (solo administradores).
+- Paleta Traza bus (#0057FF, #6B6B6B, #385072, #EDF4FF, #FDFDFD) como valor por defecto y botón en Ajustes. Se añadieron dos colores configurables: menú lateral y texto secundario. Los mapas, el editor y el trazado usan el color principal elegido.
+
+**Verificar.** En una copia temporal de la base: 25 capturas sin errores de interfaz (`usabilidad/navegacion_traza_bus/`) y 106 pruebas unitarias aprobadas. Las primeras ejecuciones detectaron y permitieron corregir: menú sobre el contenido, "Indicadores" abriendo la última pestaña usada y el grupo Configuración cerrándose solo.
+
+**Actuar.** Instancia actualizada con respaldo previo. En otra instalación: actualizar el módulo y pulsar "Traza bus" en Ajustes si ya tenía colores guardados. Pendiente: historial unificado, estilo de monitoreo e indicadores y pantalla de asignación como en la maqueta; el editor y el trazado aún no muestran el menú lateral. Falta medir usabilidad con participantes.
+
+### Ciclo 3d — realizado (28/11/2026): historial unificado (O3, U02)
+
+**Planificar.** Para revisar un recorrido había que buscarlo en una tabla, elegir uno de tres iconos sin texto y cambiar entre cuatro pestañas; el mapa, las paradas y las incidencias no se veían juntos. Requisito de calidad (ISO/IEC 25010, usabilidad y mantenibilidad): responder "¿qué pasó en este recorrido?" en una sola pantalla.
+
+**Hacer.**
+- Una pantalla: filtros (fechas, ruta, vehículo, estado, datos reales o simulados), lista y detalle.
+- Detalle: comparación programado/real/diferencia (inicio, llegada, duración, distancia), mapa o repetición, paradas con su estado, incidencias, registros GPS y ficha.
+- Estados con texto además de color; lista y detalle navegables con teclado; en teléfono se muestra uno a la vez.
+- Mapas: ruta programada discontinua sobre el recorrido real; repetición en hora local (antes UTC).
+- Se corrigió una inyección de HTML: el nombre de la parada se mostraba sin escapar en el mapa del recorrido.
+- Las reglas se separaron en `history_logic.js` y la pantalla en `trip_history.js`.
+
+| Tarea T2 (ver paradas omitidas e incidencias de un recorrido) | Antes | Después |
+|---|---|---|
+| Clics desde el inicio | 3, más cambio de pestaña | 2 (Historial → recorrido) |
+| Paradas e incidencias visibles a la vez | No | Sí (desplazando la página) |
+
+Los clics se cuentan sobre la interfaz; el tiempo y los errores de personas aún no se han medido.
+
+**Verificar.** `scripts/pruebas/prueba_historial.mjs` 16/16, cálculos del dashboard 11/11, 106 pruebas unitarias y capturas en una copia temporal sin errores (`usabilidad/historial_unificado/`). La revisión visual detectó y permitió corregir: botón "Volver" visible en escritorio, mapa sin encuadre en teléfono, tabla cortada, numeración de paradas distinta entre mapa y tabla y marcador final que tapaba la última parada.
+
+**Actuar.** Instancia actualizada con respaldo. Pendiente: estilo de monitoreo e indicadores, pantalla de asignación y prueba de usabilidad con participantes.
+
+### Ciclo 3e — realizado (28/11/2026): monitoreo e indicadores (O3, U02, U05, U06)
+
+**Planificar.** El monitoreo repetía los vehículos en un panel y en una tabla, mostraba los botones de asignación en cada tarjeta y avisaba con ventanas emergentes. En el panel, el mapa ocupaba la primera pantalla y la comparación entre rutas era una tabla de diez columnas.
+
+**Hacer.**
+- Monitoreo en una pantalla: contadores que filtran (todos, en recorrido, con señal, sin señal), búsqueda, lista ordenada por urgencia, mapa y detalle del vehículo seleccionado con puntos de control (visitado, siguiente, sin visitar, pendiente) e incidencias.
+- La asignación aparece solo en el detalle de un vehículo sin recorrido en curso; los mensajes se muestran en la página; se avisa si se pierde la conexión.
+- La página del monitoreo pasó de texto dentro del controlador a `static/monitor/` (HTML, CSS, interfaz y reglas separadas); todo texto de usuarios se inserta como texto, no como HTML.
+- Indicadores: tarjetas con icono y sentido de mejora, gráfico por ruta (colores validados para daltonismo, con valores y tabla alternativa), incidencias por tipo, calidad del software, seguimiento y el mapa en vivo al final. Una ruta sin mediciones se indica como tal, no como cero.
+
+**Verificar.** Reglas del monitoreo 9/9, indicadores 12/12, historial 16/16, 106 pruebas unitarias y capturas en una copia temporal con un recorrido simulado en curso, sin errores (`usabilidad/monitoreo_indicadores/`). La revisión visual permitió corregir el encuadre cuando el vehículo está lejos de la ruta y la disposición de las tarjetas; el último ajuste de encuadre al seleccionar un vehículo no se volvió a capturar.
+
+**Actuar.** Instancia actualizada con respaldo. Pendiente: pantalla de asignación y prueba de usabilidad con participantes.
+
+### Ciclo 3f — realizado (28/11/2026): asignaciones validadas (O3, U12)
+
+**Planificar.** Programar un recorrido exigía salir al formulario genérico; el sistema aceptaba dos recorridos del mismo vehículo o conductor a la misma hora y salidas pasadas, y "Asignar" en el monitoreo reemplazaba la ruta de la última salida programada del vehículo.
+
+**Hacer.**
+- Pantalla propia: lista de recorridos en curso, próximos y vencidos; formulario de ruta, vehículo, salida y conductor; llegada estimada y puntos de control con su hora prevista; guardar, iniciar, anular (con confirmación) y abrir ficha.
+- Reglas en el servidor (`guardar_asignacion`): datos obligatorios, ruta activa con dos paradas o más, vehículo con GPS, salida no pasada, sin cruces de vehículo ni de conductor, solo se modifican programados. La pantalla avisa antes de guardar.
+- El monitoreo usa las mismas reglas: reutiliza solo una salida de la misma ruta dentro de una hora; ya no sobrescribe otras.
+- "Rutas y paradas" pierde la subpestaña Programación (duplicada) y gana "Programar recorrido".
+
+| Tarea T4 (programar un recorrido) | Antes | Después |
+|---|---|---|
+| Camino desde el inicio | Rutas y programación → Programación → Ver registros → New | Asignaciones → Nueva asignación |
+| Aviso de cruce de horario | No existía | Antes de guardar y en el servidor |
+
+**Verificar.** Reglas de pantalla 13/13 (`prueba_asignaciones.mjs`), reglas del servidor en pytest (111 pruebas en total), integración sobre una copia de la base 14/14 (`ciclo_asignaciones/pruebas.json`) y flujo guardar, cruce, salida pasada, rechazo del servidor y anulación en la interfaz de una copia, sin errores (`usabilidad/asignaciones/`).
+
+**Actuar.** Instancia actualizada con respaldo. Limitación: el formulario genérico ("Ver registros") no aplica estas reglas de cruce. Pendiente: prueba de usabilidad con participantes.
+
+### Ciclo 3g — realizado (28/11/2026): paradas con posiciones espaciadas
+
+**Hallazgo en prueba real.** Dos recorridos reales con el mismo dispositivo, ambos con datos móviles, sobre la versión `develop`. Datos exportados de Traccar y registros de Odoo.
+
+| | Prueba A (16:39–16:47) | Prueba B (17:21–17:30) |
+|---|---|---|
+| Envíos recibidos por Traccar | 395 | 87 |
+| Posiciones distintas | 384 | 11 |
+| Intervalo entre posiciones (mediana) | 1 s | 50 s (máximo 88 s) |
+| Distancia media entre posiciones | 7 m | 258 m |
+| Precisión media del GPS | 3,4 m | 32 m |
+| Paradas registradas | 7 de 7 | 4 de 7 |
+
+**Analizar (causa raíz).**
+- Origen: en la prueba B el teléfono dejó de generar posiciones seguidas, con peor precisión. La configuración de Traccar Client era correcta (precisión máxima, 1 m, 3 s). Se sospecha una restricción de ubicación o batería; **no está comprobado**.
+- Defecto del sistema: una parada solo se marcaba si una posición caía dentro de su radio. Consecuencias observadas: omisiones falsas con sus avisos y recorrido sin cierre automático (2 de 5 intermedias).
+- Defecto adicional (reproducido): una parada posterior junto a un tramo anterior se marcaba antes de tiempo.
+- La misma lectura reenviada con otro ID se guardaba varias veces.
+
+**Hacer.**
+- Entre dos posiciones que siguen el trazado se marcan las paradas intermedias, con hora interpolada e identificada como **estimada**. No se rellena con huecos de más de 120 s, lecturas a más de 60 m de la ruta o avances no creíbles.
+- Una lectura dentro de un radio solo cuenta si el vehículo va por esa parte de la ruta.
+- La misma lectura (vehículo, segundo y lugar) se guarda una vez, aunque cambie su ID.
+- El monitoreo avisa si, en marcha, llega una posición cada más de 20 s.
+
+**Verificar.**
+
+| Paso por 6 paradas a 28 km/h, radio 50 m (copia de la base) | Antes | Después |
+|---|---|---|
+| Envío cada 30 s | 4 de 6 | 6 de 6 |
+| Envío cada 60 s | 3 de 6 | 6 de 6 |
+
+- Integración 16/16 (`ciclo_paso/pruebas.json`), 119 pruebas unitarias y las suites anteriores aprobadas; los 11 escenarios no cambian de resultado.
+- Repetición de la prueba B: 7 de 7 paradas. Es una **aproximación**: la ruta se reconstruyó con la traza de la prueba A y las paradas con sus llegadas, porque no se dispone de las coordenadas reales. Con la lógica anterior esa reconstrucción detecta 3 (en el servidor fueron 4).
+
+**Actuar.** Instancia local actualizada; falta desplegar en el servidor de pruebas y repetir un recorrido real. Antes de cada prueba: comprobar en Traccar una posición nueva cada pocos segundos. Límites: la hora estimada supone velocidad constante en el tramo; sin trazado por calles las curvas quedan fuera del corredor y no se rellenan. Pendiente: estimación de llegada, avisos de la app y recálculo de métricas al validar incidencias.
+
+### Ciclo 5a — realizado (28/11/2026): el estudiante elige sus rutas (O1)
+
+**Planificar.** El administrador debía asignar a cada usuario sus rutas y el estudiante no podía consultar las demás. Referencia revisada: la aplicación móvil de la universidad (organizada por bus, nombres cortados, recorridos como párrafos largos, 86 avisos pendientes). En la prueba de la app propia: avisos de recorridos antiguos sin indicar la parada, botones de activar y desactivar a la vez y «0.0 km» en viajes en curso.
+
+**Hacer.**
+- El administrador crea cuentas y marca las rutas **visibles en la app**; cada usuario las **sigue** o deja de seguir.
+- Cuatro secciones: Inicio (rutas seguidas y cuándo llega el bus), Explorar (buscar, en recorrido, cerca de mí), Avisos y Viajes.
+- Detalle de ruta: mapa, estimación, salidas del día y paradas.
+- Privacidad: no se envía ningún dato del conductor; posición solo de recorridos en curso; la ubicación del estudiante no sale del teléfono; historial de rutas seguidas y de 30 días.
+- Avisos solo vigentes (recorrido en curso o últimas 24 h), con la parada.
+- La lógica de la app pasó a un servicio sin acceso por RPC; el controlador comprueba el rol.
+- Migración: las rutas con usuarios asignados quedan visibles.
+
+**Verificar.** Integración de permisos 18/18 (`ciclo_app/pruebas.json`), reglas de la app 9/9, pruebas unitarias (124) y flujo en una copia sin errores: buscar, cerca de mí, seguir, rechazo sin CSRF y bloqueo del panel web (`usabilidad/app_fase1/`).
+
+**Actuar.** Pendiente: parada propia y aviso de llegada (ciclo 5b) y prueba de usabilidad con estudiantes.
+
+### Ciclo 5b — realizado (28/11/2026): mi parada, estimación y aviso de llegada (O1, H18)
+
+**Planificar.** La app anunciaba la próxima parada del bus, no la del estudiante, y no avisaba de su llegada. La estimación aplicaba la velocidad solo a la próxima parada (entre las demás sumaba el horario) y con la señal atrasada mostraba «Está llegando · A tiempo».
+
+**Hacer.**
+- Cada usuario elige **su parada** por ruta; Inicio muestra cuándo llega a ella.
+- Aviso «tu bus está por llegar» con 3, 5, 10 o 15 minutos de anticipación; uno por recorrido, parada y dispositivo; se descarta si la parada ya se visitó, la preferencia cambió o pasaron 10 minutos.
+- El ritmo observado corrige también los tramos siguientes, con menos peso cuanto más lejanos (diferencias menores del 10 % se ignoran).
+- Si según la última señal ya debería haber llegado, se indica que falta confirmación; se muestra la antigüedad de la señal.
+
+**Verificar.**
+
+| Error medio en paradas posteriores a la próxima (SIMULADO, copia de la base) | Antes | Después |
+|---|--:|--:|
+| Bus puntual | 0 s | 0 s |
+| 25 % más lento | 80 s | 65 s |
+| 60 % más lento | 188 s | 144 s |
+| 25 % más rápido | 65 s | 59 s |
+| Ritmo irregular | 35 s | 33 s |
+| **Atasco en un solo tramo** | 52 s | **74 s** |
+| **Total (402 estimaciones)** | 80 s | **70 s (−12 %)** |
+
+La mejora no es uniforme: un atasco aislado se proyecta a los tramos siguientes y empeora. Se probaron otras ponderaciones; las que reducían más el total empeoraban más ese caso. El error de la próxima parada no cambia (0,93 min en `ciclo_eta`, 12/12). Integración de la app 31/31, reglas 10/10, unitarias 127 y flujo de elección de parada en una copia (`usabilidad/app_fase2/`). El envío real de la notificación al teléfono no se probó en este ciclo.
+
+**Actuar.** Validar el error con recorridos reales y posiciones densas.
+
+### Ciclo 5c — realizado (28/11/2026): rol de conductor en la app
+
+**Planificar.** En la prueba real el teléfono envió una posición cada 50 s y nadie lo supo hasta revisar los registros. El conductor no tenía forma de ver su turno, iniciar o cerrar el recorrido ni avisar de un problema.
+
+**Hacer.**
+- Rol «Conductor (aplicación)», de tipo portal; Asignaciones permite elegirlo como conductor.
+- **Mi turno:** recorridos del día, estado del GPS (bien, envía poco, sin señal) y siguiente parada con atraso o adelanto.
+- Iniciar (desde 30 minutos antes hasta 120 después) con advertencia y confirmación si el GPS no envía bien; finalizar con confirmación.
+- Novedades (tráfico, avería, desvío obligado u otra) que llegan como aviso a los seguidores; la misma no se repite en 5 minutos. No cuentan en la precisión de la detección automática.
+- El conductor **no** registra dispositivos y solo ve y modifica sus recorridos. La app sigue sin enviar ubicación: lo hace Traccar Client.
+
+**Verificar.** Integración 48/48 (incluye 17 casos del conductor: recorridos ajenos, horarios, GPS, novedades y permisos), 136 pruebas unitarias y flujo en una copia sin errores (`usabilidad/app_fase3/`). Un error al instalar el grupo nuevo (restricción evaluada antes de crearlo) se detectó en la copia y se corrigió antes de actualizar la instancia.
+
+**Actuar.** Pendiente: prueba con un conductor real; revisar que el uso sea con el vehículo detenido.
+
+### Ciclo 5d — realizado (28/11/2026): alta de cuentas y configuración del teléfono
+
+**Planificar.** Crear cuentas una por una no escala y la configuración manual de Traccar Client se presta a errores; en la prueba fallida el envío fue deficiente sin que se supiera la causa.
+
+**Hacer.**
+- **Importar cuentas** desde CSV (nombre, correo, rol; hasta 500). Las existentes no se modifican; contraseñas temporales aleatorias descargables una vez; celdas protegidas contra fórmulas. Solo administrador del sistema.
+- La app obliga a cambiar la contraseña temporal; hasta entonces su API está bloqueada.
+- **Código QR por vehículo** con la dirección del receptor y los ajustes de envío. El formato se verificó en el código de Traccar Client (rama principal): URL http(s) del receptor con parámetros `id`, `accuracy`, `distance`, `interval`, `heartbeat`, `stop_detection`, `buffer`, `wakelock`. Se aplican sin confirmación, por lo que el código solo lo ve el administrador.
+
+**Verificar.** Integración 62/62, 153 pruebas unitarias, flujo de cambio de contraseña, importación y QR en una copia (`usabilidad/app_fase4/`) y recorrido completo de la interfaz sin errores. La prueba en la interfaz detectó que un administrador sin permiso de contactos no podía importar (la integración usaba el usuario `admin`): corregido y cubierto con un caso. También se corrigió un botón «Ok» sobrante en las ventanas, causado por los estilos del tema.
+
+**Actuar.** Escanear el QR con un teléfono real **no se ha probado**, ni que los ajustes (`stop_detection` desactivado) eviten los huecos observados. Probarlo antes de adoptarlos como procedimiento.
+
+### Ciclo 5e — realizado (28/11/2026): menos pantallas y diagnóstico de la conexión GPS (O3, O5)
+
+**Planificar.** «Rutas (tabla)» duplicaba «Rutas y paradas»; «Sincronización» y «Traccar» eran dos pantallas del mismo asunto y, en la prueba fallida, ninguna decía por qué vía llegaban las posiciones.
+
+**Hacer.** «Rutas y paradas» incorpora búsqueda, visibilidad en la app, estado y acceso a la ficha, y la tabla sale del menú. Una sola entrada **Conexión GPS**: diagnóstico del reenvío, última posición por reenvío y por consulta, vehículos que requieren atención (sin señal, envío lento o ausentes en Traccar) y Traccar integrado. Cada posición registra su vía de recepción.
+
+**Verificar.** 154 pruebas unitarias, 13/13 de recepción de posiciones (incluye la vía y el diagnóstico) y recorrido de la interfaz en una copia sin errores.
+
+**Actuar.** Las posiciones anteriores no tienen vía registrada: el diagnóstico se basa en las nuevas.
+
+### Ciclo 5f — realizado (28/11/2026): menú simplificado (O5)
+
+**Planificar.** «Registros» repetía datos ya visibles en el Historial y el Monitoreo; las cuentas de la app ocupaban tres entradas; Grafana duplicaba la puerta de Indicadores; las notificaciones de la app estaban en los ajustes generales, Grafana en una pantalla sin menú y el catálogo de vehículos en dos entradas más.
+
+**Hacer.** Los indicadores de cada recorrido pasan al Historial, con **Recalcular** tras validar incidencias. Una pantalla **Cuentas de la app** (crear, rol, contraseña, activar, importar CSV; solo administrador y solo cuentas de la app). **Ajustes** reúne Traccar, notificaciones, Grafana, colores y catálogo. Grafana se abre desde Indicadores. Configuración pasa de nueve entradas a tres: Conexión GPS, Cuentas de la app y Ajustes. Las tablas completas siguen disponibles con un botón en la pantalla correspondiente.
+
+**Verificar.** 154 pruebas unitarias, 73/73 de la aplicación sobre una copia de la base, pruebas de lógica en Node y recorrido de la interfaz (56 capturas) sin errores.
+
+**Actuar.** Falta comprobar con usuarios si localizan cada función sin ayuda (prueba de usabilidad pendiente).
+
+### Ciclo 5g — realizado (29/11/2026): tableros de análisis integrados en Indicadores
+
+**Planificar.** La rama `feature/mejoras_dashboard` aportaba cuatro tableros en un menú aparte de Indicadores, con un generador de datos sintéticos visible y lectura de todo el historial cada cinco segundos.
+
+**Hacer.** Integración como secciones de **Indicadores**, sin menú duplicado; el generador queda solo como herramienta de pruebas; los datos de análisis se piden únicamente con un tablero abierto y cada minuto; comparaciones solo con rutas medidas y nombres sin recortes.
+
+**Verificar.** 154 pruebas unitarias, pruebas de lógica en Node (incluidas las de análisis) y recorrido de la interfaz en una copia: las cuatro secciones, sus PDF, ampliación, filtros, registros, menú plegado y ancho de teléfono, sin errores.
+
+**Actuar.** Los resultados disponibles proceden mayoritariamente de datos simulados: hacen falta recorridos reales para usarlos como evidencia.
+
+### Ciclo 5h — realizado (29/11/2026): mapa, historial y justificaciones del conductor
+
+**Planificar.** El conductor no veía el mapa ni sus recorridos anteriores y no podía explicar una incidencia.
+
+**Hacer.** Panel de siguiente parada y mapa en **Mi turno**; sección **Historial** con trazado e incidencias; justificación con autor y fecha, visible para el administrador y sin alterar la validación ni los indicadores.
+
+**Verificar.** Sobre copias temporales de la base: 87 de 87 casos de integración (14 nuevos de historial, permisos y justificación) y recorrido de la app en ancho de teléfono sin errores; 154 pruebas unitarias y pruebas de lógica en Node.
+
+**Actuar.** Falta probarlo en un teléfono real durante un recorrido.
+
+### Ciclo 5i — realizado (29/11/2026): horarios, seguimiento del conductor y estilo móvil
+
+**Planificar.** Programar cada salida una por una era lento; en la app, los recorridos terminados se mezclaban con el actual y el bus se confundía con otros marcadores.
+
+**Hacer.** Horario repetido con revisión previa y anulación por serie; app del conductor en **Mi turno**, **Seguimiento** e **Historial**; icono de bus en todos los mapas; bordes rectos.
+
+**Verificar.** Pruebas de lógica y de integración (26 de 26 en programación, 87 de 87 en la app) y recorrido de la interfaz sobre una copia temporal.
+
+**Actuar.** Falta validarlo con conductores y administradores reales.
+
+### Ciclo 5j — realizado (29/11/2026): horario semanal, cruces e iconos
+
+**Planificar.** El conductor no tenía una vista semanal; los cruces de horario no señalaban con claridad el recorrido que ocupaba y la ficha permitía crearlos.
+
+**Hacer.** Pestaña **Horario** con PDF; control de cruces en el modelo y aviso detallado; selector **Una salida / Horario** dentro de la tarjeta; iconos en la app móvil.
+
+**Verificar.** 154 pruebas unitarias, pruebas de lógica en Node, integración sobre copias temporales (app 91 de 91, programación 31 de 31 y las demás sin fallos) y recorrido de la interfaz sin errores.
+
+**Actuar.** Falta validarlo con usuarios reales.
+
+### Ciclo 5k — realizado (29/11/2026): endurecimiento del acceso
+
+**Planificar.** La revisión mostró el gestor de bases accesible con la clave maestra por defecto, PostgreSQL publicado en todas las interfaces y registro público abierto.
+
+**Hacer.** Gestor desactivado; base y paneles internos solo en la máquina; sin registro público ni recuperación por correo; longitud mínima de contraseña; sesiones inactivas de 3 días.
+
+**Verificar.** Integración sobre copia temporal y comprobación de las respuestas y puertos de la instalación local.
+
+**Actuar.** En el servidor: clave maestra propia, HTTPS y cambio de las contraseñas de administrador y de Traccar.
+
+### Ciclo 5l — realizado (29/11/2026): datos de demostración e instalación limpia
+
+**Planificar.** Faltaba una forma repetible de mostrar el sistema en un servidor nuevo.
+
+**Hacer.** Generador de datos simulados con acciones crear, vivo, estado y borrar. Al probarlo apareció que la instalación en una base vacía fallaba por menús sin definición; se retiraron (misma corrección que en `develop`).
+
+**Verificar.** En copia temporal: crear y borrar dejan los datos originales con los mismos conteos; en base vacía, instalación sin errores y datos creados.
+
+**Actuar.** Retirar los datos de demostración antes de recoger evidencia real.
+
 ### Ciclo 4 — Evidencia y calidad (actividades 5 y 9)
 | Fase | Contenido |
 |---|---|
@@ -508,6 +766,41 @@ Distribución sugerida de los 10 recorridos (entre 3 rutas):
 | 10 | 3 | Incompleto | Incompleto | | | |
 
 ---
+
+### Evidencia de conectividad externa (28/11/2026) — R04 y R05
+Prueba con un teléfono (Traccar Client), datos móviles y un túnel temporal de Cloudflare hacia el receptor GPS. Horas locales (UTC−5).
+
+| Comprobación | Resultado |
+|---|--:|
+| Lecturas distintas en Traccar desde las 12:50 | 4 (en 6 registros) |
+| Presentes en Odoo | 4 de 4 |
+| Duplicadas o sobrantes en Odoo | 0 |
+| Tiempo de Traccar a Odoo | mediana 3 s, máximo 30 s |
+| Precisión GPS, mediana | 20 m |
+| Peticiones al receptor desde el contenedor del túnel / desde la red local | 8 / 1 |
+| Errores en Odoo | 0 |
+
+| Wi-Fi apagado y datos móviles activos (12:59) | Traccar Client con la dirección del túnel (13:00) |
+|---|---|
+| ![Teléfono con datos móviles](conectividad/telefono_datos_moviles.png) | ![Traccar Client](conectividad/traccar_client_tunel.png) |
+
+![Posiciones recibidas en Odoo](conectividad/odoo_posiciones.png)
+
+La captura de Odoo muestra las lecturas de las 12:56:03, 12:56:24 y 12:56:51, que corresponden a tres de las cuatro comparadas; la cuarta (tomada a las 12:26:51 y recibida a las 12:53) no aparece en el recorte.
+
+Las capturas del teléfono se tomaron pocos minutos después de los envíos (12:53 a 12:56), no durante ellos. Las posiciones no pertenecen a un recorrido.
+
+### Ciclo 4a — realizado (28/11/2026): hallazgos pendientes de integridad, seguridad y datos
+
+| Hallazgo | Corrección | Comprobación |
+|---|---|---|
+| H07 | Un recorrido iniciado no cambia de ruta ni de vehículo (modelo y botón del mapa) | El script de reproducción registra que está bloqueado; suites de edición, reglas y automático: 17, 17 y 26 casos correctos |
+| H11 | Retirado el método sin uso con indicadores fijos | Sin referencias; 106 pruebas Pytest aprobadas (`pytz` sustituido) |
+| H20 | La cuenta inicial de Traccar se toma de `.env`; ya no hay contraseña en Compose | Configuración Compose válida. La contraseña antigua sigue en el historial: **cambiarla** |
+| H21 | Token CSRF en importar, crear y asignar ruta | En una copia: sin token se rechaza; el editor guarda con token |
+| H13 | Datos de demostración en Ambato, marcados [DEMO] y sin estado GPS inventado | Revisión de sintaxis; no se reinstaló una base con demostración |
+| H14 | Retirado el informe anterior con cifras sin evidencia | Queda un enlace a este informe |
+| H25 | Retirados los temporales de `tmp/pdfs` | — |
 
 ## 5. C — Controlar
 

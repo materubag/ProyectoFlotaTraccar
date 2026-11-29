@@ -14,10 +14,10 @@
     --bd: #e0e0e0;
     --tx: #161616;
     --mu: #525252;
-    --bl: #714b67;
-    --bl-hover: #5d3d54;
-    --bls: #f3ebf1;
-    --blt: #714b67;
+    --bl: #0057ff;
+    --bl-hover: #0046cc;
+    --bls: #edf4ff;
+    --blt: #0057ff;
     --gn: #0e6027;
     --gns: #defbe6;
     --rd: #a2191f;
@@ -287,6 +287,12 @@ html .o_web_client > .o_action_manager > .o_action.o_fleet_rutas_dashboard {
     line-height: 1.4;
 }
 
+/* Fichas de datos: el nombre encima y su valor debajo, para que no se peguen. */
+.o_fleet_rutas_dashboard .g > div > .lb + b {
+    display: block;
+    margin-top: 4px;
+}
+
 .o_fleet_rutas_dashboard .big {
     font-size: 36px;
     font-weight: 300;
@@ -353,8 +359,8 @@ html .o_web_client > .o_action_manager > .o_action.o_fleet_rutas_dashboard {
 }
 
 .o_fleet_rutas_dashboard .btn.p:hover {
-    background: var(--bl-hover, #5d3d54);
-    border-color: var(--bl-hover, #5d3d54);
+    background: var(--bl-hover, #0046cc);
+    border-color: var(--bl-hover, #0046cc);
 }
 
 .o_fleet_rutas_dashboard .btn.s {
@@ -760,8 +766,8 @@ html .o_web_client > .o_action_manager > .o_action.o_fleet_rutas_dashboard {
 
 .o_control_panel .btn-primary:hover,
 .o_cp_buttons .btn-primary:hover {
-    background: var(--bl-hover, #5d3d54) !important;
-    border-color: var(--bl-hover, #5d3d54) !important;
+    background: var(--bl-hover, #0046cc) !important;
+    border-color: var(--bl-hover, #0046cc) !important;
 }
 
 .o_control_panel .btn-secondary,
@@ -783,13 +789,11 @@ html .o_web_client > .o_action_manager > .o_action.o_fleet_rutas_dashboard {
 .o_action_manager > .o_view_controller > .o_content > .o_list_view,
 .o_list_view {
     background: var(--bg) !important;
-    padding: 20px 24px 40px !important;
 }
 
 .o_list_view .table-responsive {
     background: var(--card) !important;
     border: 1px solid var(--bd) !important;
-    margin-bottom: 24px !important;
 }
 
 .o_list_table {
@@ -962,7 +966,7 @@ body,
 
 /* Barra Superior de Odoo (.o_main_navbar) */
 .o_main_navbar {
-    background-color: var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
     border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important;
     box-shadow: none !important;
 }
@@ -1004,10 +1008,11 @@ body,
 .o_control_panel .btn:not(.o_facet_remove),
 .o_cp_buttons .btn:not(.o_facet_remove),
 .o_statusbar_buttons .btn,
-.o_form_view .btn,
+.o_form_view .btn:not(.d-none),
 .o_list_view .btn:not(.o_facet_remove),
-.btn-primary:not(.o_facet_remove),
-.btn-secondary:not(.o_facet_remove) {
+/* :not(.d-none): Odoo oculta así el botón "Ok" sobrante de las ventanas. */
+.btn-primary:not(.o_facet_remove):not(.d-none),
+.btn-secondary:not(.o_facet_remove):not(.d-none) {
     border-radius: 0 !important;
     height: 36px !important;
     padding: 0 16px !important;
@@ -1031,8 +1036,8 @@ body,
 .o_form_button_save,
 .o_form_view .btn-primary,
 .o_base_settings .o_control_panel .btn-primary {
-    background-color: var(--bl, #714b67) !important;
-    border: 1px solid var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
+    border: 1px solid var(--bl, #0057ff) !important;
     color: #ffffff !important;
 }
 
@@ -1043,8 +1048,8 @@ body,
 .o_form_button_save:hover,
 .o_form_view .btn-primary:hover,
 .o_base_settings .o_control_panel .btn-primary:hover {
-    background-color: var(--bl-hover, #5d3d54) !important;
-    border-color: var(--bl-hover, #5d3d54) !important;
+    background-color: var(--bl-hover, #0046cc) !important;
+    border-color: var(--bl-hover, #0046cc) !important;
     color: #ffffff !important;
 }
 
@@ -1084,8 +1089,20 @@ body,
 }
 
 .o_searchview:focus-within {
-    border-color: var(--bl, #714b67) !important;
-    outline: 1px solid var(--bl, #714b67) !important;
+    border-color: var(--bl, #0057ff) !important;
+    outline: 1px solid var(--bl, #0057ff) !important;
+}
+
+/* Lupa centrada en vertical: Odoo la fija arriba y la barra del tema es más alta. */
+.o_searchview {
+    padding-right: 32px !important;
+}
+
+.o_searchview .o_searchview_icon {
+    top: 50% !important;
+    right: 10px !important;
+    transform: translateY(-50%);
+    line-height: 1 !important;
 }
 
 /* Facets (filtros activos en la barra de búsqueda) */
@@ -1094,10 +1111,10 @@ body,
     flex-direction: row !important;
     align-items: center !important;
     vertical-align: middle !important;
-    background-color: var(--bls, #f3ebf1) !important;
+    background-color: var(--bls, #edf4ff) !important;
     border: 1px solid rgba(113, 75, 103, 0.25) !important;
     border-radius: 0 !important;
-    color: var(--bl, #714b67) !important;
+    color: var(--bl, #0057ff) !important;
     margin: 1px 3px 1px 0 !important;
     height: 24px !important;
     min-height: 24px !important;
@@ -1109,7 +1126,7 @@ body,
 }
 
 .o_searchview_facet .o_searchview_facet_label {
-    background-color: var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
     color: #ffffff !important;
     border-radius: 0 !important;
     padding: 0 6px !important;
@@ -1168,7 +1185,7 @@ i.o_facet_remove {
     border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: var(--bl, #714b67) !important;
+    color: var(--bl, #0057ff) !important;
     opacity: 0.65 !important;
     cursor: pointer !important;
     flex: 0 0 20px !important;
@@ -1192,7 +1209,6 @@ i.o_facet_remove:hover {
 
 .o_list_view .o_content {
     background-color: #f4f4f4 !important;
-    padding: 20px 24px 40px !important;
 }
 
 .o_list_view .table-responsive {
@@ -1200,7 +1216,25 @@ i.o_facet_remove:hover {
     border: 1px solid #e0e0e0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    margin-bottom: 24px !important;
+}
+
+/* Un solo desplazamiento: el de la tabla, que conserva fija su cabecera. */
+@media (min-width: 768px) {
+    .o_action_manager .o_list_view > .o_content {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden !important;
+        padding: 16px 24px !important;
+    }
+
+    .o_action_manager .o_list_view > .o_content > .o_list_renderer {
+        flex: 0 1 auto;
+        height: auto !important;
+        min-height: 0;
+        max-height: 100%;
+        margin: 0 !important;
+        overflow: auto;
+    }
 }
 
 .o_list_table {
@@ -1254,8 +1288,8 @@ i.o_facet_remove:hover {
 
 .o_list_record_selector input[type="checkbox"]:checked,
 .form-check-input:checked {
-    background-color: var(--bl, #714b67) !important;
-    border-color: var(--bl, #714b67) !important;
+    background-color: var(--bl, #0057ff) !important;
+    border-color: var(--bl, #0057ff) !important;
 }
 
 /* Badges y Pills en todo Odoo (Pastillas con radio de 12px según norma IBM Carbon Transporte UTA) */
@@ -1319,14 +1353,14 @@ i.o_facet_remove:hover {
 .badge.text-bg-primary,
 .badge.bg-primary,
 .text-bg-primary {
-    background-color: var(--bls, #f3ebf1) !important;
-    color: var(--bl, #714b67) !important;
+    background-color: var(--bls, #edf4ff) !important;
+    color: var(--bl, #0057ff) !important;
     border: 1px solid rgba(0, 0, 0, 0.1) !important;
 }
 
 /* Vista de Formulario de Odoo (.o_form_view) */
 .o_base_settings .settings_tab .selected {
-    box-shadow: inset 3px 0 0 var(--bl, #714b67) !important;
+    box-shadow: inset 3px 0 0 var(--bl, #0057ff) !important;
 }
 
 .o_form_view {
@@ -1469,7 +1503,7 @@ i.o_facet_remove:hover {
 }
 
 .uta-color-picker-field .uta-color-swatch-wrapper:hover {
-    border-color: var(--bl, #714b67) !important;
+    border-color: var(--bl, #0057ff) !important;
     transform: scale(1.06);
 }
 
@@ -1506,7 +1540,7 @@ i.o_facet_remove:hover {
 }
 
 .uta-color-picker-field .uta-hex-text-input:focus {
-    border-color: var(--bl, #714b67) !important;
+    border-color: var(--bl, #0057ff) !important;
     outline: none !important;
     background: #ffffff !important;
 }
@@ -1534,18 +1568,20 @@ i.o_facet_remove:hover {
 
 .o_fleet_rutas_dashboard .fleet_metrics_table td{font-size:12px;line-height:15px;}
 .o_fleet_rutas_dashboard .fleet_cell_text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
-.o_fleet_rutas_dashboard .fleet_route_toolbar{
-    display:flex;
-    justify-content:space-between;
-    margin:-4px 0 12px;
-}
+/* Acciones sobre la lista, encima del buscador. */
 .o_fleet_rutas_dashboard .fleet_route_actions{
     display:flex;
-    justify-content:flex-end;
-    align-items:center;
     gap:8px;
-    width:100%;
-    flex-wrap:wrap;
+    margin-bottom:10px;
+}
+.o_fleet_rutas_dashboard .fleet_route_actions .btn{
+    flex:0 0 40px;
+    justify-content:center;
+    min-height:38px;
+    margin:0;
+}
+.o_fleet_rutas_dashboard .fleet_route_actions .fleet_route_new{
+    flex:1 1 auto;
 }
 .o_fleet_rutas_dashboard .fleet_route_import_input{
     display:none;
@@ -1559,7 +1595,17 @@ i.o_facet_remove:hover {
 .o_fleet_rutas_dashboard .fleet_routes_list{
     min-height:520px;
 }
+/* El título y el buscador quedan fijos; solo se desplazan las tarjetas. */
+.o_fleet_rutas_dashboard .fleet_route_cards{
+    max-height:calc(100vh - 300px);
+    min-height:240px;
+    margin-top:12px;
+    padding-top:8px;
+    overflow-y:auto;
+    border-top:1px solid var(--bd);
+}
 .o_fleet_rutas_dashboard .fleet_route_item{
+    flex:none;
     width:100%;
     border:1px solid var(--bd);
     background:#fff;
@@ -1602,6 +1648,16 @@ i.o_facet_remove:hover {
     flex-wrap:wrap;
     gap:8px;
 }
+/* Todos los botones de la cabecera con el mismo alto que el principal. */
+.o_fleet_rutas_dashboard .fleet_route_summary_actions .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    height:44px !important;
+    min-height:44px !important;
+    margin:0 !important;
+}
 .o_fleet_rutas_dashboard .fleet_route_assignment .g3{
     margin-top:10px;
 }
@@ -1639,3 +1695,49 @@ i.o_facet_remove:hover {
   border: 0 !important; background: none !important; min-height: 0; height: auto; width: auto;
   color: var(--bl) !important; text-align: left;
 }
+
+/* El monitoreo ocupa el alto disponible: lista, mapa y detalle se ven sin desplazar la página. */
+.o_fleet_rutas_dashboard .fleet_monitor_card { padding: 0; margin: 0; }
+.o_fleet_rutas_dashboard .fleet_monitor_frame { display: block; width: 100%; height: calc(100vh - 170px); min-height: 480px; border: 0; }
+@media (max-width: 760px) { .o_fleet_rutas_dashboard .fleet_monitor_frame { height: calc(100vh - 140px); } }
+
+/* Indicadores. Colores de serie fijos y validados para daltonismo (no dependen del tema). */
+.o_fleet_rutas_dashboard .serie_cumplimiento { background: #0057ff !important; }
+.o_fleet_rutas_dashboard .serie_puntualidad { background: #e8710a !important; }
+.o_fleet_rutas_dashboard .serie_paradas { background: #0f9d76 !important; }
+.o_fleet_rutas_dashboard .card.fleet_kpi { display: flex !important; flex-direction: row !important; gap: 12px; align-items: flex-start; }
+.o_fleet_rutas_dashboard .fleet_kpi_icon { flex: none; display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50% !important; background: var(--bls); color: var(--bl); font-size: 18px; }
+.o_fleet_rutas_dashboard .fleet_charts { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.o_fleet_rutas_dashboard .fleet_legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }
+.o_fleet_rutas_dashboard .fleet_legend li { display: flex; align-items: center; gap: 6px; }
+.o_fleet_rutas_dashboard .fleet_legend i { width: 12px; height: 12px; }
+.o_fleet_rutas_dashboard .fleet_chart_group { margin-bottom: 14px; }
+.o_fleet_rutas_dashboard .fleet_chart_group .btn.btn-link { border: 0 !important; background: transparent !important; min-height: 0; }
+.o_fleet_rutas_dashboard .fleet_chart_row { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; align-items: center; margin-top: 2px; font-size: 12px; }
+.o_fleet_rutas_dashboard .fleet_chart_row u { display: block; height: 12px; background: #f0f1f3; text-decoration: none; }
+.o_fleet_rutas_dashboard .fleet_chart_row u i { display: block; height: 100%; border-radius: 0 4px 4px 0 !important; }
+.o_fleet_rutas_dashboard .fleet_sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.o_fleet_rutas_dashboard .fleet_trend_bars i.serie_cumplimiento,
+.o_fleet_rutas_dashboard .fleet_trend_bars i.serie_puntualidad { opacity: 1; }
+.o_fleet_rutas_dashboard .fleet_card_head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+/* Sin márgenes propios, título y botón quedan centrados en la misma línea. */
+.o_fleet_rutas_dashboard .fleet_card_head > h3,
+.o_fleet_rutas_dashboard .fleet_card_head > .btn { margin: 0 !important; }
+@media (max-width: 991.98px) { .o_fleet_rutas_dashboard .fleet_charts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Rutas y paradas: búsqueda, etiquetas y ajustes de la ruta seleccionada. */
+.o_fleet_rutas_dashboard .fleet_route_search { width: 100%; height: 38px; margin-bottom: 10px; padding: 0 10px; border: 1px solid var(--bd); }
+.o_fleet_rutas_dashboard .fleet_route_item .fleet_route_tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.o_fleet_rutas_dashboard .fleet_route_settings { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 12px 0; padding: 10px 0; border-top: 1px solid var(--bd); border-bottom: 1px solid var(--bd); }
+.o_fleet_rutas_dashboard .fleet_route_settings label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.o_fleet_rutas_dashboard .fleet_route_settings input[type="checkbox"] { width: 20px; height: 20px; }
+.o_fleet_rutas_dashboard .fleet_route_settings select { height: 36px; padding: 0 8px; border: 1px solid var(--bd); background: var(--card); }
+.o_fleet_rutas_dashboard .fleet_route_error { color: var(--rd); }
+
+/* Conexión GPS */
+.o_fleet_rutas_dashboard .fleet_connection { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border-left: 5px solid; }
+.o_fleet_rutas_dashboard .fleet_connection .fa { font-size: 22px; }
+.o_fleet_rutas_dashboard .fleet_connection.bueno { background: var(--gns); color: var(--gn); border-color: var(--gn); }
+.o_fleet_rutas_dashboard .fleet_connection.aviso { background: var(--ams); color: var(--am); border-color: var(--am); }
+.o_fleet_rutas_dashboard .fleet_connection.malo { background: var(--rds); color: var(--rd); border-color: var(--rd); }

@@ -19,7 +19,7 @@ services:
       -c synchronous_commit=on
       -c full_page_writes=on
     ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - flota-db-data:/var/lib/postgresql/data
       - ./config/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
@@ -87,7 +87,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "${TRACCAR_WEB_PORT:-8082}:8082"
+      - "${BIND_PANELES:-127.0.0.1}:${TRACCAR_WEB_PORT:-8082}:8082"
       - "${TRACCAR_GPS_PORT:-5055}:5055/tcp"
       - "${TRACCAR_GPS_PORT:-5055}:5055/udp"
     environment:
@@ -98,6 +98,8 @@ services:
       - TRACCAR_DB_PASSWORD=${TRACCAR_DB_PASSWORD}
       - TRACCAR_FORWARD_URL=${TRACCAR_FORWARD_URL:-http://odoo:8069/fleet_rutas/webhook/traccar}
       - TRACCAR_WEBHOOK_SECRET=${TRACCAR_WEBHOOK_SECRET:-}
+      - TRACCAR_ADMIN_EMAIL=${TRACCAR_ADMIN_EMAIL:-}
+      - TRACCAR_ADMIN_PASSWORD=${TRACCAR_ADMIN_PASSWORD:-}
     volumes:
       - ./traccar/traccar.xml.template:/opt/traccar/conf/traccar.xml.template:ro
       - flota-traccar-logs:/opt/traccar/logs
@@ -114,11 +116,14 @@ services:
           -e "s|{{TRACCAR_WEBHOOK_SECRET}}|$${TRACCAR_WEBHOOK_SECRET:-}|g" \
           /opt/traccar/conf/traccar.xml.template > /opt/traccar/conf/traccar.xml
 
-        (
-          while ! nc -z 127.0.0.1 8082 2>/dev/null; do sleep 1; done
-          sleep 2
-          wget -q -O /dev/null --header="Content-Type: application/json" --post-data='{"name":"Admin Flota","email":"admin@flota.local","password":"AdminFlota2026!"}' http://127.0.0.1:8082/api/users 2>/dev/null || true
-        ) &
+        # Crea la cuenta inicial solo si .env la define (letras, números y símbolos sin comillas ni "\").
+        if [ -n "$${TRACCAR_ADMIN_EMAIL}" ] && [ -n "$${TRACCAR_ADMIN_PASSWORD}" ]; then
+          (
+            while ! nc -z 127.0.0.1 8082 2>/dev/null; do sleep 1; done
+            sleep 2
+            wget -q -O /dev/null --header="Content-Type: application/json" --post-data="{\"name\":\"Admin Flota\",\"email\":\"$${TRACCAR_ADMIN_EMAIL}\",\"password\":\"$${TRACCAR_ADMIN_PASSWORD}\"}" http://127.0.0.1:8082/api/users 2>/dev/null || true
+          ) &
+        fi
 
         exec /opt/traccar/jre/bin/java -XX:+ExitOnOutOfMemoryError -jar tracker-server.jar conf/traccar.xml
     networks:
@@ -232,7 +237,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "${GRAFANA_PORT:-3000}:3000"
+      - "${BIND_PANELES:-127.0.0.1}:${GRAFANA_PORT:-3000}:3000"
     environment:
       # Los paneles requieren una sesión de Grafana, también dentro de Odoo.
       - GF_AUTH_ANONYMOUS_ENABLED=false

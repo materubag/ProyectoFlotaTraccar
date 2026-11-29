@@ -2,34 +2,166 @@
 <html lang="es">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__">
+  <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__"><meta name="roles" content="__ROLES__"><meta name="password-pending" content="__PENDING__">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Mi Ruta · Flota</title>
   <link rel="manifest" href="/flota/manifest.webmanifest">
   <link rel="icon" href="/fleet_rutas/static/mobile/icon.svg?v=trazabus-3" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/fleet_rutas/static/mobile/icon-192.png?v=trazabus-3">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="/fleet_rutas/static/mobile/app.css?v=eta-1">
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script defer src="/fleet_rutas/static/mobile/app.js?v=eta-1"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="/web/static/src/libs/fontawesome/css/font-awesome.css">
+  <link rel="stylesheet" href="/fleet_rutas/static/mobile/app.css?v=__VERSION__">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script defer src="/fleet_rutas/static/mobile/logic.js?v=__VERSION__"></script>
+  <script defer src="/fleet_rutas/static/mobile/app.js?v=__VERSION__"></script>
+  <script defer src="/fleet_rutas/static/mobile/driver_map.js?v=__VERSION__"></script>
+  <script defer src="/fleet_rutas/static/mobile/driver.js?v=__VERSION__"></script>
+  <script defer src="/fleet_rutas/static/mobile/driver_history.js?v=__VERSION__"></script>
+  <script defer src="/fleet_rutas/static/mobile/driver_week.js?v=__VERSION__"></script>
 </head>
 <body>
-  <header class="header"><a class="brand" href="/flota/app"><img src="/fleet_rutas/static/mobile/icon.svg?v=trazabus-3" alt="" width="44" height="44"><span>mi ruta<small>TRANSPORTE UNIVERSITARIO</small></span></a>
-    <div class="header-actions"><button id="install" hidden>Instalar app</button><a id="logout" href="/web/session/logout?redirect=/web/login">Salir</a></div>
+  <header class="header">
+    <a class="brand" href="/flota/app"><img src="/fleet_rutas/static/mobile/icon.svg?v=trazabus-3" alt="" width="36" height="36"><span>Mi Ruta<small id="greeting">Transporte universitario</small></span></a>
+    <div class="header-actions"><button id="install" type="button" hidden><i class="fa fa-download" aria-hidden="true"></i>Instalar</button><a id="logout" href="/web/session/logout?redirect=/web/login"><i class="fa fa-sign-out" aria-hidden="true"></i>Salir</a></div>
   </header>
+  <p id="connection" class="connection" role="status">Conectando…</p>
   <main>
-    <section class="welcome"><div><p class="eyebrow" id="greeting">TU CAMPUS, MÁS CERCA</p><h1>Tu próxima parada,<br><span>un viaje tranquilo.</span></h1><p>Consulta tu transporte y mantente al tanto de tu ruta.</p></div>
-      <div class="connection"><span class="signal" id="signal"></span><span id="connection" role="status">Conectando…</span></div></section>
     <div id="message" class="message" role="status" hidden></div>
-    <nav class="tabs" aria-label="Secciones"><button data-tab="live" class="active" aria-selected="true">En vivo</button><button data-tab="history" aria-selected="false">Mis recorridos</button><button data-tab="alerts" aria-selected="false">Avisos <span id="alert-count">0</span></button></nav>
-    <section id="live" class="tab-content">
-      <div class="workspace"><aside class="route-panel"><div class="section-title"><h2>Mis rutas</h2><span id="route-count" class="badge">0 rutas</span></div><p class="muted">Elige una ruta para ver tu transporte.</p><div id="routes"><p class="empty">Cargando tus rutas…</p></div></aside>
-      <div class="map-panel"><div class="map-toolbar"><div><span class="eyebrow">MAPA DE TU RECORRIDO</span><h2 id="map-title">Tus rutas en un solo lugar</h2></div><button id="center" aria-label="Centrar mapa en la ruta">Centrar</button></div><div id="map" aria-label="Mapa de rutas y vehículos"></div><div class="map-legend"><span><i class="legend-line"></i> Recorrido de referencia</span><span>● Paradas</span><span>▣ Transporte</span></div><div id="vehicle-info" class="vehicle-info">Selecciona una ruta para consultar su estado.</div></div></div>
+
+    <section id="account" class="view" aria-labelledby="account-title" hidden>
+      <h1 id="account-title">Crea tu contraseña</h1>
+      <p>Entraste con una contraseña temporal. Elige una propia para continuar.</p>
+      <form id="password-form" class="notice-card report">
+        <label>Contraseña temporal<input type="password" id="current-password" autocomplete="current-password" required></label>
+        <label>Contraseña nueva (mínimo 8 caracteres)<input type="password" id="new-password" autocomplete="new-password" minlength="8" required></label>
+        <label>Repite la contraseña nueva<input type="password" id="repeat-password" autocomplete="new-password" minlength="8" required></label>
+        <button type="submit" id="save-password">Guardar contraseña</button>
+      </form>
     </section>
-    <section id="history" class="tab-content" hidden><div class="section-title"><div><p class="eyebrow">CADA VIAJE CUENTA</p><h2>Historial de mis rutas</h2></div><button id="history-refresh">Actualizar</button></div><p class="muted">Recorridos registrados de tus rutas asignadas. Toca uno para ver su trazado GPS.</p><div id="history-list" class="history-grid"></div><button id="more" hidden>Cargar más recorridos</button></section>
-    <section id="alerts" class="tab-content" hidden><div class="notification-banner"><div><p class="eyebrow">VIAJA CON INFORMACIÓN</p><h2>Lo que pasa en tu ruta</h2><p>Recibe avisos sobre retrasos, desvíos y otras incidencias.</p></div><div class="push-actions"><button id="notifications">Activar notificaciones</button><button id="disable-notifications" hidden>Desactivar en este dispositivo</button><small id="push-status">Los avisos aparecen aquí mientras consultas la aplicación.</small></div></div><div id="alerts-list"></div></section>
+
+    <section id="shift" class="view" aria-labelledby="shift-title" hidden>
+      <h1 id="shift-title">Mi turno</h1>
+      <p class="muted">Tus recorridos de hoy.</p>
+      <div id="shift-list"></div>
+    </section>
+
+    <section id="live" class="view" aria-labelledby="live-title" hidden>
+      <h1 id="live-title">Seguimiento</h1>
+      <p class="muted">Usa la aplicación con el vehículo detenido.</p>
+      <div id="shift-next" aria-live="polite"></div>
+      <div id="shift-map-box" hidden>
+        <div id="shift-map" class="driver-map" aria-label="Mapa de tu recorrido"></div>
+        <p id="shift-map-note" class="muted"></p>
+        <div class="buttons map-actions">
+          <button type="button" id="shift-center" class="secondary"><i class="fa fa-crosshairs" aria-hidden="true"></i>Centrar en el bus</button>
+          <button type="button" id="shift-overview" class="secondary"><i class="fa fa-map-o" aria-hidden="true"></i>Ver toda la ruta</button>
+        </div>
+      </div>
+      <div id="live-actions"></div>
+    </section>
+
+    <section id="week" class="view" aria-labelledby="week-title" hidden>
+      <h1 id="week-title">Mi horario</h1>
+      <div class="week-nav">
+        <button type="button" id="week-prev" class="secondary" aria-label="Semana anterior"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+        <p><b id="week-range"></b><small id="week-total"></small></p>
+        <button type="button" id="week-next" class="secondary" aria-label="Semana siguiente"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <a id="week-pdf" class="button" href="/flota/driver/horario.pdf" download><i class="fa fa-file-pdf-o" aria-hidden="true"></i>Descargar PDF</a>
+      <div id="week-list"></div>
+    </section>
+
+    <section id="log" class="view" aria-labelledby="log-title" hidden>
+      <h1 id="log-title">Mis recorridos</h1>
+      <p class="muted">Últimos 30 días. Toca uno para ver su mapa y justificar sus incidencias.</p>
+      <div id="log-list" class="cards"></div>
+      <button type="button" id="log-more" class="secondary" hidden>Cargar más</button>
+    </section>
+
+    <section id="trip" class="view" aria-labelledby="trip-title" hidden>
+      <button type="button" id="trip-back" class="link-button">← Volver</button>
+      <h1 id="trip-title">Recorrido</h1>
+      <p id="trip-subtitle" class="muted"></p>
+      <div id="trip-summary" class="trip-summary"></div>
+      <div id="trip-map" class="driver-map" aria-label="Mapa del recorrido"></div>
+      <p id="trip-map-note" class="muted"></p>
+      <h2>Incidencias</h2>
+      <div id="trip-incidents" class="cards"></div>
+      <h2>Paradas</h2>
+      <ol id="trip-stops" class="stops"></ol>
+    </section>
+
+    <section id="home" class="view" aria-labelledby="home-title">
+      <h1 id="home-title">Tus rutas</h1>
+      <div id="followed" class="cards"></div>
+    </section>
+
+    <section id="explore" class="view" aria-labelledby="explore-title" hidden>
+      <h1 id="explore-title">Explorar rutas</h1>
+      <input id="search" type="search" placeholder="Busca por ruta, parada, origen o destino" aria-label="Buscar rutas">
+      <div class="chips" role="group" aria-label="Filtros">
+        <button type="button" data-filter="all" aria-pressed="true">Todas</button>
+        <button type="button" data-filter="live" aria-pressed="false">En recorrido</button>
+        <button type="button" data-filter="near" aria-pressed="false">Cerca de mí</button>
+      </div>
+      <p id="explore-note" class="muted" role="status"></p>
+      <div id="catalog" class="cards"></div>
+    </section>
+
+    <section id="route" class="view" aria-labelledby="route-title" hidden>
+      <button type="button" id="back" class="link-button">← Volver</button>
+      <div class="route-head">
+        <div><h1 id="route-title">Ruta</h1><p id="route-ends" class="muted"></p></div>
+        <button type="button" id="follow" aria-pressed="false">Seguir</button>
+      </div>
+      <div id="map" aria-label="Mapa de la ruta y sus vehículos"></div>
+      <p id="map-note" class="muted"></p>
+      <div id="route-live" aria-live="polite"></div>
+      <form id="my-stop" class="notice-card" hidden>
+        <p><b id="my-stop-name"></b></p>
+        <label class="check"><input type="checkbox" id="notify"> Avisarme cuando el bus esté por llegar</label>
+        <label class="inline">Con anticipación de
+          <select id="minutes"><option value="3">3 min</option><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
+        <p id="notify-help" class="muted" hidden>Para recibirlo con la app cerrada, activa las notificaciones en Avisos.</p>
+        <button type="button" id="clear-stop" class="secondary">Quitar mi parada</button>
+      </form>
+      <div id="route-extra">
+        <h2>Salidas de hoy</h2>
+        <ul id="schedule" class="schedule"></ul>
+        <h2>Paradas</h2>
+        <ol id="stops" class="stops"></ol>
+      </div>
+    </section>
+
+    <section id="alerts" class="view" aria-labelledby="alerts-title" hidden>
+      <h1 id="alerts-title">Avisos</h1>
+      <div class="notice-card">
+        <p id="push-status">Recibe en el teléfono los avisos de las rutas que sigues.</p>
+        <button type="button" id="notifications"><i class="fa fa-bell-o" aria-hidden="true"></i>Activar notificaciones</button>
+        <button type="button" id="disable-notifications" class="secondary" hidden>Desactivar en este dispositivo</button>
+      </div>
+      <div id="alerts-list" class="cards"></div>
+    </section>
+
+    <section id="trips" class="view" aria-labelledby="trips-title" hidden>
+      <h1 id="trips-title">Viajes recientes</h1>
+      <p class="muted">Recorridos de tus rutas en los últimos 30 días. Toca uno para ver su trazado.</p>
+      <div id="history-list" class="cards"></div>
+      <button type="button" id="more" hidden>Cargar más</button>
+    </section>
   </main>
-  <footer>Mi Ruta · Conectados con tu camino <span id="updated"></span></footer>
+  <nav class="bottom-nav" aria-label="Secciones">
+    <button type="button" data-view="shift" data-role="driver" hidden><i class="fa fa-calendar-check-o" aria-hidden="true"></i><span>Mi turno</span></button>
+    <button type="button" data-view="live" data-role="driver" hidden><i class="fa fa-location-arrow" aria-hidden="true"></i><span>Seguimiento</span></button>
+    <button type="button" data-view="week" data-role="driver" hidden><i class="fa fa-calendar" aria-hidden="true"></i><span>Horario</span></button>
+    <button type="button" data-view="log" data-role="driver" hidden><i class="fa fa-history" aria-hidden="true"></i><span>Historial</span></button>
+    <button type="button" data-view="home" data-role="rider" aria-current="page"><i class="fa fa-home" aria-hidden="true"></i><span>Inicio</span></button>
+    <button type="button" data-view="explore" data-role="rider"><i class="fa fa-search" aria-hidden="true"></i><span>Explorar</span></button>
+    <button type="button" data-view="alerts" data-role="rider"><i class="fa fa-bell" aria-hidden="true"></i><span>Avisos</span> <span id="alert-count" hidden>0</span></button>
+    <button type="button" data-view="trips" data-role="rider"><i class="fa fa-road" aria-hidden="true"></i><span>Viajes</span></button>
+  </nav>
   <noscript>Activa JavaScript para consultar las rutas.</noscript>
 </body>
 </html>

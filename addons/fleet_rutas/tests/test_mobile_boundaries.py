@@ -57,7 +57,9 @@ def test_push_accepts_known_providers(endpoint):
 ])
 def test_pwa_is_exclusive_to_passengers(groups, allowed):
     user = SimpleNamespace(has_group=lambda group: group in groups)
-    guard = function('controllers/mobile.py', 'mobile_user', {'request': SimpleNamespace(env=SimpleNamespace(user=user))})
+    scope = {'request': SimpleNamespace(env=SimpleNamespace(user=user))}
+    scope['_role'] = function('controllers/mobile.py', '_role', scope)
+    guard = function('controllers/mobile.py', 'mobile_user', scope)
     if allowed:
         assert guard() is user
     else:
@@ -65,23 +67,52 @@ def test_pwa_is_exclusive_to_passengers(groups, allowed):
             guard()
 
 
-def test_route_scope_uses_authenticated_user():
-    assert function('controllers/mobile.py', 'route_domain')(SimpleNamespace(id=42)) == [('mobile_user_ids', 'in', [42])]
+def test_app_service_methods_cannot_be_called_by_rpc():
+    tree = ast.parse((ROOT / 'models/fleet_mobile_app.py').read_text(encoding='utf-8'))
+    methods = [n.name for c in tree.body if isinstance(c, ast.ClassDef)
+               for n in c.body if isinstance(n, ast.FunctionDef)]
+    assert methods and all(name.startswith('_') for name in methods)
 
 
-def test_track_refuses_trip_from_another_users_route_before_reading_gps():
-    routes = SimpleNamespace(ids=[10])
-    route_model, trip_model = MagicMock(), MagicMock()
-    route_model.sudo.return_value.search.return_value = routes
-    trip_model.sudo.return_value.search.return_value = False
-    env = {'fleet.ruta': route_model, 'fleet.recorrido': trip_model}
-    req = SimpleNamespace(env=env, not_found=lambda: '404')
-    track = function('controllers/mobile.py', 'track', {'request': req,
-        'mobile_user': lambda: SimpleNamespace(id=42),
-        'route_domain': lambda user: [('mobile_user_ids', 'in', [user.id])]})
-    assert track(None, 9999) == '404'
-    trip_model.sudo.return_value.search.assert_called_once_with([
-        ('id', '=', 9999), ('ruta_id', 'in', [10])], limit=1)
+@pytest.mark.parametrize('name', ['state', 'route_detail', 'follow', 'stop', 'history', 'track', 'push',
+                                   'driver_shift', 'driver_start', 'driver_finish', 'driver_report', 'password'])
+def test_every_api_endpoint_checks_the_role_first(name):
+    tree = ast.parse((ROOT / 'controllers/mobile.py').read_text(encoding='utf-8'))
+    fn = next(n for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body
+              if isinstance(n, ast.FunctionDef) and n.name == name)
+    first = ast.unparse(fn.body[0])
+    guard = 'driver_user()' if name.startswith('driver_') else {
+        'push': 'app_user()', 'password': 'account_user()'}.get(name, 'mobile_user()')
+    assert first == 'user = ' + guard
+
+
+@pytest.mark.parametrize('groups,rider,driver', [
+    ({'fleet_rutas.group_mobile_user'}, True, False),
+    ({'fleet_rutas.group_mobile_driver'}, False, True),
+    ({'fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver'}, True, True),
+    ({'fleet_rutas.group_mobile_driver', 'base.group_user'}, False, False),
+])
+def test_each_role_only_enters_its_own_api(groups, rider, driver):
+    user = SimpleNamespace(has_group=lambda g: g in groups)
+    scope = {'request': SimpleNamespace(env=SimpleNamespace(user=user))}
+    scope['_role'] = function('controllers/mobile.py', '_role', scope)
+    for name, allowed in (('mobile_user', rider), ('driver_user', driver), ('app_user', rider or driver)):
+        guard = function('controllers/mobile.py', name, scope)
+        if allowed:
+            assert guard() is user
+        else:
+            with pytest.raises(Denied):
+                guard()
+
+
+def test_temporary_password_only_allows_changing_it():
+    user = SimpleNamespace(app_cambiar_clave=True, has_group=lambda g: g == 'fleet_rutas.group_mobile_user')
+    scope = {'request': SimpleNamespace(env=SimpleNamespace(user=user))}
+    scope['_role'] = function('controllers/mobile.py', '_role', scope)
+    for name in ('mobile_user', 'app_user'):
+        with pytest.raises(Denied):
+            function('controllers/mobile.py', name, scope)()
+    assert function('controllers/mobile.py', 'account_user', scope)() is user
 
 
 def test_old_admin_endpoints_reject_passenger():
@@ -93,7 +124,8 @@ def test_old_admin_endpoints_reject_passenger():
 
 def test_admin_cannot_query_passenger_api_by_forging_query_parameters():
     req = SimpleNamespace(env=SimpleNamespace(user=SimpleNamespace(has_group=lambda g: g == 'fleet_rutas.group_fleet_admin')))
-    mobile_user = function('controllers/mobile.py', 'mobile_user', {'request': req})
+    role = function('controllers/mobile.py', '_role', {'request': req})
+    mobile_user = function('controllers/mobile.py', 'mobile_user', {'request': req, '_role': role})
     state = function('controllers/mobile.py', 'state', {'mobile_user': mobile_user})
     with pytest.raises(Denied):
         state(None, user_id=123, route_id=1)

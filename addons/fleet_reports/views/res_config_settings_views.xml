@@ -79,4 +79,27 @@
             </xpath>
         </field>
     </record>
+    <record id="fleet_settings_unified_form_grafana" model="ir.ui.view">
+        <field name="name">fleet.settings.unified.form.grafana</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="fleet_rutas.fleet_settings_unified_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='uta_app']" position="after">
+                <div id="uta_grafana">
+                    <h2>Reportes en Grafana</h2>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-8 o_setting_box">
+                            <p class="text-muted">Deje la dirección vacía para usar el mismo servidor que Odoo.</p>
+                            <group>
+                                <field name="grafana_base_url" placeholder="Automática"/>
+                                <field name="grafana_fleet_dashboard_uid" placeholder="fleet-traccar-main"/>
+                                <field name="grafana_refresh_interval"/>
+                                <field name="grafana_default_time_range"/>
+                            </group>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
 </odoo>

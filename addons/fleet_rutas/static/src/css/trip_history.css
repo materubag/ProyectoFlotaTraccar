@@ -1,0 +1,118 @@
+/* Historial unificado: filtros arriba, lista a la izquierda y detalle a la derecha. */
+.o_fleet_rutas_dashboard .th_filters {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end;
+}
+.o_fleet_rutas_dashboard .th_filters label {
+  display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; color: var(--mu);
+}
+.o_fleet_rutas_dashboard .th_filters input,
+.o_fleet_rutas_dashboard .th_filters select {
+  width: 100%; min-width: 0; height: 38px; padding: 0 8px; border: 1px solid var(--bd);
+  background: var(--card); color: var(--tx); font-size: 14px;
+}
+.o_fleet_rutas_dashboard .th_filters .btn { height: 38px; }
+
+.o_fleet_rutas_dashboard .th_layout {
+  display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start;
+}
+.o_fleet_rutas_dashboard .th_list {
+  position: sticky; top: 0; max-height: calc(100vh - 80px); overflow-y: auto;
+}
+.o_fleet_rutas_dashboard .th ul { list-style: none; margin: 0; padding: 0; }
+.o_fleet_rutas_dashboard .th_item,
+.o_fleet_rutas_dashboard .th_incidents button {
+  display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px 12px; margin-bottom: 6px;
+  border: 1px solid var(--bd); background: var(--card); color: var(--tx); text-align: left; cursor: pointer;
+}
+.o_fleet_rutas_dashboard .th_item:hover,
+.o_fleet_rutas_dashboard .th_incidents button:hover { border-color: var(--bl); }
+.o_fleet_rutas_dashboard .th_item.on { border-color: var(--bl); background: var(--bls); box-shadow: inset 4px 0 var(--bl); }
+.o_fleet_rutas_dashboard .th button:focus-visible { outline: 2px solid var(--bl); outline-offset: 2px; }
+.o_fleet_rutas_dashboard .th_line { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.o_fleet_rutas_dashboard .th_sim { color: var(--am); font-weight: 600; }
+.o_fleet_rutas_dashboard .th_more { width: 100%; }
+
+.o_fleet_rutas_dashboard .th_head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; justify-content: space-between; }
+.o_fleet_rutas_dashboard .th_head h2 { margin: 0 0 4px; font-size: 20px; }
+.o_fleet_rutas_dashboard .th_head p { margin: 0; }
+.o_fleet_rutas_dashboard .th_tags,
+.o_fleet_rutas_dashboard .th_actions,
+.o_fleet_rutas_dashboard .th_switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.o_fleet_rutas_dashboard .th_compare caption { caption-side: top; padding-top: 0; font-weight: 600; color: var(--tx); }
+.o_fleet_rutas_dashboard .th_compare tbody th { font-weight: 600; }
+/* La comparación cabe completa en el teléfono; las demás tablas se desplazan. */
+.o_fleet_rutas_dashboard .uta-table.th_compare { min-width: 0; }
+.o_fleet_rutas_dashboard .th_detail .btn.th_back { display: none !important; }
+
+@media (max-width: 991.98px) {
+  .o_fleet_rutas_dashboard .th_layout { grid-template-columns: minmax(0, 1fr); }
+  .o_fleet_rutas_dashboard .th_list { position: static; max-height: none; }
+  /* En pantallas pequeñas se ve la lista o el detalle, no ambos. */
+  .o_fleet_rutas_dashboard .th:not(.th_chosen) .th_detail,
+  .o_fleet_rutas_dashboard .th.th_chosen .th_list { display: none; }
+  .o_fleet_rutas_dashboard .th.th_chosen .th_filters { display: none; }
+  .o_fleet_rutas_dashboard .th_compare th,
+  .o_fleet_rutas_dashboard .th_compare td { padding: 8px 4px; font-size: 12px; }
+  .o_fleet_rutas_dashboard .th_detail .btn.th_back { display: inline-flex !important; align-items: center; gap: 6px; margin-bottom: 12px; }
+}
+
+/* Asignaciones: misma apariencia que Rutas y paradas. */
+/* Los filtros quedan fijos y solo se desplaza el bloque con las categorías. */
+.o_fleet_rutas_dashboard .as .th_list { position: static; max-height: none; overflow: visible; }
+.o_fleet_rutas_dashboard .as_groups { max-height: calc(100vh - 340px); min-height: 240px; margin-top: 12px; overflow-y: auto; border-top: 1px solid var(--bd); }
+.o_fleet_rutas_dashboard .as_groups h4 { position: sticky; top: 0; z-index: 1; margin: 0 0 8px; background: var(--card); font-size: 13px; }
+.o_fleet_rutas_dashboard .as_group { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 4px; border: 0; background: transparent; color: var(--tx); font-weight: 600; text-align: left; cursor: pointer; }
+.o_fleet_rutas_dashboard .as_group i { width: 12px; }
+.o_fleet_rutas_dashboard .as_groups .fleet_route_item { flex: none; }
+.o_fleet_rutas_dashboard .as_groups p { padding-left: 24px; }
+.o_fleet_rutas_dashboard .as_filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.o_fleet_rutas_dashboard .as label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; color: var(--mu); }
+.o_fleet_rutas_dashboard .as select,
+.o_fleet_rutas_dashboard .as input { width: 100%; min-width: 0; height: 38px; padding: 0 8px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); font-size: 14px; }
+.o_fleet_rutas_dashboard .as .fleet_route_summary_header { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--bd); }
+.o_fleet_rutas_dashboard .as_fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 12px; padding: 0; border: 0; }
+.o_fleet_rutas_dashboard .as_problems { margin: 0 0 12px; padding: 8px 8px 8px 28px; background: var(--ams); color: var(--am); }
+.o_fleet_rutas_dashboard .as_message { padding: 8px 12px; background: var(--gns); color: var(--gn); }
+.o_fleet_rutas_dashboard .as_message.error { background: var(--rds); color: var(--rd); }
+.o_fleet_rutas_dashboard .btn.as_danger { border-color: var(--rd) !important; color: var(--rd) !important; }
+
+.o_fleet_rutas_dashboard .th_indicators dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 0; }
+.o_fleet_rutas_dashboard .th_indicators dt { font-size: 12px; font-weight: 400; color: var(--mu); }
+.o_fleet_rutas_dashboard .th_indicators dd { margin: 0; font-size: 18px; font-weight: 600; }
+
+/* Cuentas de la app */
+.o_fleet_rutas_dashboard .ac_toolbar { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; align-items: center; }
+.o_fleet_rutas_dashboard .ac_toolbar input { flex: 1; width: auto; min-width: 220px; }
+.o_fleet_rutas_dashboard .ac .ac_toolbar select { width: auto; }
+/* Mismo alto en todos los controles de la barra. */
+.o_fleet_rutas_dashboard .ac .ac_toolbar input,
+.o_fleet_rutas_dashboard .ac .ac_toolbar select,
+.o_fleet_rutas_dashboard .ac .ac_toolbar .btn { height: 40px !important; min-height: 40px !important; margin: 0 !important; }
+.o_fleet_rutas_dashboard .ac input, .o_fleet_rutas_dashboard .ac select { height: 38px; padding: 0 8px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); }
+.o_fleet_rutas_dashboard .ac_form { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.o_fleet_rutas_dashboard .ac_form label { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 220px; font-size: 12px; color: var(--mu); }
+.o_fleet_rutas_dashboard .ac_secret { align-items: flex-start; border-left: 5px solid var(--am); background: var(--ams); }
+.o_fleet_rutas_dashboard .ac_secret code { font-size: 16px; user-select: all; }
+.o_fleet_rutas_dashboard .ac_message { padding: 8px 12px; background: var(--gns); color: var(--gn); }
+.o_fleet_rutas_dashboard .ac_message.error { background: var(--rds); color: var(--rd); }
+.o_fleet_rutas_dashboard .ac_actions { display: flex; flex-direction: row; gap: 6px; }
+.o_fleet_rutas_dashboard .ac .ac_actions button.btn { width: auto; margin: 0; white-space: nowrap; }
+.o_fleet_rutas_dashboard .ac .ac_actions button.ac_icon { justify-content: center; width: 38px; height: 38px; padding: 0; }
+
+/* Horario repetido. */
+.o_fleet_rutas_dashboard .tt_mode, .o_fleet_rutas_dashboard .tt_days, .o_fleet_rutas_dashboard .tt_holidays { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.o_fleet_rutas_dashboard .tt_mode button[aria-pressed="true"], .o_fleet_rutas_dashboard .tt_days button[aria-pressed="true"] { background: var(--bl, #0057ff); border-color: var(--bl, #0057ff); color: #fff; }
+.o_fleet_rutas_dashboard .tt h4 { margin: 8px 0; font-size: 13px; }
+.o_fleet_rutas_dashboard .tt_row { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1fr) 44px; align-items: end; gap: 8px; margin-bottom: 8px; }
+.o_fleet_rutas_dashboard .tt_row label { display: grid; gap: 4px; margin: 0; }
+.o_fleet_rutas_dashboard .tt_remove { height: 36px; }
+.o_fleet_rutas_dashboard .tt_add { margin-bottom: 12px; }
+.o_fleet_rutas_dashboard .tt_chip { border: 0; cursor: pointer; }
+.o_fleet_rutas_dashboard .tt_plan .tw { max-height: 260px; overflow: auto; margin-bottom: 12px; }
+@media (max-width: 767px) { .o_fleet_rutas_dashboard .tt_row { grid-template-columns: 1fr 44px; } .o_fleet_rutas_dashboard .tt_row label { grid-column: 1; } .o_fleet_rutas_dashboard .tt_remove { grid-column: 2; grid-row: 1; } }
+.o_fleet_rutas_dashboard .tt_holidays input { width: 180px; }
+.o_fleet_rutas_dashboard .fleet_route_summary_header .tt_mode { gap: 0; margin: 0 auto 0 16px; }
+.o_fleet_rutas_dashboard .as_conflict { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid #b42a2a; background: #fdeaea; color: #8f1f1f; }
+.o_fleet_rutas_dashboard .as_conflict ul { margin: 6px 0 0; padding-left: 20px; }
+.o_fleet_rutas_dashboard .as_conflict p { margin: 4px 0 8px; }
+.o_fleet_rutas_dashboard .as_conflict .tw { max-height: 240px; overflow: auto; background: var(--card); color: var(--tx); }

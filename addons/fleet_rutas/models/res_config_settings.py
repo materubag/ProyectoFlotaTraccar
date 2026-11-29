@@ -1,6 +1,17 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
 
+PALETA_TRAZABUS = {
+    'primary': '#0057ff',
+    'primary_hover': '#0046cc',
+    'primary_soft': '#edf4ff',
+    'background': '#fdfdfd',
+    'card': '#ffffff',
+    'text': '#385072',
+    'sidebar': '#385072',
+    'muted': '#6b6b6b',
+}
+
 
 class ResConfigSettings(models.TransientModel):
     """Configuración de personalización visual y colores de Transporte UTA."""
@@ -20,25 +31,25 @@ class ResConfigSettings(models.TransientModel):
     fleet_color_primary = fields.Char(
         string='Color de Acento / Primario',
         config_parameter='fleet_rutas.color_primary',
-        default='#714b67',
+        default='#0057ff',
         help='Color de los botones primarios, enlaces activos y acento institucional (ej. #714b67 o #0f62fe).',
     )
     fleet_color_primary_hover = fields.Char(
         string='Color Primario Hover',
         config_parameter='fleet_rutas.color_primary_hover',
-        default='#5d3d54',
+        default='#0046cc',
         help='Color cuando el cursor pasa sobre botones primarios.',
     )
     fleet_color_primary_soft = fields.Char(
         string='Color de Selección Suave',
         config_parameter='fleet_rutas.color_primary_soft',
-        default='#f3ebf1',
+        default='#edf4ff',
         help='Fondo para elementos seleccionados o rutas activas.',
     )
     fleet_color_background = fields.Char(
         string='Color de Fondo de Página',
         config_parameter='fleet_rutas.color_background',
-        default='#f4f4f4',
+        default='#fdfdfd',
         help='Color de fondo general del área de trabajo.',
     )
     fleet_color_card = fields.Char(
@@ -50,40 +61,43 @@ class ResConfigSettings(models.TransientModel):
     fleet_color_text = fields.Char(
         string='Color de Texto Principal',
         config_parameter='fleet_rutas.color_text',
-        default='#161616',
+        default='#385072',
         help='Color principal de títulos, cifras y texto legible.',
+    )
+
+    fleet_color_sidebar = fields.Char(
+        string='Color del Menú Lateral',
+        config_parameter='fleet_rutas.color_sidebar',
+        default='#385072',
+        help='Fondo del menú lateral y color de la marca en la cabecera.',
+    )
+    fleet_color_muted = fields.Char(
+        string='Color de Texto Secundario',
+        config_parameter='fleet_rutas.color_muted',
+        default='#6b6b6b',
+        help='Etiquetas, textos de apoyo y detalles.',
     )
 
     @api.model
     def set_theme_colors(self, colors):
         """Permite guardar los colores de diseño desde el dashboard en ir.config_parameter."""
         ICP = self.env['ir.config_parameter'].sudo()
-        if 'primary' in colors and colors['primary']:
-            ICP.set_param('fleet_rutas.color_primary', colors['primary'])
-        if 'primary_hover' in colors and colors['primary_hover']:
-            ICP.set_param('fleet_rutas.color_primary_hover', colors['primary_hover'])
-        if 'primary_soft' in colors and colors['primary_soft']:
-            ICP.set_param('fleet_rutas.color_primary_soft', colors['primary_soft'])
-        if 'background' in colors and colors['background']:
-            ICP.set_param('fleet_rutas.color_background', colors['background'])
-        if 'card' in colors and colors['card']:
-            ICP.set_param('fleet_rutas.color_card', colors['card'])
-        if 'text' in colors and colors['text']:
-            ICP.set_param('fleet_rutas.color_text', colors['text'])
+        for campo in PALETA_TRAZABUS:
+            if colors.get(campo):
+                ICP.set_param('fleet_rutas.color_%s' % campo, colors[campo])
         return True
 
     @api.model
     def get_theme_colors(self):
         """Retorna los colores configurados del sistema."""
         ICP = self.env['ir.config_parameter'].sudo()
-        return {
-            'primary': ICP.get_param('fleet_rutas.color_primary', '#714b67'),
-            'primary_hover': ICP.get_param('fleet_rutas.color_primary_hover', '#5d3d54'),
-            'primary_soft': ICP.get_param('fleet_rutas.color_primary_soft', '#f3ebf1'),
-            'background': ICP.get_param('fleet_rutas.color_background', '#f4f4f4'),
-            'card': ICP.get_param('fleet_rutas.color_card', '#ffffff'),
-            'text': ICP.get_param('fleet_rutas.color_text', '#161616'),
-        }
+        return {campo: ICP.get_param('fleet_rutas.color_%s' % campo, valor)
+                for campo, valor in PALETA_TRAZABUS.items()}
+
+    def action_apply_theme_trazabus(self):
+        """Aplica la paleta de la marca Traza bus."""
+        self.set_theme_colors(PALETA_TRAZABUS)
+        return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_odoo(self):
         """Aplica la paleta oficial Morado Odoo."""
@@ -94,6 +108,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
+        ICP.set_param('fleet_rutas.color_sidebar', '#714b67')
+        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_ibm(self):
@@ -105,6 +121,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
+        ICP.set_param('fleet_rutas.color_sidebar', '#161616')
+        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_transito(self):
@@ -116,6 +134,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
+        ICP.set_param('fleet_rutas.color_sidebar', '#09411a')
+        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_marino(self):
@@ -127,6 +147,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
+        ICP.set_param('fleet_rutas.color_sidebar', '#1e3a8a')
+        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_carbon(self):
@@ -138,5 +160,7 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
+        ICP.set_param('fleet_rutas.color_sidebar', '#262626')
+        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 

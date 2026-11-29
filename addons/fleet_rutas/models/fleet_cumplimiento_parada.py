@@ -37,6 +37,10 @@ class FleetCumplimientoParada(models.Model):
     timestamp_llegada = fields.Datetime(
         string='Hora Real de Llegada',
     )
+    llegada_estimada = fields.Boolean(
+        string='Hora estimada', readonly=True,
+        help='La llegada se dedujo entre dos posiciones que seguían la ruta; no hubo '
+             'una lectura dentro del radio de la parada.')
     retraso_min = fields.Float(
         string='Retraso (min)',
         readonly=True,

@@ -288,8 +288,12 @@ class TraccarWebhookController(http.Controller):
             )
             return 0
 
-        if PosicionGps.buscar_equivalente(
-                vehicle.id, timestamp, float(latitude), float(longitude), traccar_position_id):
+        existente = PosicionGps.buscar_equivalente(
+            vehicle.id, timestamp, float(latitude), float(longitude), traccar_position_id)
+        if existente:
+            # También llegó por el reenvío: queda constancia de que esa vía funciona.
+            if existente.via != 'reenvio':
+                existente.via = 'reenvio'
             return 0
 
         # ── Buscar recorrido activo ─────────────────────────────────────
@@ -306,6 +310,7 @@ class TraccarWebhookController(http.Controller):
         # ── Crear fleet.posicion.gps ────────────────────────────────────
         vals_posicion = {
             "payload_origen": json.dumps(pos),
+            "via": "reenvio",
             "vehicle_id": vehicle.id,
             "recorrido_id": recorrido.id if recorrido else False,
             "latitud": float(latitude),

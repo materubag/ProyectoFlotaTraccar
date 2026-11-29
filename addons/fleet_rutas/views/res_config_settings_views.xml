@@ -16,6 +16,7 @@
                                 Haz clic en una paleta para aplicar la combinación armónica completa en un solo clic, o personaliza los selectores abajo.
                             </div>
                             <div class="mt8 d-flex flex-wrap gap-2">
+                                <button name="action_apply_theme_trazabus" type="object" string="Traza bus" class="btn btn-primary" />
                                 <button name="action_apply_theme_odoo" type="object" string="Morado Odoo" class="btn btn-secondary btn-sm" icon="fa-circle" style="color:#714b67; font-weight:600;" />
                                 <button name="action_apply_theme_ibm" type="object" string="Azul IBM Carbon" class="btn btn-secondary btn-sm" icon="fa-circle" style="color:#0f62fe; font-weight:600;" />
                                 <button name="action_apply_theme_transito" type="object" string="Verde Tránsito" class="btn btn-secondary btn-sm" icon="fa-circle" style="color:#0e6027; font-weight:600;" />
@@ -78,6 +79,14 @@
                                     <div class="col-lg-6">
                                         <field name="fleet_color_text" widget="fleet_color_picker" />
                                     </div>
+                                    <label for="fleet_color_sidebar" class="col-lg-6 o_light_label" />
+                                    <div class="col-lg-6">
+                                        <field name="fleet_color_sidebar" widget="fleet_color_picker" />
+                                    </div>
+                                    <label for="fleet_color_muted" class="col-lg-6 o_light_label" />
+                                    <div class="col-lg-6">
+                                        <field name="fleet_color_muted" widget="fleet_color_picker" />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -91,33 +100,81 @@
         <field name="model">res.config.settings</field>
         <field name="priority">100</field>
         <field name="arch" type="xml">
-            <form string="Ajustes de Flota UTA" class="oe_form_configuration o_base_settings" js_class="base_settings">
+            <form string="Ajustes de Flota UTA" class="oe_form_configuration o_base_settings o_fleet_settings" js_class="base_settings">
                 <div class="o_setting_container">
                     <div class="settings">
                         <div class="app_settings_block" data-string="Flota UTA" string="Flota UTA" data-key="fleet">
-                            <h2>Conexión y colores</h2>
-                            <div class="row mt16 o_settings_container">
-                                <div class="col-12 o_setting_box">
-                                    <group string="Flota UTA">
-                                        <group string="Conexión Traccar">
+                            <div id="uta_conexion">
+                                <h2>Conexión GPS (Traccar)</h2>
+                                <div class="row mt16 o_settings_container">
+                                    <div class="col-12 col-lg-8 o_setting_box">
+                                        <group>
                                             <field name="traccar_server_url" />
                                             <field name="traccar_public_url" placeholder="Automática" />
+                                            <field name="traccar_gps_url" placeholder="https://gps.ejemplo.edu.ec" />
                                             <field name="traccar_user" />
                                             <field name="traccar_password" password="True" />
                                             <field name="traccar_webhook_url" />
                                             <field name="traccar_webhook_secret" password="True" />
                                         </group>
-                                        <group string="Colores">
-                                            <field name="fleet_color_primary" widget="fleet_color_picker" />
-                                            <field name="fleet_color_primary_hover" widget="fleet_color_picker" />
-                                            <field name="fleet_color_primary_soft" widget="fleet_color_picker" />
-                                            <field name="fleet_color_background" widget="fleet_color_picker" />
-                                            <field name="fleet_color_card" widget="fleet_color_picker" />
-                                            <field name="fleet_color_text" widget="fleet_color_picker" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="uta_app">
+                                <h2>Aplicación móvil</h2>
+                                <div class="row mt16 o_settings_container">
+                                    <div class="col-12 col-lg-8 o_setting_box">
+                                        <p class="text-muted">La app está en /flota/app. Las notificaciones requieren HTTPS.
+                                           Las claves se generan una sola vez.</p>
+                                        <group>
+                                            <field name="mobile_vapid_subject" placeholder="mailto:soporte@universidad.edu.ec" />
+                                            <field name="mobile_vapid_public" readonly="1" />
                                         </group>
-                                    </group>
-                                    <div class="mt16">
-                                        <button name="%(action_fleet_ruta)d" type="action" string="Tolerancias y radios por punto de control" class="btn btn-secondary" style="width:auto;white-space:normal;height:auto;min-height:40px;" />
+                                        <field name="mobile_vapid_private" invisible="1" password="True" />
+                                        <button name="action_generate_mobile_keys" type="object" string="Generar claves de notificaciones"
+                                                class="btn btn-secondary" attrs="{'invisible': [('mobile_vapid_public', '!=', False)]}" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="uta_apariencia">
+                                <h2>Apariencia</h2>
+                                <div class="row mt16 o_settings_container">
+                                    <div class="col-12 col-lg-8 o_setting_box">
+                                        <p class="text-muted">Aplique una paleta o ajuste cada color.</p>
+                                        <div class="d-flex flex-wrap gap-2 mb-3">
+                                            <button name="action_apply_theme_trazabus" type="object" string="Traza bus" class="btn btn-secondary" />
+                                            <button name="action_apply_theme_odoo" type="object" string="Morado Odoo" class="btn btn-secondary" />
+                                            <button name="action_apply_theme_ibm" type="object" string="Azul IBM Carbon" class="btn btn-secondary" />
+                                            <button name="action_apply_theme_transito" type="object" string="Verde Tránsito" class="btn btn-secondary" />
+                                            <button name="action_apply_theme_marino" type="object" string="Azul Marino" class="btn btn-secondary" />
+                                            <button name="action_apply_theme_carbon" type="object" string="Gris Carbón" class="btn btn-secondary" />
+                                        </div>
+                                        <group>
+                                            <group>
+                                                <field name="fleet_color_primary" widget="fleet_color_picker" />
+                                                <field name="fleet_color_primary_hover" widget="fleet_color_picker" />
+                                                <field name="fleet_color_primary_soft" widget="fleet_color_picker" />
+                                                <field name="fleet_color_sidebar" widget="fleet_color_picker" />
+                                            </group>
+                                            <group>
+                                                <field name="fleet_color_background" widget="fleet_color_picker" />
+                                                <field name="fleet_color_card" widget="fleet_color_picker" />
+                                                <field name="fleet_color_text" widget="fleet_color_picker" />
+                                                <field name="fleet_color_muted" widget="fleet_color_picker" />
+                                            </group>
+                                        </group>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="uta_catalogo">
+                                <h2>Catálogo de vehículos</h2>
+                                <div class="row mt16 o_settings_container">
+                                    <div class="col-12 col-lg-8 o_setting_box">
+                                        <p class="text-muted">También puede crearlos al registrar un vehículo.</p>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <button name="%(fleet.fleet_vehicle_model_action)d" type="action" string="Modelos" icon="fa-bus" class="btn btn-secondary" />
+                                            <button name="%(fleet.fleet_vehicle_model_brand_action)d" type="action" string="Fabricantes" icon="fa-industry" class="btn btn-secondary" />
+                                        </div>
                                     </div>
                                 </div>
                             </div>

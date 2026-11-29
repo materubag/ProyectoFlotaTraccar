@@ -17,6 +17,12 @@ export function applyGlobalTheme(colors) {
     const background = colors.background || colors.fleet_color_background;
     const card = colors.card || colors.fleet_color_card;
     const text = colors.text || colors.fleet_color_text;
+    const sidebar = colors.sidebar || colors.fleet_color_sidebar;
+    const muted = colors.muted || colors.fleet_color_muted;
+
+    // Se fijan solo si llegan, para no pisar los guardados al previsualizar un color.
+    if (sidebar) root.style.setProperty("--tb-sidebar", sidebar);
+    if (muted) root.style.setProperty("--mu", muted);
 
     if (primary) {
         root.style.setProperty("--bl", primary);
@@ -62,12 +68,15 @@ export function applyGlobalTheme(colors) {
         document.head.appendChild(styleTag);
     }
 
-    const pColor = primary || '#714b67';
-    const pHover = primaryHover || '#5d3d54';
-    const pSoft = primarySoft || '#f3ebf1';
-    const bgCol = background || '#f4f4f4';
+    const pColor = primary || '#0057ff';
+    const pHover = primaryHover || '#0046cc';
+    const pSoft = primarySoft || '#edf4ff';
+    const bgCol = background || '#fdfdfd';
     const cdCol = card || '#ffffff';
-    const txCol = text || '#161616';
+    const txCol = text || '#385072';
+    const rootStyle = getComputedStyle(root);
+    const sbCol = sidebar || rootStyle.getPropertyValue('--tb-sidebar').trim() || '#385072';
+    const muCol = muted || rootStyle.getPropertyValue('--mu').trim() || '#6b6b6b';
 
     styleTag.textContent = `
         :root, html, body, .o_web_client, .o_fleet_rutas_dashboard, .o_uta {
@@ -78,6 +87,8 @@ export function applyGlobalTheme(colors) {
             --bg: ${bgCol} !important;
             --card: ${cdCol} !important;
             --tx: ${txCol} !important;
+            --tb-sidebar: ${sbCol} !important;
+            --mu: ${muCol} !important;
             --o-brand-odoo: ${pColor} !important;
             --o-brand-primary: ${pColor} !important;
         }

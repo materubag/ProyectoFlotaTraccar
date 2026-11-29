@@ -142,6 +142,7 @@
                                            decoration-danger="cumplida == False"/>
                                     <field name="timestamp_llegada" string="Hora de Llegada"
                                            widget="datetime"/>
+                                    <field name="llegada_estimada" string="Hora estimada"/>
                                     <field name="retraso_min" string="Retraso (min)"
                                            decoration-warning="retraso_min > 0"
                                            decoration-danger="retraso_min > 10"/>
