@@ -19,3 +19,4 @@ from . import fleet_alta
 from . import fleet_conexion
 from . import fleet_cuentas
 from . import fleet_seguridad
+from . import fleet_idioma

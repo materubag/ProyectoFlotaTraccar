@@ -43,6 +43,7 @@ Características implementadas:
         'views/menu_views.xml',
         'views/mobile_views.xml',
         'views/fleet_alta_views.xml',
+        'data/idioma.xml',
     ],
     'demo': ['data/fleet_rutas_demo.xml'],
     'assets': {
