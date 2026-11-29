@@ -160,6 +160,8 @@ FleetReportsDashboard.template = xml/* xml */`
   <div class="o_fleet_reports_topbar">
 
     <div class="o_fleet_reports_title">
+      <button type="button" class="tb_back_icon" t-if="props.onBack" t-on-click="() => this.props.onBack()"
+              t-att-title="props.backTitle" t-att-aria-label="props.backTitle"><i class="fa fa-arrow-left" aria-hidden="true"/></button>
       <i class="fa fa-line-chart icon-fleet" aria-hidden="true"/>
       <h2>Dashboard Grafana</h2>
     </div>

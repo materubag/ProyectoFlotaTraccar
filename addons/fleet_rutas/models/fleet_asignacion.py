@@ -22,7 +22,7 @@ class FleetRecorridoAsignacion(models.Model):
         """
         actual = self.browse(recorrido_id).exists() if recorrido_id else self.browse()
         if recorrido_id and not actual:
-            raise UserError('La asignación ya no existe.')
+            raise UserError('El recorrido ya no existe.')
         if actual and actual.estado != 'programado':
             raise UserError('Solo se puede modificar un recorrido programado.')
 

@@ -129,13 +129,20 @@ AppAccounts.template = xml/* xml */`
           <td><div class="ac_actions">
             <t t-if="state.confirm and state.confirm.id === a.id">
               <button type="button" class="btn p" t-on-click="() => state.confirm.kind === 'reset' ? this.reset(a) : this.setActive(a, false)">
-                <t t-esc="state.confirm.kind === 'reset' ? 'Confirmar cambio de contraseña' : 'Confirmar desactivación'" /></button>
-              <button type="button" class="btn s" t-on-click="() => state.confirm = null">Cancelar</button>
+                <t t-esc="state.confirm.kind === 'reset' ? 'Cambiar clave' : 'Desactivar'" /></button>
+              <button type="button" class="btn s ac_icon" title="Cancelar" aria-label="Cancelar" t-on-click="() => state.confirm = null">
+                <i class="fa fa-times" aria-hidden="true" /></button>
             </t>
             <t t-else="">
-              <button type="button" class="btn s" t-att-disabled="state.busy or !a.active" t-on-click="() => state.confirm = { id: a.id, kind: 'reset' }">Restablecer contraseña</button>
-              <button type="button" class="btn s" t-if="a.active" t-att-disabled="state.busy" t-on-click="() => state.confirm = { id: a.id, kind: 'off' }">Desactivar</button>
-              <button type="button" class="btn s" t-else="" t-att-disabled="state.busy" t-on-click="() => this.setActive(a, true)">Activar</button>
+              <button type="button" class="btn s ac_icon" title="Restablecer contraseña" t-att-aria-label="'Restablecer contraseña de ' + a.name"
+                      t-att-disabled="state.busy or !a.active" t-on-click="() => state.confirm = { id: a.id, kind: 'reset' }">
+                <i class="fa fa-key" aria-hidden="true" /></button>
+              <button type="button" class="btn s ac_icon" t-if="a.active" title="Desactivar cuenta" t-att-aria-label="'Desactivar cuenta de ' + a.name"
+                      t-att-disabled="state.busy" t-on-click="() => state.confirm = { id: a.id, kind: 'off' }">
+                <i class="fa fa-ban" aria-hidden="true" /></button>
+              <button type="button" class="btn s ac_icon" t-else="" title="Activar cuenta" t-att-aria-label="'Activar cuenta de ' + a.name"
+                      t-att-disabled="state.busy" t-on-click="() => this.setActive(a, true)">
+                <i class="fa fa-check" aria-hidden="true" /></button>
             </t>
           </div></td>
         </tr>

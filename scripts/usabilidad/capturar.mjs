@@ -132,7 +132,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await elegir('vehiculo', 1); await salida(48); await dormir(800);
   await exigir(`!document.querySelector('.as button[type="submit"]').disabled`, 'La asignación válida está bloqueada');
   await clic('.as button[type="submit"]', 'Guardar', 6000); await foto('07b_asignacion_guardada');
-  await exigir(`document.querySelector('.as_message')?.textContent.includes('guardada')`, 'No confirmó el guardado');
+  await exigir(`document.querySelector('.as_message')?.textContent.includes('guardado')`, 'No confirmó el guardado');
   await clic('.as_new', '', 1500); await elegir('ruta', 1); await elegir('vehiculo', 1); await salida(48); await dormir(800);
   await exigir(`document.querySelector('.as button[type="submit"]').disabled && !!document.querySelector('.as_problems')`, 'No avisó del cruce de horario');
   await foto('07c_asignacion_cruce');
@@ -145,9 +145,9 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
     const base = (await llamar('fleet.recorrido', 'search_read', [[['estado', '=', 'programado'], ['fecha_inicio', '>', new Date().toISOString().slice(0, 19).replace('T', ' ')]], ['ruta_id', 'vehicle_id', 'fecha_inicio']])).result[0];
     const r = await llamar('fleet.recorrido', 'guardar_asignacion', [{ruta_id: base.ruta_id[0], vehicle_id: base.vehicle_id[0], fecha_inicio: base.fecha_inicio}]);
     return !!r.error && r.error.data.message.includes('ya está asignado'); })()`, 'El servidor aceptó un cruce de horario');
-  await clic('.as .th_item', 'Programada', 1500);
-  await clic('.as .th_actions button', 'Anular', 1000); await foto('07d_asignacion_confirmar');
-  await clic('.as .th_actions button', 'Conservar', 1000)
+  await clic('.as .fleet_route_item', 'Programado', 1500);
+  await clic('.as .fleet_route_summary_actions button', 'Anular', 1000); await foto('07d_asignacion_confirmar');
+  await clic('.as .fleet_route_summary_actions button', 'Conservar', 1000)
   if (await js(`[...document.querySelectorAll('.tb_nav_item')].some((x) => x.textContent.trim() === 'Métricas')`)) {
     await clic('.tb_nav_item', 'Métricas'); await foto('08_metricas');
   }
@@ -212,7 +212,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 10000);
   await clic('.tb_nav_item', 'Indicadores'); await foto('14_panel_movil');
   await clic('.tb_nav_item', 'Monitoreo GPS', 6000); await foto('14d_monitoreo_movil');
-  await clic('.tb_nav_item', 'Asignaciones', 5000); await foto('14e_asignaciones_movil');
+  await clic('.tb_nav_item', 'Programar recorridos', 5000); await foto('14e_asignaciones_movil');
   await clic('.tb_nav_item', 'Historial', 5000); await foto('14b_historial_movil');
   await clic('.th_item', '', 6000); await foto('14c_historial_movil_detalle');
   }

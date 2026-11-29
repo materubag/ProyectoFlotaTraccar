@@ -14,10 +14,10 @@ import { AppAccounts } from "@fleet_rutas/js/app_accounts";
 const TABS = [
   { id: "panel", label: "Indicadores", icon: "fa-dashboard" },
   { id: "monitoreo", label: "Monitoreo GPS", icon: "fa-map-marker" },
-  { id: "asignaciones", label: "Asignaciones", icon: "fa-calendar-check-o" },
+  { id: "asignaciones", label: "Programar recorridos", icon: "fa-calendar-check-o" },
   { id: "recorridos", label: "Historial", icon: "fa-road" },
   { id: "rutas", label: "Rutas y paradas", icon: "fa-calendar" },
-  { id: "cuentas", label: "Cuentas de la app", icon: "fa-users" },
+  { id: "cuentas", label: "Cuentas", icon: "fa-users" },
   { id: "sync", label: "Conexión GPS", icon: "fa-signal" },
   { id: "grafana", label: "Reportes en Grafana", icon: "fa-line-chart" },
 ];
@@ -124,8 +124,12 @@ class FleetRutasDashboard extends Component {
     const old = sessionStorage.getItem("fleet_dashboard_tab");
     // Cada entrada del menú lateral indica su pestaña en el contexto de la acción.
     const requested = this.props.action?.context?.fleet_tab;
+    // Al volver desde una tabla o ficha, Odoo reutiliza la acción: se recupera la pestaña.
+    const nav = this.props.action?.fleetNav;
     this.state = useState({
-      tab: [requested, saved.tab, old].find((id) => TABS.some((t) => t.id === id)) || "panel",
+      tab: [nav?.tab, requested, saved.tab, old].find((id) => TABS.some((t) => t.id === id)) || "panel",
+      // Pestañas anteriores a las que se llegó desde dentro del panel.
+      back: nav ? [...nav.back] : [],
       assignRouteId: null,
       tripId: saved.tripId || null,
       activeId: null,
@@ -170,6 +174,9 @@ class FleetRutasDashboard extends Component {
     });
   }
   save() {
+    if (this.props.action) {
+      this.props.action.fleetNav = { tab: this.state.tab, back: [...this.state.back] };
+    }
     try {
       sessionStorage.setItem("fleet_dashboard_tab", this.state.tab);
       sessionStorage.setItem(
@@ -184,7 +191,26 @@ class FleetRutasDashboard extends Component {
   announceTab() {
     window.dispatchEvent(new CustomEvent("fleet-tab-changed", { detail: this.state.tab }));
   }
+  /** Recuerda la pantalla actual antes de pasar a otra. */
+  remember(next) {
+    if (next !== this.state.tab) this.state.back.push(this.state.tab);
+  }
+  goBack() {
+    const tab = this.state.back.pop();
+    if (tab) this.showTab(tab);
+  }
+  get backLabel() {
+    const tab = this.state.back[this.state.back.length - 1];
+    return this.tabs.find((t) => t.id === tab)?.label;
+  }
+  get grafanaProps() {
+    return this.backLabel ? { onBack: () => this.goBack(), backTitle: "Volver a " + this.backLabel } : {};
+  }
   setTab(id) {
+    this.remember(id);
+    this.showTab(id);
+  }
+  showTab(id) {
     if (id !== "asignaciones") this.state.assignRouteId = null;
     this.state.tab = id;
     this.save();
@@ -642,12 +668,13 @@ class FleetRutasDashboard extends Component {
   }
   /** Abre un recorrido en el historial (id nulo: volver a la lista). */
   selectTrip(id) {
+    this.remember("recorridos");
     this.state.tripId = id;
     this.state.tab = "recorridos";
     this.save();
     this.announceTab();
   }
-  /** Abre una asignación nueva con la ruta ya elegida. */
+  /** Abre un recorrido nuevo con la ruta ya elegida. */
   assignRoute(routeId) {
     this.state.assignRouteId = routeId;
     this.setTab("asignaciones");
@@ -708,7 +735,11 @@ FleetRutasDashboard.template = xml/* xml */`
 <div class="o_fleet_rutas_dashboard o_uta">
   <main t-att-class="'fleet_main' + (state.tab === 'grafana' ? ' fleet_main_grafana' : '')">
     <div class="hd" t-if="state.tab !== 'grafana'">
-      <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
+      <div class="tb_title">
+        <button type="button" class="tb_back_icon" t-if="backLabel" t-on-click="goBack"
+                t-att-title="'Volver a ' + backLabel" t-att-aria-label="'Volver a ' + backLabel"><i class="fa fa-arrow-left" aria-hidden="true" /></button>
+        <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
+      </div>
       <div class="fleet_toolbar">
         <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas'">Lectura: <t t-esc="state.updated" />
         </span>
@@ -914,39 +945,40 @@ FleetRutasDashboard.template = xml/* xml */`
                    onSelect.bind="selectTrip" reload.bind="reload" />
     </t>
     <t t-if="state.tab==='rutas'">
-        <div class="fleet_route_toolbar">
-          <div class="fleet_route_actions">
-            <input t-ref="routeImportInput" class="fleet_route_import_input" type="file" accept=".json,application/json"
-                   t-on-change="importRouteFile" />
-            <button class="btn s" t-on-click="openRouteImport">
-              <i class="fa fa-upload" /> Importar ruta
-            </button>
-            <button class="btn s" t-att-disabled="!selectedRoute" t-on-click="exportRoute">
-              <i class="fa fa-download" /> Exportar ruta
-            </button>
-            <button class="btn p uta-btn-primary" t-on-click="openNewRoute">
-              <i class="fa fa-plus" /> Nueva ruta
-            </button>
-          </div>
-        </div>
         <div class="fleet_routes_layout">
           <aside class="card fleet_routes_list">
             <h3>Rutas registradas</h3>
+            <div class="fleet_route_actions">
+              <button type="button" class="btn p uta-btn-primary fleet_route_new" t-on-click="openNewRoute">
+                <i class="fa fa-plus" aria-hidden="true" /> Nueva
+              </button>
+              <button type="button" class="btn s" title="Importar ruta" aria-label="Importar ruta" t-on-click="openRouteImport">
+                <i class="fa fa-upload" aria-hidden="true" />
+              </button>
+              <button type="button" class="btn s" title="Exportar la ruta seleccionada" aria-label="Exportar la ruta seleccionada"
+                      t-att-disabled="!selectedRoute" t-on-click="exportRoute">
+                <i class="fa fa-download" aria-hidden="true" />
+              </button>
+              <input t-ref="routeImportInput" class="fleet_route_import_input" type="file" accept=".json,application/json"
+                     t-on-change="importRouteFile" />
+            </div>
             <input type="search" class="fleet_route_search" placeholder="Buscar por nombre, origen o destino"
                    aria-label="Buscar rutas" t-model="state.routeSearch" />
-            <button t-foreach="listedRoutes" t-as="r" t-key="r.id"
-                    t-att-class="'fleet_route_item'+(selectedRoute&amp;&amp;selectedRoute.id===r.id?' selected':'')"
-                    t-on-click="()=&gt;this.selectRoute(r.id)">
-              <b t-esc="r.name" />
-              <span t-esc="(r.origen || '')+' - '+(r.destino || '')" />
-              <span t-esc="(r.distancia_estimada_km || 0).toFixed(1)+' km'" />
-              <span class="fleet_route_tags">
-                <span t-if="r.estado !== 'activa'" class="pill am" t-esc="routeState(r.estado)" />
-                <span t-att-class="r.publicada_app ? 'pill gn' : 'pill'" t-esc="r.publicada_app ? 'En la app' : 'No visible'" />
-              </span>
-            </button>
-            <p t-if="!state.routes.length">Aún no hay rutas registradas.</p>
-            <p t-elif="!listedRoutes.length">Ninguna ruta coincide.</p>
+            <div class="fleet_route_cards">
+              <button t-foreach="listedRoutes" t-as="r" t-key="r.id"
+                      t-att-class="'fleet_route_item'+(selectedRoute&amp;&amp;selectedRoute.id===r.id?' selected':'')"
+                      t-on-click="()=&gt;this.selectRoute(r.id)">
+                <b t-esc="r.name" />
+                <span t-esc="(r.origen || '')+' - '+(r.destino || '')" />
+                <span t-esc="(r.distancia_estimada_km || 0).toFixed(1)+' km'" />
+                <span class="fleet_route_tags">
+                  <span t-if="r.estado !== 'activa'" class="pill am" t-esc="routeState(r.estado)" />
+                  <span t-att-class="r.publicada_app ? 'pill gn' : 'pill'" t-esc="r.publicada_app ? 'En la app' : 'No visible'" />
+                </span>
+              </button>
+              <p t-if="!state.routes.length">Aún no hay rutas registradas.</p>
+              <p t-elif="!listedRoutes.length">Ninguna ruta coincide.</p>
+            </div>
           </aside>
           <section t-if="selectedRoute" class="fleet_routes_detail">
             <div class="card fleet_route_summary">
@@ -1007,8 +1039,8 @@ FleetRutasDashboard.template = xml/* xml */`
               </div>
             </div>
             <div class="card fleet_route_assignment">
-              <h3>Asignación</h3>
-              <p t-if="!programmingForRoute(selectedRoute.id).length">Esta ruta aún no tiene asignaciones programadas.</p>
+              <h3>Recorridos programados</h3>
+              <p t-if="!programmingForRoute(selectedRoute.id).length">Esta ruta aún no tiene recorridos programados.</p>
               <div t-foreach="programmingForRoute(selectedRoute.id)" t-as="t" t-key="t.id" class="g g3">
                 <div><span class="lb">Vehículo</span><b t-esc="vehicleLabel(t.vehicle_id)" /></div>
                 <div><span class="lb">Fecha</span><b t-esc="stamp(t.fecha_inicio)" /></div>
@@ -1086,7 +1118,7 @@ FleetRutasDashboard.template = xml/* xml */`
       </div>
     </t>
     <t t-if="state.tab === 'grafana'">
-      <t t-if="GrafanaDashboard"><t t-component="GrafanaDashboard" /></t>
+      <t t-if="GrafanaDashboard"><t t-component="GrafanaDashboard" t-props="grafanaProps" /></t>
       <p t-else="" role="alert">El módulo de reportes de Grafana no está disponible.</p>
     </t>
   </main>

@@ -6,7 +6,7 @@
 
     <!-- Acción Cliente OWL Dashboard -->
     <record id="action_fleet_rutas_dashboard" model="ir.actions.client">
-        <field name="name">Centro de Control de Rutas</field>
+        <field name="name">Indicadores</field>
         <field name="tag">fleet_rutas.dashboard</field>
         <field name="target">current</field>
         <field name="context">{'fleet_tab': 'panel'}</field>

@@ -182,11 +182,11 @@ de modelos y fabricantes. Grafana se abre desde **Indicadores → Reportes en Gr
 4. En Odoo, Configuración → Conexión GPS → **Sincronizar ahora**. El vehículo aparece solo.
 
 ### C5. Rutas, pasajeros y recorridos
-1. **Ruta:** Rutas y paradas → Nueva ruta. Marcar al menos dos puntos y pulsar **Continuar con trazado**; revisar la propuesta antes de guardar.
-2. **Cuentas de la app:** Flota → Configuración → *Cuentas de la app*: crear una por una o *Importar CSV*
+1. **Ruta:** Rutas y paradas → Nueva. Marcar al menos dos puntos y pulsar **Continuar con trazado**; revisar la propuesta antes de guardar.
+2. **Cuentas de la app:** Flota → Configuración → *Cuentas*: crear una por una o *Importar CSV*
    (`nombre,correo,rol`). Con contraseña temporal, la app pide cambiarla.
    Marcar cada ruta como **Visible en la app** (en *Rutas y paradas*); el estudiante la sigue y elige su parada. Al conductor se le asigna
-   en *Asignaciones*.
+   en *Programar recorridos*.
    **Teléfono del conductor:** en Ajustes indicar la *Dirección del receptor GPS* y escanear en Traccar Client
    el código QR del vehículo (pestaña *Dispositivo y última posición*).
 3. **Recorrido:** asignar ruta, vehículo, fecha y hora, **sin** marcarlo como simulado.

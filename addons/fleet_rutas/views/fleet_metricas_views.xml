@@ -43,7 +43,7 @@
                         </h3>
                     </div>
                     <group>
-                        <group string="Asignación y Ruta">
+                        <group string="Recorrido y ruta">
                             <field name="ruta_id" readonly="1"/>
                             <field name="vehicle_id" readonly="1"/>
                             <field name="duracion_real_min" readonly="1"/>
@@ -144,7 +144,7 @@
 
     <!-- ─── ACTION ───────────────────────────────────────────────── -->
     <record id="action_fleet_metricas" model="ir.actions.act_window">
-        <field name="name">Métricas y Calidad ISO 25010</field>
+        <field name="name">Métricas</field>
         <field name="res_model">fleet.metricas.recorrido</field>
         <field name="view_mode">tree,form,graph,pivot</field>
         <field name="search_view_id" ref="view_fleet_metricas_search"/>

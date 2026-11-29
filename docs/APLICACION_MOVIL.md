@@ -8,7 +8,7 @@ Implementada en `fleet_rutas` para Odoo 16. No requiere otro servicio web.
 - **Administrador de Flota:** usuario interno con `Acceso a Flota / Administrador de Flota`. Entra en `/web`. Gestiona rutas, vehículos, recorridos e incidencias. No puede consultar la PWA como pasajero.
 - Los administradores de Ajustes reciben automáticamente el rol Administrador de Flota al actualizar el módulo. Solo estos administradores pueden crear usuarios y configurar claves push.
 - Las cuentas existentes no se convierten automáticamente a Portal. Para una cuenta de pasajero existente, quitar permisos internos y elegir Portal antes de asignar el rol de la aplicación. No asignar ambos roles a una cuenta.
-- En **Flota / Configuración / Cuentas de la app**, crear las cuentas (una por una o con **Importar CSV**), cambiar su rol, restablecer la contraseña o desactivarlas. La contraseña temporal se muestra una sola vez y la app pide cambiarla.
+- En **Flota / Configuración / Cuentas**, crear las cuentas (una por una o con **Importar CSV**), cambiar su rol, restablecer la contraseña o desactivarlas. La contraseña temporal se muestra una sola vez y la app pide cambiarla.
 - Cada ruta marcada como **Visible en la app** aparece en *Explorar*; el usuario elige cuáles seguir. En la pestaña **Aplicación móvil** de la ruta se pueden revisar o corregir los seguidores.
 
 Los pasajeros no tienen ACL sobre los modelos operativos. Las API devuelven campos explícitos, filtrando las rutas por el usuario de la sesión antes de elevar permisos. El historial y sus posiciones vuelven a comprobar la asignación. Las solicitudes POST utilizan la protección CSRF de Odoo.

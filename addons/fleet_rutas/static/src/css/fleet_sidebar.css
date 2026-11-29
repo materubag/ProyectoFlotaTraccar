@@ -55,3 +55,49 @@ body.o_trazabus .o_main_navbar .o_menu_brand::after {
     background: var(--bl, #0057ff); color: #fff; font-size: 20px; box-shadow: 0 3px 10px rgba(0, 0, 0, .3);
   }
 }
+
+/* Icono para regresar en las pantallas sin ruta de navegación (pestañas del panel y Grafana). */
+.tb_back_icon {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px;
+  padding: 0; border: 0; border-radius: 50% !important; background: transparent;
+  color: var(--mu, #6b6b6b); font-size: 15px; cursor: pointer;
+}
+.tb_back_icon:hover { background: var(--bls, #edf4ff); color: var(--bl, #0057ff); }
+.tb_back_icon:focus-visible { outline: 2px solid var(--bl, #0057ff); outline-offset: 1px; }
+.o_fleet_rutas_dashboard .tb_title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+/* Encabezado de listas: a la izquierda qué datos se ven (filtros) y a la derecha cómo (vistas). */
+@media (min-width: 768px) {
+  body.o_trazabus .o_control_panel .o_cp_bottom { align-items: center; gap: 12px; }
+  /* La búsqueda y su fila de opciones comparten ancho, suficiente para no partirse. */
+  body.o_trazabus .o_control_panel .o_cp_top_left,
+  body.o_trazabus .o_control_panel .o_cp_bottom_left { flex: 1 1 0; width: auto; min-width: 0; }
+  body.o_trazabus .o_control_panel .o_cp_top_right,
+  body.o_trazabus .o_control_panel .o_cp_bottom_right { flex: 0 0 min(max(50%, 800px), 75%); width: auto; min-width: 0; }
+  body.o_trazabus .o_control_panel .o_cp_bottom_right { align-items: center; justify-content: flex-start; gap: 8px; }
+  body.o_trazabus .o_control_panel .o_search_options { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; }
+  body.o_trazabus .o_control_panel .o_search_options .btn { padding: 0 10px !important; white-space: nowrap; }
+  body.o_trazabus .o_control_panel .o_cp_pager { order: 1; margin-left: auto; white-space: nowrap; }
+  body.o_trazabus .o_control_panel .o_cp_switch_buttons {
+    order: 2; flex: none; padding-left: 12px; border-left: 2px solid var(--bd, #d0d0d0);
+  }
+  body.o_trazabus .o_control_panel .o_cp_switch_buttons .o_switch_view {
+    min-width: 38px; padding: 0 10px !important;
+  }
+  body.o_trazabus .o_control_panel .o_cp_switch_buttons .o_switch_view.active {
+    background: var(--bls, #edf4ff) !important; color: var(--bl, #0057ff) !important;
+    box-shadow: inset 0 -2px 0 var(--bl, #0057ff) !important;
+  }
+}
+
+/* Ajustes de Flota tiene una sola sección: sobra la columna de pestañas. */
+.o_fleet_settings .settings_tab { display: none !important; }
+
+/* Ajustes de Flota sin buscador: título a la izquierda y Guardar y Descartar a la derecha. */
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel { display: flex; align-items: center; gap: 16px; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel > .o_cp_top { flex: 1 1 auto; min-height: 0; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel > .o_cp_bottom { flex: 0 0 auto; min-height: 0; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_top_right,
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_right { display: none; }
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_top_left,
+.o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_left { flex: 0 1 auto; width: auto; }

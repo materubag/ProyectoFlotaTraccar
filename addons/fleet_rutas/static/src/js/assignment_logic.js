@@ -88,7 +88,7 @@ export function groupTrips(trips, now, { routeId = "", vehicleId = "" } = {}) {
   const planned = match.filter((t) => t.estado === "programado");
   return [
     { key: "active", name: "En curso", trips: match.filter((t) => t.estado === "en_curso") },
-    { key: "next", name: "Próximas", trips: planned.filter((t) => end(t) >= now).sort((a, b) => start(a) - start(b)) },
+    { key: "next", name: "Próximos", trips: planned.filter((t) => end(t) >= now).sort((a, b) => start(a) - start(b)) },
     { key: "expired", name: "Sin iniciar (hora vencida)", trips: planned.filter((t) => end(t) < now).sort((a, b) => start(b) - start(a)) },
   ];
 }

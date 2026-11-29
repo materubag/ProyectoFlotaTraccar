@@ -1,5 +1,5 @@
 /** @odoo-module **/
-/** Asignaciones: lista de recorridos pendientes y formulario con sus puntos de control. */
+/** Programar recorridos: lista de recorridos pendientes y formulario con sus puntos de control. */
 import { Component, onWillStart, useState, xml } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import {
@@ -16,7 +16,7 @@ export class TripAssignments extends Component {
     this.actions = useService("action");
     this.state = useState({
       form: empty(this.props.routeId), routeFilter: "", vehicleFilter: "", drivers: [],
-      busy: false, message: "", failed: false, confirmCancel: false, editing: !!this.props.routeId,
+      busy: false, message: "", failed: false, confirmCancel: false, editing: !!this.props.routeId, closed: {},
     });
     onWillStart(async () => {
       try {
@@ -90,6 +90,10 @@ export class TripAssignments extends Component {
   back() {
     this.state.editing = false;
   }
+  /** Muestra u oculta una categoría de la lista. */
+  toggle(key) {
+    this.state.closed[key] = !this.state.closed[key];
+  }
 
   async run(work, done) {
     if (this.state.busy) return;
@@ -114,7 +118,7 @@ export class TripAssignments extends Component {
         fecha_inicio: toOdoo(f.start),
       }, f.id || false]);
       f.id = id;
-    }, "Asignación guardada.");
+    }, "Recorrido guardado.");
   }
   start() {
     const id = this.state.form.id;
@@ -122,7 +126,7 @@ export class TripAssignments extends Component {
   }
   cancelTrip() {
     const id = this.state.form.id;
-    return this.run(() => this.call("fleet.recorrido", "action_cancelar", [[id]]), "Asignación anulada.");
+    return this.run(() => this.call("fleet.recorrido", "action_cancelar", [[id]]), "Recorrido anulado.");
   }
   openForm() {
     this.actions.doAction({
@@ -155,9 +159,14 @@ TripAssignments.props = ["trips", "routes", "vehicles", "stops", "routeId", "rel
 
 TripAssignments.template = xml/* xml */`
 <div t-att-class="'th as' + (state.editing ? ' th_chosen' : '')">
-  <div class="th_layout">
-    <section class="th_list card" aria-label="Recorridos pendientes">
-      <button type="button" class="btn p as_new" t-on-click="create"><i class="fa fa-plus" aria-hidden="true" /> Nueva asignación</button>
+  <div class="fleet_routes_layout">
+    <aside class="card fleet_routes_list th_list" aria-label="Recorridos">
+      <h3>Recorridos</h3>
+      <div class="fleet_route_actions">
+        <button type="button" class="btn p uta-btn-primary fleet_route_new as_new" t-on-click="create">
+          <i class="fa fa-plus" aria-hidden="true" /> Nuevo
+        </button>
+      </div>
       <div class="as_filters">
         <label>Ruta<select t-on-change="(ev) => state.routeFilter = ev.target.value">
           <option value="">Todas</option>
@@ -168,30 +177,53 @@ TripAssignments.template = xml/* xml */`
           <option t-foreach="vehicles" t-as="v" t-key="v.id" t-att-value="v.id" t-att-selected="state.vehicleFilter == v.id" t-esc="vehicleName(v)" />
         </select></label>
       </div>
-      <t t-foreach="groups" t-as="g" t-key="g.key">
-        <h3>
-          <t t-esc="g.name" /> <span class="lb">(<t t-esc="g.trips.length" />)</span></h3>
-        <ul>
-          <li t-foreach="g.trips" t-as="t" t-key="t.id">
-            <button type="button" t-att-class="'th_item' + (state.form.id === t.id ? ' on' : '')"
-                    t-att-aria-current="state.form.id === t.id ? 'true' : undefined" t-on-click="() => this.select(t)">
-              <span class="th_line"><b t-esc="when(t.fecha_inicio)" />
-                <span t-att-class="'pill ' + (g.key === 'expired' ? 'rd' : 'am')" t-esc="g.key === 'active' ? 'En curso' : g.key === 'next' ? 'Programada' : 'Vencida'" /></span>
-              <span t-esc="label(t.ruta_id)" />
-              <span class="th_line lb"><span><i class="fa fa-bus" aria-hidden="true" /> <t t-esc="plate(t.vehicle_id)" /></span>
-                <span class="th_sim" t-if="t.simulado">Simulado</span></span>
+      <div class="as_groups">
+        <t t-foreach="groups" t-as="g" t-key="g.key">
+          <h4>
+            <button type="button" class="as_group" t-att-aria-expanded="state.closed[g.key] ? 'false' : 'true'" t-on-click="() => this.toggle(g.key)">
+              <i t-att-class="'fa ' + (state.closed[g.key] ? 'fa-angle-right' : 'fa-angle-down')" aria-hidden="true" />
+              <span><t t-esc="g.name" /> <span class="lb">(<t t-esc="g.trips.length" />)</span></span>
             </button>
-          </li>
-        </ul>
-        <p class="lb" t-if="!g.trips.length">Ninguna.</p>
-      </t>
-    </section>
+          </h4>
+          <t t-if="!state.closed[g.key]">
+            <button t-foreach="g.trips" t-as="t" t-key="t.id" type="button"
+                    t-att-class="'fleet_route_item' + (state.form.id === t.id ? ' selected' : '')"
+                    t-att-aria-current="state.form.id === t.id ? 'true' : undefined" t-on-click="() => this.select(t)">
+              <b t-esc="when(t.fecha_inicio)" />
+              <span t-esc="label(t.ruta_id)" />
+              <span><i class="fa fa-bus" aria-hidden="true" /> <t t-esc="plate(t.vehicle_id)" /></span>
+              <span class="fleet_route_tags">
+                <span t-att-class="'pill ' + (g.key === 'expired' ? 'rd' : 'am')" t-esc="g.key === 'active' ? 'En curso' : g.key === 'next' ? 'Programado' : 'Vencido'" />
+                <span class="pill" t-if="t.simulado">Simulado</span>
+              </span>
+            </button>
+            <p class="lb" t-if="!g.trips.length">Ninguno.</p>
+          </t>
+        </t>
+      </div>
+    </aside>
 
-    <section class="th_detail" aria-label="Formulario de asignación">
+    <section class="fleet_routes_detail th_detail" aria-label="Formulario del recorrido">
       <t t-set="d" t-value="view" />
       <button type="button" class="btn s th_back" t-on-click="back"><i class="fa fa-arrow-left" aria-hidden="true" /> Volver a la lista</button>
-      <form class="card" t-on-submit.prevent="save">
-        <h2 t-esc="readonly ? 'Recorrido en curso' : state.form.id ? 'Modificar asignación' : 'Nueva asignación'" />
+      <form class="card fleet_route_summary" t-on-submit.prevent="save">
+        <div class="fleet_route_summary_header">
+          <h3 t-esc="readonly ? 'Recorrido en curso' : state.form.id ? 'Modificar recorrido' : 'Nuevo recorrido'" />
+          <div class="fleet_route_summary_actions">
+            <button type="submit" class="btn p" t-if="!readonly" t-att-disabled="state.busy or d.problems.length > 0">
+              <i class="fa fa-check" aria-hidden="true" /> Guardar recorrido
+            </button>
+            <t t-if="trip and !readonly">
+              <button type="button" class="btn s" t-att-disabled="state.busy" t-on-click="start"><i class="fa fa-play" aria-hidden="true" /> Iniciar ahora</button>
+              <button type="button" class="btn s" t-if="!state.confirmCancel" t-att-disabled="state.busy" t-on-click="() => state.confirmCancel = true"><i class="fa fa-ban" aria-hidden="true" /> Anular</button>
+              <t t-else="">
+                <button type="button" class="btn s as_danger" t-on-click="cancelTrip">Confirmar anulación</button>
+                <button type="button" class="btn s" t-on-click="() => state.confirmCancel = false">Conservar</button>
+              </t>
+            </t>
+            <button type="button" class="btn s" t-if="trip" t-on-click="openForm"><i class="fa fa-external-link" aria-hidden="true" /> Abrir ficha</button>
+          </div>
+        </div>
         <p class="lb" t-if="readonly">Un recorrido iniciado no se puede modificar.</p>
         <fieldset class="as_fields" t-att-disabled="readonly or state.busy">
           <label>Ruta *<select name="ruta" t-on-change="(ev) => this.set('routeId', ev.target.value)">
@@ -208,37 +240,32 @@ TripAssignments.template = xml/* xml */`
             <option t-foreach="state.drivers" t-as="u" t-key="u.id" t-att-value="u.id" t-att-selected="state.form.driverId == u.id" t-esc="u.name" />
           </select></label>
         </fieldset>
-        <p class="lb" t-if="d.end">Llegada estimada <b t-esc="moment(d.end)" /> · <t t-esc="d.minutes" /> min · <t t-esc="(d.route.distancia_estimada_km || 0).toFixed(2)" /> km</p>
         <ul class="as_problems" role="status" t-if="d.problems.length">
           <li t-foreach="d.problems" t-as="p" t-key="p" t-esc="p" />
         </ul>
         <p t-if="state.message" t-att-class="state.failed ? 'as_message error' : 'as_message'" t-att-role="state.failed ? 'alert' : 'status'" t-esc="state.message" />
-        <div class="th_actions">
-          <button type="submit" class="btn p" t-if="!readonly" t-att-disabled="state.busy or d.problems.length > 0">Guardar asignación</button>
-          <t t-if="trip and !readonly">
-            <button type="button" class="btn s" t-att-disabled="state.busy" t-on-click="start">Iniciar ahora</button>
-            <button type="button" class="btn s" t-if="!state.confirmCancel" t-att-disabled="state.busy" t-on-click="() => state.confirmCancel = true">Anular</button>
-            <t t-else="">
-              <button type="button" class="btn s as_danger" t-on-click="cancelTrip">Confirmar anulación</button>
-              <button type="button" class="btn s" t-on-click="() => state.confirmCancel = false">Conservar</button>
-            </t>
-          </t>
-          <button type="button" class="btn s" t-if="trip" t-on-click="openForm">Abrir ficha</button>
+        <div class="g g4" t-if="d.end">
+          <div><span class="lb">Llegada estimada</span><b t-esc="moment(d.end)" /></div>
+          <div><span class="lb">Duración</span><b><t t-esc="d.minutes" /> min</b></div>
+          <div><span class="lb">Distancia estimada</span><b><t t-esc="(d.route.distancia_estimada_km || 0).toFixed(1)" /> km</b></div>
+          <div><span class="lb">Puntos de control</span><b t-esc="d.points.length" /></div>
         </div>
       </form>
 
-      <div class="card tw">
+      <div class="card">
         <h3>Puntos de control</h3>
         <p t-if="!d.route">Elija una ruta para ver sus puntos de control y horas previstas.</p>
         <p t-elif="!d.points.length">La ruta no tiene paradas.</p>
-        <table t-else="" class="uta-table th_compare">
-          <thead><tr><th scope="col">#</th><th scope="col">Punto</th><th scope="col">Hora prevista</th><th scope="col">Tolerancia</th></tr></thead>
-          <tbody>
-            <tr t-foreach="d.points" t-as="p" t-key="p.id">
-              <td t-esc="p.number" /><td t-esc="p.name" /><td t-esc="time(p.time)" /><td><t t-esc="p.tolerance" /> min</td>
-            </tr>
-          </tbody>
-        </table>
+        <div t-else="" class="tw">
+          <table class="uta-table th_compare">
+            <thead><tr><th scope="col">N.º</th><th scope="col">Nombre</th><th scope="col">Hora prevista</th><th scope="col">Tolerancia</th></tr></thead>
+            <tbody>
+              <tr t-foreach="d.points" t-as="p" t-key="p.id">
+                <td t-esc="p.number" /><td t-esc="p.name" /><td t-esc="time(p.time)" /><td><t t-esc="p.tolerance" /> min</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
