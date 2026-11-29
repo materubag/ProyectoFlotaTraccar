@@ -152,7 +152,7 @@ Para detenerlo: `docker rm -f tunnel-odoo`.
 
 ### C1. Odoo
 1. Entrar en Odoo. En una instalación nueva el usuario y la contraseña iniciales son los predeterminados de Odoo (`admin`); **cambiar la contraseña de inmediato**.
-2. En *Settings → Translations*, añadir **Español** y asignarlo al usuario.
+2. El idioma **Español (Ecuador)** se activa solo al instalar o actualizar `fleet_rutas` (una única vez); cada usuario puede cambiarlo en sus preferencias.
 3. En las preferencias de cada usuario, zona horaria **America/Guayaquil**. Sin ella las horas salen desfasadas.
 4. Comprobar que el administrador tenga el rol **Administrador de Flota**.
 
