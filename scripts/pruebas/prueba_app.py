@@ -236,6 +236,33 @@ comprobar('K1', 'Recalcular recoge la validación posterior al cierre', (False, 
           (antes, fila_m().deteccion_validada, fila_m().tasa_verdaderos_positivos_pct))
 comprobar('K2', 'No recalcula un recorrido sin terminar', 'UserError', falla(lambda: Metricas.recalcular(viaje.id)))
 
+# ── Pantalla de cuentas ──
+Cuentas = env['fleet.mobile.accounts'].with_user(admin)
+nueva = Cuentas.crear('  Mar   Uno ', 'Mar@uni.edu.ec', 'rider')
+mar = env['res.users'].browse(nueva['id'])
+fila_c = next(c for c in Cuentas.listar() if c['id'] == mar.id)
+comprobar('U1', 'Crea la cuenta con clave temporal', ('Mar Uno', 'mar@uni.edu.ec', 'rider', True, True),
+          (fila_c['name'], fila_c['login'], fila_c['role'], fila_c['pending'], len(nueva['password']) == 12))
+comprobar('U2', 'No duplica correos', 'UserError', falla(lambda: Cuentas.crear('Otra', 'mar@uni.edu.ec', 'rider')))
+Cuentas.cambiar_rol(mar.id, 'both')
+comprobar('U3', 'Cambia el rol', (True, True), (mar.has_group('fleet_rutas.group_mobile_user'),
+                                                mar.has_group('fleet_rutas.group_mobile_driver')))
+Cuentas.cambiar_rol(mar.id, 'driver')
+comprobar('U4', 'Quitar un rol', (False, True), (mar.has_group('fleet_rutas.group_mobile_user'),
+                                                 mar.has_group('fleet_rutas.group_mobile_driver')))
+Cuentas.activar(mar.id, False)
+comprobar('U5', 'Desactiva y sigue visible en la lista', (False, False),
+          (mar.active, next(c for c in Cuentas.listar() if c['id'] == mar.id)['active']))
+Cuentas.activar(mar.id, True)
+comprobar('U6', 'Restablece la contraseña', True, Cuentas.restablecer_clave(mar.id)['password'] != nueva['password'])
+comprobar('U7', 'No toca cuentas internas', ['UserError'] * 3,
+          [falla(lambda: Cuentas.restablecer_clave(admin.id)), falla(lambda: Cuentas.activar(admin.id, False)),
+           falla(lambda: Cuentas.cambiar_rol(admin.id, 'rider'))])
+comprobar('U8', 'Un portal no puede gestionar cuentas', ['AccessError'] * 2,
+          [falla(lambda: env['fleet.mobile.accounts'].with_user(chofer).listar()),
+           falla(lambda: env['fleet.mobile.accounts'].with_user(chofer).crear('X', 'x@uni.edu.ec', 'rider'))])
+comprobar('U9', 'Rechaza roles inventados', 'UserError', falla(lambda: Cuentas.crear('Y', 'y@uni.edu.ec', 'admin')))
+
 # ── Cuentas y código QR ──
 import base64  # noqa: E402
 import csv  # noqa: E402

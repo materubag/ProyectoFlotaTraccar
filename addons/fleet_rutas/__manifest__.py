@@ -57,6 +57,7 @@ Características implementadas:
             'fleet_rutas/static/src/js/trip_history.js',
             'fleet_rutas/static/src/js/assignment_logic.js',
             'fleet_rutas/static/src/js/trip_assignments.js',
+            'fleet_rutas/static/src/js/app_accounts.js',
             'fleet_rutas/static/src/js/fleet_dashboard.js',
         ],
     },

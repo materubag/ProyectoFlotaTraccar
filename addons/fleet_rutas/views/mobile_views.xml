@@ -16,24 +16,6 @@
             </xpath>
         </field>
     </record>
-    <record id="action_mobile_users" model="ir.actions.act_window">
-        <field name="name">Usuarios de la aplicación</field>
-        <field name="res_model">res.users</field>
-        <field name="view_mode">tree,form</field>
-        <field name="domain" eval="[('groups_id', 'in', [ref('group_mobile_user')])]"/>
-        <field name="context" eval="{'default_groups_id': [(6, 0, [ref('base.group_portal'), ref('group_mobile_user')])], 'default_share': True}"/>
-    </record>
-    <menuitem id="menu_mobile_users" name="Usuarios de la aplicación" parent="fleet.fleet_configuration"
-        action="action_mobile_users" groups="base.group_system" sequence="25"/>
-    <record id="action_mobile_drivers" model="ir.actions.act_window">
-        <field name="name">Conductores de la aplicación</field>
-        <field name="res_model">res.users</field>
-        <field name="view_mode">tree,form</field>
-        <field name="domain" eval="[('groups_id', 'in', [ref('group_mobile_driver')])]"/>
-        <field name="context" eval="{'default_groups_id': [(6, 0, [ref('base.group_portal'), ref('group_mobile_driver')])], 'default_share': True}"/>
-    </record>
-    <menuitem id="menu_mobile_drivers" name="Conductores de la aplicación" parent="fleet.fleet_configuration"
-        action="action_mobile_drivers" groups="base.group_system" sequence="26"/>
     <record id="view_mobile_push_settings" model="ir.ui.view">
         <field name="name">fleet.mobile.push.settings</field>
         <field name="model">res.config.settings</field>

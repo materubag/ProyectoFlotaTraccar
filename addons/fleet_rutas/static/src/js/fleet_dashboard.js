@@ -10,12 +10,14 @@ import {
 import { STATES, TYPES } from "@fleet_rutas/js/history_logic";
 import { TripHistory } from "@fleet_rutas/js/trip_history";
 import { TripAssignments } from "@fleet_rutas/js/trip_assignments";
+import { AppAccounts } from "@fleet_rutas/js/app_accounts";
 const TABS = [
   { id: "panel", label: "Indicadores", icon: "fa-dashboard" },
   { id: "monitoreo", label: "Monitoreo GPS", icon: "fa-map-marker" },
   { id: "asignaciones", label: "Asignaciones", icon: "fa-calendar-check-o" },
   { id: "recorridos", label: "Historial", icon: "fa-road" },
   { id: "rutas", label: "Rutas y paradas", icon: "fa-calendar" },
+  { id: "cuentas", label: "Cuentas de la app", icon: "fa-users" },
   { id: "sync", label: "Conexión GPS", icon: "fa-signal" },
   { id: "grafana", label: "Grafana", icon: "fa-line-chart" },
 ];
@@ -106,7 +108,7 @@ const METRICS = [
   ],
 ];
 class FleetRutasDashboard extends Component {
-  static components = { TripHistory, TripAssignments };
+  static components = { TripHistory, TripAssignments, AppAccounts };
   setup() {
     this.rpc = useService("rpc");
     this.actionService = useService("action");
@@ -707,10 +709,10 @@ FleetRutasDashboard.template = xml/* xml */`
     <div class="hd" t-if="state.tab !== 'grafana'">
       <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
       <div class="fleet_toolbar">
-        <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'monitoreo'">Lectura: <t t-esc="state.updated" />
+        <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas'">Lectura: <t t-esc="state.updated" />
         </span>
         <span class="lb" t-if="state.tab === 'monitoreo'">Se actualiza cada 5 segundos</span>
-        <button class="btn s" t-if="state.tab !== 'monitoreo'" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
+        <button class="btn s" t-if="state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas'" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
         <button class="btn s" t-if="recordsLabel" t-on-click="openRecords" t-esc="recordsLabel" />
       </div>
     </div>
@@ -1012,6 +1014,9 @@ FleetRutasDashboard.template = xml/* xml */`
             </div>
           </section>
         </div>
+    </t>
+    <t t-if="state.tab==='cuentas'">
+      <AppAccounts />
     </t>
     <t t-if="state.tab==='sync'">
       <p t-if="state.connectionError" class="fleet_notice is_error" role="alert" t-esc="state.connectionError" />

@@ -76,6 +76,4 @@ Luis Mora,luis.mora@ejemplo.edu.ec,conductor</pre>
         <field name="view_mode">form</field>
         <field name="target">new</field>
     </record>
-    <menuitem id="menu_mobile_import" name="Importar cuentas de la app" parent="fleet.fleet_configuration"
-        action="action_mobile_import" groups="base.group_system" sequence="27"/>
 </odoo>

@@ -25,6 +25,7 @@ const TAB_MENUS = {
   recorridos: "fleet_rutas.menu_tb_historial",
   rutas: "fleet_rutas.menu_tb_rutas",
   asignaciones: "fleet_rutas.menu_fleet_recorridos_action",
+  cuentas: "fleet_rutas.menu_tb_cuentas",
   sync: "fleet_rutas.menu_tb_sync",
   grafana: "fleet_rutas.menu_tb_grafana",
 };

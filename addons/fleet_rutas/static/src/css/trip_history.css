@@ -73,3 +73,17 @@
 .o_fleet_rutas_dashboard .th_indicators dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 0; }
 .o_fleet_rutas_dashboard .th_indicators dt { font-size: 12px; font-weight: 400; color: var(--mu); }
 .o_fleet_rutas_dashboard .th_indicators dd { margin: 0; font-size: 18px; font-weight: 600; }
+
+/* Cuentas de la app */
+.o_fleet_rutas_dashboard .ac_toolbar { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; align-items: center; }
+.o_fleet_rutas_dashboard .ac_toolbar input { flex: 1; width: auto; min-width: 220px; }
+.o_fleet_rutas_dashboard .ac .ac_toolbar select { width: auto; }
+.o_fleet_rutas_dashboard .ac input, .o_fleet_rutas_dashboard .ac select { height: 38px; padding: 0 8px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); }
+.o_fleet_rutas_dashboard .ac_form { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.o_fleet_rutas_dashboard .ac_form label { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 220px; font-size: 12px; color: var(--mu); }
+.o_fleet_rutas_dashboard .ac_secret { align-items: flex-start; border-left: 5px solid var(--am); background: var(--ams); }
+.o_fleet_rutas_dashboard .ac_secret code { font-size: 16px; user-select: all; }
+.o_fleet_rutas_dashboard .ac_message { padding: 8px 12px; background: var(--gns); color: var(--gn); }
+.o_fleet_rutas_dashboard .ac_message.error { background: var(--rds); color: var(--rd); }
+.o_fleet_rutas_dashboard .ac_actions { white-space: nowrap; }
+.o_fleet_rutas_dashboard .ac .ac_actions button.btn { display: inline-block; width: auto; margin: 0 6px 0 0; white-space: nowrap; }

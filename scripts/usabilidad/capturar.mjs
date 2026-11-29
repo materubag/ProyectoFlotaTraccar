@@ -270,7 +270,13 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   // Odoo: QR de un vehículo e importación de cuentas.
   await tamano(1440, 900);
   await entrar('ui_admin');
-  await ir('/web#action=fleet_rutas.action_mobile_import', 9000); await foto('21_odoo_importar');
+  await ir('/web#action=fleet_rutas.action_fleet_tab_cuentas', 10000); await foto('21a_odoo_cuentas');
+  await clic('.ac_new', '', 1000);
+  await js(`(() => { for (const [n, v] of [['nombre', 'Persona Nueva'], ['correo', 'nueva@ejemplo.edu.ec']]) {
+    const i = document.querySelector('.ac_form input[name="' + n + '"]'); i.value = v; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); } })()`);
+  await clic('.ac_form button[type="submit"]', '', 6000); await foto('21a2_odoo_cuenta_creada');
+  await app(`!!document.querySelector('.ac_secret code') && document.querySelector('.ac').textContent.includes('nueva@ejemplo.edu.ec')`, 'No creó la cuenta desde la pantalla');
+  await clic('.ac_toolbar button', 'Importar CSV', 4000); await foto('21_odoo_importar');
   await app(`!!document.querySelector('.modal button[name="action_importar"]')`, 'No abre el asistente de importación');
   const csv = join(mkdtempSync(join(tmpdir(), 'csv-')), 'cuentas.csv');
   writeFileSync(csv, 'nombre,correo,rol\nPersona Uno,uno@ejemplo.edu.ec,estudiante\nMalo,x,estudiante\n');
