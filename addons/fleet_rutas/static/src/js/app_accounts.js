@@ -3,7 +3,7 @@
 import { Component, onWillStart, useState, xml } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 
-const ROLES = { rider: "Estudiante", driver: "Conductor", both: "Estudiante y conductor" };
+const ROLES = { rider: "Estudiante", driver: "Conductor" };
 const plain = (text) => String(text || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export class AppAccounts extends Component {
@@ -118,6 +118,7 @@ AppAccounts.template = xml/* xml */`
           <td t-esc="a.name" />
           <td t-esc="a.login" />
           <td><select t-att-aria-label="'Rol de ' + a.name" t-att-disabled="state.busy" t-on-change="(ev) => this.setRole(a, ev.target.value)">
+            <option t-if="a.role === 'both'" value="both" selected="selected" disabled="disabled">Estudiante y conductor (actual)</option>
             <option t-foreach="Object.keys(roles)" t-as="k" t-key="k" t-att-value="k" t-att-selected="a.role === k" t-esc="roles[k]" />
           </select></td>
           <td>
