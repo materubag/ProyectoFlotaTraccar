@@ -221,7 +221,6 @@ FleetAnalytics.template=xml`
   <div class="analytics_commands">
    <button class="btn s" t-on-click="()=>state.filtersOpen=!state.filtersOpen" t-att-aria-expanded="state.filtersOpen?'true':'false'" aria-controls="analytics_filters"><i class="fa fa-sliders" aria-hidden="true"/> Filtros <b t-if="filterCount" t-esc="filterCount"/></button>
    <button class="btn s analytics_icon" aria-label="Actualizar datos" title="Actualizar datos" t-on-click="()=>props.onRefresh()"><i class="fa fa-refresh" aria-hidden="true"/></button>
-   <button class="btn s analytics_icon" aria-label="Ver registros" title="Ver registros" t-on-click="()=>props.onRecords(state.tab)"><i class="fa fa-table" aria-hidden="true"/></button>
    <button class="btn p" t-on-click="exportPdf" t-att-disabled="state.busy" aria-label="Descargar gráficos en PDF" title="Descargar gráficos en PDF"><i class="fa fa-download" aria-hidden="true"/> <t t-esc="state.busy?'…':'Exportar PDF'"/></button>
   </div>
  </div>

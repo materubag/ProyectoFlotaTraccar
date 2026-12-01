@@ -751,31 +751,22 @@ class FleetRutasDashboard extends Component {
   }
   get recordsLabel() {
     return {
-      panel: "Tabla de métricas",
       monitoreo: "Posiciones GPS",
       asignaciones: "Tabla de recorridos",
       rutas: "Tabla de rutas",
       sync: "Historial de sincronización",
     }[this.state.tab];
   }
-  openRecords(section) {
+  openRecords() {
     this.save();
     const actions = {
-      panel: "fleet_rutas.action_fleet_metricas",
       monitoreo: "fleet_rutas.action_fleet_posicion_gps",
       recorridos: "fleet_rutas.action_fleet_recorrido",
       rutas: "fleet_rutas.action_fleet_ruta",
       asignaciones: "fleet_rutas.action_fleet_recorrido",
       sync: "fleet_rutas.action_fleet_traccar_sync",
     };
-    const sections = {
-      rutas: "fleet_rutas.action_fleet_metricas",
-      incidencias: "fleet_rutas.action_fleet_incidencia",
-      paradas: "fleet_rutas.action_fleet_ruta",
-      calidad: "fleet_rutas.action_fleet_metricas",
-    };
-    // El botón de la cabecera pasa el evento; los tableros pasan el nombre de su sección.
-    this.actionService.doAction(typeof section === "string" ? sections[section] : actions[this.state.tab]);
+    this.actionService.doAction(actions[this.state.tab]);
   }
   async triggerSync() {
     if (this.state.syncBusy) return;
@@ -813,14 +804,11 @@ FleetRutasDashboard.template = xml/* xml */`
         <h2 t-esc="tabs.find(t=&gt;t.id===state.tab).label" />
       </div>
       <div class="fleet_toolbar">
-        <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas' &amp;&amp; !analysisOpen">Lectura: <t t-esc="state.updated" />
+        <span class="lb" t-if="state.updated &amp;&amp; state.tab !== 'panel' &amp;&amp; state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas'">Lectura: <t t-esc="state.updated" />
         </span>
         <span class="lb" t-if="state.tab === 'monitoreo'">Se actualiza cada 5 segundos</span>
-        <button class="btn s" t-if="state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas' &amp;&amp; !analysisOpen" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
+        <button class="btn s" t-if="state.tab !== 'panel' &amp;&amp; state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas'" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
         <button class="btn s" t-if="recordsLabel &amp;&amp; !analysisOpen" t-on-click="openRecords" t-esc="recordsLabel" />
-        <button class="btn p fleet_summary_pdf" t-if="state.tab === 'panel' &amp;&amp; state.section === 'resumen'"
-                t-on-click="exportSummary" t-att-disabled="state.exporting or state.loading" title="Descargar el resumen en PDF">
-          <i class="fa fa-download" aria-hidden="true" /> <t t-esc="state.exporting ? 'Generando…' : 'Exportar PDF'" /></button>
         <button class="btn s fleet_to_grafana" t-if="state.tab === 'panel' &amp;&amp; user.isSystem &amp;&amp; GrafanaDashboard"
                 t-on-click="() => this.setTab('grafana')"><i class="fa fa-line-chart" aria-hidden="true" /> Reportes en Grafana</button>
       </div>
@@ -838,7 +826,7 @@ FleetRutasDashboard.template = xml/* xml */`
     </div>
     <t t-if="analysisOpen">
       <FleetAnalytics t-if="state.analysis" data="state.analysis" section="state.section"
-                      onRefresh.bind="refreshAnalysis" onRecords.bind="openRecords" />
+                      onRefresh.bind="refreshAnalysis" />
       <p t-elif="!state.error" role="status">Preparando el análisis…</p>
     </t>
     <t t-if="state.tab==='panel' &amp;&amp; state.section === 'resumen'">
@@ -862,7 +850,14 @@ FleetRutasDashboard.template = xml/* xml */`
             <option value="todos" t-att-selected="d.origin==='todos'">Todos (mezclados)</option>
           </select>
         </label>
-        <span class="lb"><t t-esc="d.summary.trips" /> recorridos · <t t-esc="d.summary.measured" /> medidos</span>
+        <span class="lb"><t t-esc="d.summary.trips" /> recorridos · <t t-esc="d.summary.measured" /> medidos<t t-if="state.updated"> · lectura <t t-esc="state.updated" /></t></span>
+        <div class="fleet_commands">
+          <button type="button" class="btn s fleet_refresh" aria-label="Actualizar datos" title="Actualizar datos"
+                  t-on-click="loadData" t-att-disabled="inFlight"><i class="fa fa-refresh" aria-hidden="true" /></button>
+          <button type="button" class="btn p fleet_summary_pdf" t-on-click="exportSummary"
+                  t-att-disabled="state.exporting or state.loading" title="Descargar el resumen en PDF">
+            <i class="fa fa-download" aria-hidden="true" /> <t t-esc="state.exporting ? 'Generando…' : 'Exportar PDF'" /></button>
+        </div>
       </div>
       <p t-if="d.origin!=='real'" class="fleet_notice is_warning" role="status">
         <t t-if="d.origin==='simulado'">Mostrando datos SIMULADOS: no son resultados de la operación.</t>

@@ -218,10 +218,6 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await clic('.analytics_modal_close', '', 1000);
   await clic('.analytics_commands .btn', 'Filtros', 1000); await foto('11c_tablero_filtros');
   await tablero(`!document.body.textContent.includes('Prueba de carga') && !document.querySelector('.fa-flask')`, 'Sigue visible el generador sintético');
-  await clic('.analytics_commands [aria-label="Ver registros"]', '', 5000); await foto('11d_tablero_registros');
-  await tablero(`!!document.querySelector('.o_list_view')`, 'No abre los registros');
-  await clic('.breadcrumb .o_back_button', '', 6000);
-  await tablero(`document.querySelector('.fleet_sections .active')?.dataset.section === 'rutas'`, 'Al volver no conserva la sección');
   await clic('.tb_toggle', '', 1000); await foto('11e_menu_contraido');
   await clic('.tb_toggle', '', 1000);
   await tamano(390, 844); await dormir(1500); await foto('11f_tablero_movil');
@@ -288,7 +284,6 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   }
   await ir('/web#action=fleet_rutas.action_fleet_recorrido&view_type=list'); await foto('11_lista_recorridos');
   await ir('/web#action=fleet_rutas.action_fleet_incidencia&view_type=list'); await foto('12_lista_incidencias');
-  await ir('/web#action=fleet_rutas.action_fleet_metricas&view_type=list'); await foto('13_lista_metricas');
   await tamano(390, 844, true);
   await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 10000);
   await clic('.tb_nav_item', 'Indicadores'); await foto('14_panel_movil');

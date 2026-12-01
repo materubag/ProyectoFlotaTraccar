@@ -60,18 +60,6 @@
                            statusbar_colors='{"cancelado": "danger"}'/>
                 </header>
                 <sheet>
-                    <div class="oe_button_box" name="button_box">
-                        <button name="%(action_fleet_metricas)d"
-                                type="action"
-                                class="oe_stat_button"
-                                icon="fa-bar-chart"
-                                attrs="{'invisible': [('estado', 'not in', ['completado', 'en_curso'])]}"
-                                context="{'search_default_recorrido_id': active_id}">
-                            <div class="o_stat_info">
-                                <span class="o_stat_text">Métricas</span>
-                            </div>
-                        </button>
-                    </div>
 
                     <widget name="web_ribbon" title="En Curso" bg_color="bg-info"
                             attrs="{'invisible': [('estado', '!=', 'en_curso')]}"/>
