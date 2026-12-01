@@ -7,7 +7,6 @@ import json
 import logging
 import math
 from datetime import datetime, timedelta
-import pytz
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 

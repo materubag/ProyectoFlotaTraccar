@@ -108,6 +108,16 @@ body.o_trazabus .o_main_navbar .o_menu_brand::after {
   }
 }
 
+/* Fichas: paginador, Acción y Nuevo juntos a la derecha. */
+@media (min-width: 768px) {
+  body.o_trazabus .o_form_view .o_control_panel .o_cp_top .o_cp_bottom_right {
+    flex: 0 0 auto; width: auto; margin-left: auto; justify-content: flex-end !important; gap: 8px;
+  }
+  body.o_trazabus .o_form_view .o_control_panel .o_cp_pager { order: 0; margin: 0 8px 0 0; }
+  body.o_trazabus .o_form_view .o_control_panel .o_cp_action_menus { order: 1; margin: 0; }
+  body.o_trazabus .o_form_view .o_control_panel .o_cp_top .o_form_button_create { order: 2; margin: 0; }
+}
+
 /* Ajustes de Flota tiene una sola sección: sobra la columna de pestañas. */
 .o_fleet_settings .settings_tab { display: none !important; }
 
@@ -119,3 +129,9 @@ body.o_trazabus .o_main_navbar .o_menu_brand::after {
 .o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_right { display: none; }
 .o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_top_left,
 .o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_left { flex: 0 1 auto; width: auto; }
+
+/* Contadores de mensajes y actividades: azul de Traza bus en vez del verde de Odoo. */
+body.o_trazabus .o_main_navbar .o_menu_systray .badge {
+  background: var(--bl, #0057ff) !important;
+  color: #fff !important;
+}

@@ -308,7 +308,7 @@ def point_to_segment_distance_m(lat_p: float, lon_p: float,
     by = (lat_b - lat_a) * scale_lat
 
     seg_len_sq = bx * bx + by * by
-    if seg_len_sq == 0.0:
+    if seg_len_sq < 1e-9:  # metros al cuadrado
         # El segmento degenera en un punto
         return haversine_distance_m(lat_p, lon_p, lat_a, lon_a)
 

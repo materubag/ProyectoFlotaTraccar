@@ -68,14 +68,26 @@ class FleetCumplimientoParada(models.Model):
         string='Tipo de Parada',
         store=True,
     )
-    hora_prevista_str = fields.Char(
-        related='parada_id.hora_prevista_str',
+    puntual = fields.Boolean(string='Puntual', compute='_compute_puntual')
+    hora_programada = fields.Datetime(
         string='Hora Programada',
+        compute='_compute_hora_programada',
     )
     radio_proximidad_m = fields.Float(
         related='parada_id.radio_proximidad_m',
         string='Radio (m)',
     )
+
+    @api.depends('cumplida', 'retraso_min', 'parada_id.tolerancia_min')
+    def _compute_puntual(self):
+        for rec in self:
+            rec.puntual = rec.estado_cumplimiento() == 'puntual'
+
+    @api.depends('recorrido_id.fecha_inicio', 'parada_id.minutos_desde_salida')
+    def _compute_hora_programada(self):
+        for rec in self:
+            rec.hora_programada = (rec.recorrido_id.hora_programada(rec.parada_id)
+                                   if rec.recorrido_id.fecha_inicio and rec.parada_id else False)
 
     @api.depends('recorrido_id', 'parada_id')
     def _compute_display_name(self):

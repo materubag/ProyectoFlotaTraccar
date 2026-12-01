@@ -1,0 +1,28 @@
+
+id    ok esperado                     obtenido                     caso
+--    -- --------                     --------                     ----
+E1  True {200, 33 34 35 36}           {200, 33 34 35 36}           Guardar sin cambios conserva las paradas
+E2  True {33 34 35 36, Nuevo nombre}  {33 34 35 36, Nuevo nombre}  Renombrar conserva la parada
+E3  True {200, 4}                     {200, 4}                     Mover una parada con historial guarda
+E4  True {False, -1.25}               {False, -1.25}               La anterior queda archivada con sus coordenadas
+E5  True True                         True                         El recorrido conserva sus paradas originales
+E6  True {37, 39, 40, 41}             {37, 39, 40, 41}             Un recorrido nuevo usa las paradas actuales
+E7  True 4                            4                            El total cuenta solo las activas
+E8  True {200, 3, True, False}        {200, 3, True, False}        Quitar una parada con historial la archiva
+E9  True {200, 4}                     {200, 4}                     Agregar una parada
+E10 True False                        False                        Quitar una parada sin historial la borra
+E11 True {400, Ruta E11, 47 48 49 50} {400, Ruta E11, 47 48 49 50} Con recorrido en curso se rechaza y no cambia nada
+E12 True {200, Nombre permitido}      {200, Nombre permitido}      En curso se puede renombrar la ruta
+E13 True True                         True                         Edición directa de una parada con historial se rechaza
+E14 True Otro nombre                  Otro nombre                  Se permite cambiar el nombre
+E15 True {True, False}                {True, False}                Borrado directo con historial archiva
+E16 True {0, 0}                       {0, 0}                       Tolerancia cero se respeta
+E17 True {400, Ruta cero, 2}          {400, Ruta cero, 2}          Datos inválidos: error 400 sin cambios
+
+
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

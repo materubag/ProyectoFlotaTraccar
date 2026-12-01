@@ -4,15 +4,16 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__"><meta name="roles" content="__ROLES__"><meta name="password-pending" content="__PENDING__">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Mi Ruta · Flota</title>
+  <meta name="apple-mobile-web-app-title" content="Traza bus">
+  <title>Traza bus</title>
   <link rel="manifest" href="/flota/manifest.webmanifest">
   <link rel="icon" href="/fleet_rutas/static/mobile/icon.svg?v=trazabus-3" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/fleet_rutas/static/mobile/icon-192.png?v=trazabus-3">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  <link rel="stylesheet" href="/fleet_rutas/static/lib/leaflet/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link rel="stylesheet" href="/web/static/src/libs/fontawesome/css/font-awesome.css">
   <link rel="stylesheet" href="/fleet_rutas/static/mobile/app.css?v=__VERSION__">
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  <script defer src="/fleet_rutas/static/lib/leaflet/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script defer src="/fleet_rutas/static/mobile/logic.js?v=__VERSION__"></script>
   <script defer src="/fleet_rutas/static/mobile/app.js?v=__VERSION__"></script>
@@ -20,10 +21,11 @@
   <script defer src="/fleet_rutas/static/mobile/driver.js?v=__VERSION__"></script>
   <script defer src="/fleet_rutas/static/mobile/driver_history.js?v=__VERSION__"></script>
   <script defer src="/fleet_rutas/static/mobile/driver_week.js?v=__VERSION__"></script>
+  <script defer src="/fleet_rutas/static/mobile/reports.js?v=__VERSION__"></script>
 </head>
 <body>
   <header class="header">
-    <a class="brand" href="/flota/app"><img src="/fleet_rutas/static/mobile/icon.svg?v=trazabus-3" alt="" width="36" height="36"><span>Mi Ruta<small id="greeting">Transporte universitario</small></span></a>
+    <a class="brand" href="/flota/app"><img src="/fleet_rutas/static/mobile/icon.svg?v=trazabus-3" alt="" width="36" height="36"><span>Traza bus<small id="greeting">Transporte universitario</small></span></a>
     <div class="header-actions"><button id="install" type="button" hidden><i class="fa fa-download" aria-hidden="true"></i>Instalar</button><a id="logout" href="/web/session/logout?redirect=/web/login"><i class="fa fa-sign-out" aria-hidden="true"></i>Salir</a></div>
   </header>
   <p id="connection" class="connection" role="status">Conectando…</p>
@@ -34,9 +36,9 @@
       <h1 id="account-title">Crea tu contraseña</h1>
       <p>Entraste con una contraseña temporal. Elige una propia para continuar.</p>
       <form id="password-form" class="notice-card report">
-        <label>Contraseña temporal<input type="password" id="current-password" autocomplete="current-password" required></label>
-        <label>Contraseña nueva (mínimo 8 caracteres)<input type="password" id="new-password" autocomplete="new-password" minlength="8" required></label>
-        <label>Repite la contraseña nueva<input type="password" id="repeat-password" autocomplete="new-password" minlength="8" required></label>
+        <label><span>Contraseña temporal <span class="req" aria-hidden="true">*</span></span><input type="password" id="current-password" autocomplete="current-password" required></label>
+        <label><span>Contraseña nueva (mínimo 8 caracteres) <span class="req" aria-hidden="true">*</span></span><input type="password" id="new-password" autocomplete="new-password" minlength="8" required></label>
+        <label><span>Repite la contraseña nueva <span class="req" aria-hidden="true">*</span></span><input type="password" id="repeat-password" autocomplete="new-password" minlength="8" required></label>
         <button type="submit" id="save-password">Guardar contraseña</button>
       </form>
     </section>
@@ -151,8 +153,35 @@
       <div id="history-list" class="cards"></div>
       <button type="button" id="more" hidden>Cargar más</button>
     </section>
+    <section id="reports" class="view" aria-labelledby="reports-title" hidden>
+      <h1 id="reports-title">Reportes del usuario en tiempo real</h1>
+      <p id="reports-scope" class="muted">Últimos 30 días. Solo datos reales.</p>
+      <div class="buttons report-actions">
+        <button id="reports-refresh" type="button" class="secondary"><i class="fa fa-refresh" aria-hidden="true"></i>Actualizar</button>
+        <a id="reports-pdf" class="button" href="/flota/reportes.pdf" download><i class="fa fa-file-pdf-o" aria-hidden="true"></i>Descargar PDF</a>
+      </div>
+      <p id="reports-status" role="status">Preparando reportes…</p>
+      <div id="reports-kpis" class="reports-kpis"></div>
+      <h2>Ubicación e historial en el mapa</h2>
+      <p class="muted">Tu teléfono y los buses son ubicaciones distintas. La ubicación del teléfono no se envía ni se guarda.</p>
+      <div class="buttons"><button id="reports-locate" type="button" class="secondary">Mostrar mi ubicación</button><button id="reports-stop-location" type="button" class="secondary" hidden>Dejar de compartir en este mapa</button></div>
+      <p id="reports-location-note" class="muted" role="status">Puedes consultar los reportes sin activar tu ubicación.</p>
+      <label for="reports-map-trip">Ver en el mapa</label>
+      <select id="reports-map-trip"><option value="">Ubicaciones actuales</option></select>
+      <div id="reports-map" class="driver-map" aria-label="Tu ubicación y buses autorizados"></div>
+      <p id="reports-map-note" class="muted" role="status"></p>
+      <div id="reports-buses" class="cards"></div>
+      <h2>Gráficos estadísticos</h2>
+      <div id="reports-charts" class="reports-charts"></div>
+      <div class="notice-card"><h2>Métricas de Grafana</h2><p id="reports-grafana-status" role="status">Consultando…</p><div id="reports-grafana-kpis" class="reports-kpis"></div></div>
+      <h2>Historial de viajes</h2>
+      <p class="muted">20 recorridos más recientes del período. Selecciona uno para ver su trazado GPS en el mapa.</p>
+      <div id="reports-history" class="cards"></div>
+      <button id="reports-all-history" type="button" class="secondary">Ver historial completo</button>
+    </section>
   </main>
   <nav class="bottom-nav" aria-label="Secciones">
+    <button type="button" data-view="reports"><i class="fa fa-bar-chart" aria-hidden="true"></i><span>Reportes</span></button>
     <button type="button" data-view="shift" data-role="driver" hidden><i class="fa fa-calendar-check-o" aria-hidden="true"></i><span>Mi turno</span></button>
     <button type="button" data-view="live" data-role="driver" hidden><i class="fa fa-location-arrow" aria-hidden="true"></i><span>Seguimiento</span></button>
     <button type="button" data-view="week" data-role="driver" hidden><i class="fa fa-calendar" aria-hidden="true"></i><span>Horario</span></button>

@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { byRoute, incidentsByType, periodRange, resolveOrigin, selectTrips, summarize, toDate } from "@fleet_rutas/js/dashboard_metrics";
+import {withoutFalseDelays, byRoute, incidentsByType, periodRange, resolveOrigin, selectTrips, summarize, toDate } from "@fleet_rutas/js/dashboard_metrics";
 import { buildQualityBoard } from "@fleet_rutas/js/quality_data";
 import { buildTransportBoard, buildIntegrationBoard } from "@fleet_rutas/js/transport_data";
 
@@ -8,7 +8,7 @@ export const PALETTE = ["#0057ff", "#0f9d76", "#7c3aed", "#e8710a", "#32a8c8", "
 export const STATUS = {met: {label:"En meta",color:"#198038"}, risk:{label:"En riesgo",color:"#b28600"},
     missed:{label:"Fuera de meta",color:"#da1e28"}, unknown:{label:"Sin muestra",color:"#6f6f6f"}};
 export const INCIDENT_TYPES = {retraso:"Retraso",parada_omitida:"Parada omitida",desviacion:"Desvío",
-    incompleto:"Recorrido incompleto",senal_perdida:"Pérdida de señal",velocidad:"Exceso de velocidad"};
+    incompleto:"Recorrido incompleto",senal_perdida:"Pérdida de señal",velocidad:"Exceso de velocidad",novedad:"Novedad del conductor"};
 export const METRIC_DEFS = [
     {field:"pct_cumplimiento_ruta",label:"Cumplimiento",unit:"%",target:95,better:1,group:"rutas"},
     {field:"pct_puntualidad",label:"Puntualidad",unit:"%",target:95,better:1,group:"rutas"},
@@ -57,10 +57,23 @@ export function groupTrend(trips, metrics, incidents, grain="day") {
         if(!groups.has(key))groups.set(key,[]);
         groups.get(key).push(t);
     }
-    return [...groups.keys()].sort().map(key=>({key,label:grain==="day"?key.slice(8)+"/"+key.slice(5,7):grain==="month"?key.slice(5)+"/"+key.slice(0,4):key,...summarize(groups.get(key),metrics,incidents)}));
+    return [...groups.keys()].sort((a,b)=>a.localeCompare(b)).map(key=>({key,label:grain==="day"?key.slice(8)+"/"+key.slice(5,7):grain==="month"?key.slice(5)+"/"+key.slice(0,4):key,...summarize(groups.get(key),metrics,incidents)}));
+}
+/** Mediciones de cada recorrido calculadas solo con su visita a la parada indicada. */
+function atStop(data, stop) {
+    const checks=(data.checks||[]).filter(c=>c.parada_id[0]===stop), byTrip=new Map();
+    for(const c of checks){if(!byTrip.has(c.recorrido_id[0]))byTrip.set(c.recorrido_id[0],[]);byTrip.get(c.recorrido_id[0]).push(c);}
+    const metrics=data.metrics.filter(m=>byTrip.has(m.recorrido_id[0])).map(m=>{
+        const own=byTrip.get(m.recorrido_id[0]), visited=own.filter(c=>c.cumplida);
+        const share=list=>list.length/own.length*100;
+        return {...m,pct_paradas_cumplidas:share(visited),pct_cumplimiento_ruta:share(visited),pct_puntualidad:share(own.filter(c=>c.puntual)),
+            retraso_promedio_min:visited.length?visited.reduce((sum,c)=>sum+Math.max(0,c.retraso_min),0)/visited.length:null};
+    });
+    return {...data,checks,metrics};
 }
 /** Una cohorte alimenta todos los gráficos, metas y el PDF. No modifica métricas persistidas. */
 export function buildAnalysis(data, filters, now=Date.now()) {
+    data={...data,metrics:withoutFalseDelays(data.metrics)};
     const goals=normalizeGoals(filters.goals); const quality=filters.tab==="calidad";
     const grain=["day","month","year"].includes(filters.grain)?filters.grain:"day";
     const defs=METRIC_DEFS.filter(d=>d.group===(quality?"calidad":"rutas"));
@@ -71,11 +84,15 @@ export function buildAnalysis(data, filters, now=Date.now()) {
         return (!filters.year||key.slice(0,4)===String(filters.year)) && (!filters.month||key.slice(5,7)===String(filters.month).padStart(2,"0")) &&
             (!filters.day||key===filters.day) && (!filters.vehicle||t.vehicle_id?.[0]===Number(filters.vehicle)) && (!filters.from||key>=filters.from) && (!filters.to||key<=filters.to) && (!filters.tripState||t.estado===filters.tripState);
     });
+    if(filters.trip)trips=trips.filter(t=>t.id===Number(filters.trip));
     if(filters.incident){const ids=new Set(data.incidents.filter(i=>i.tipo===filters.incident).map(i=>i.recorrido_id[0]));trips=trips.filter(t=>ids.has(t.id));}
     if(filters.goalFilter && filters.goalFilter!=="all") {
         const rows=new Map(data.metrics.map(m=>[m.recorrido_id[0],m]));
         trips=trips.filter(t=>goalState(metricValue(rows.get(t.id),goalDef),goals[goalDef.field],goalDef.better)===filters.goalFilter);
     }
+    // La parada elegida limita el análisis a sus visitas; el gráfico de paradas conserva todas para poder cambiar.
+    const stop=filters.tab==="paradas"?Number(filters.stop)||0:0, stopCohort=trips, allChecks=data.checks||[];
+    if(stop){data=atStop(data,stop);const visited=new Set(data.checks.map(c=>c.recorrido_id[0]));trips=trips.filter(t=>visited.has(t.id));}
     const summary=summarize(trips,data.metrics,data.incidents);
     const allRoutes=byRoute(data.routes.filter(r=>!filters.route||r.id===Number(filters.route)),trips,data.metrics,data.incidents);
     // Las comparaciones por ruta solo incluyen las que tienen mediciones.
@@ -100,7 +117,7 @@ export function buildAnalysis(data, filters, now=Date.now()) {
     const validated=measured.filter(m=>m.deteccion_validada).length;
     const synced=measured.filter(m=>m.calidad_sync_disponible).length;
     const qualityBoard=quality?buildQualityBoard({data,trips,measured,routes,trend,defs,goals,palette:PALETTE,status:STATUS,classify:goalState,grain}):null;
-    const transport=buildTransportBoard({data,trips,measured,routes,trend,stateRows,filters,palette:PALETTE,types:INCIDENT_TYPES,goals,classify:goalState,localDay,now});
+    const transport=buildTransportBoard({data,trips,measured,routes,trend,stateRows,filters,palette:PALETTE,types:INCIDENT_TYPES,goals,classify:goalState,localDay,now,stop,stopCohort,allChecks});
     const integration=quality?buildIntegrationBoard({logs:data.syncs,filters,palette:PALETTE,localDay,now}):null;
     if(integration)integration.chart.facts=integration.facts;
     return {origin,summary,cards:transport.cards||cards,goalDef,goals,grain,

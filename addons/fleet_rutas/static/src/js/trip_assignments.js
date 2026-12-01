@@ -3,7 +3,7 @@
 import { Component, onWillStart, useState, xml } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import {
-  duration, groupTrips, nextSlot, problems, routeStops, schedule, toDate, toLocalInput, toOdoo,
+  duration, groupTrips, nextSlot, problems, routeStops, worthShowing, schedule, toDate, toLocalInput, toOdoo,
 } from "@fleet_rutas/js/assignment_logic";
 import { TripTimetable } from "@fleet_rutas/js/trip_timetable";
 
@@ -147,7 +147,7 @@ export class TripAssignments extends Component {
     return list.filter((p) => p.includes("ya está asignado"));
   }
   others(list) {
-    return list.filter((p) => !p.includes("ya está asignado"));
+    return worthShowing(list.filter((p) => !p.includes("ya está asignado")));
   }
   setRepeat(value) {
     this.state.repeat = value;
@@ -269,17 +269,17 @@ TripAssignments.template = xml/* xml */`
         </div>
         <p class="lb" t-if="readonly">Un recorrido iniciado no se puede modificar.</p>
         <fieldset class="as_fields" t-att-disabled="readonly or state.busy">
-          <label>Ruta *<select name="ruta" t-on-change="(ev) => this.set('routeId', ev.target.value)">
+          <label><span>Ruta <span class="req" aria-hidden="true">*</span></span><select name="ruta" t-on-change="(ev) => this.set('routeId', ev.target.value)">
             <option value="">Elegir ruta…</option>
             <option t-foreach="activeRoutes" t-as="r" t-key="r.id" t-att-value="r.id" t-att-selected="state.form.routeId == r.id" t-esc="r.name" />
           </select></label>
-          <label>Vehículo *<select name="vehiculo" t-on-change="(ev) => this.set('vehicleId', ev.target.value)">
+          <label><span>Vehículo <span class="req" aria-hidden="true">*</span></span><select name="vehiculo" t-on-change="(ev) => this.set('vehicleId', ev.target.value)">
             <option value="">Elegir vehículo…</option>
             <option t-foreach="vehicles" t-as="v" t-key="v.id" t-att-value="v.id" t-att-selected="state.form.vehicleId == v.id" t-esc="vehicleName(v)" />
           </select></label>
-          <label>Salida *<input name="salida" type="datetime-local" t-att-value="state.form.start" t-on-change="(ev) => this.set('start', ev.target.value)" /></label>
-          <label>Conductor<select name="conductor" t-on-change="(ev) => this.set('driverId', ev.target.value)">
-            <option value="">Sin conductor</option>
+          <label><span>Salida <span class="req" aria-hidden="true">*</span></span><input name="salida" type="datetime-local" t-att-value="state.form.start" t-on-change="(ev) => this.set('start', ev.target.value)" /></label>
+          <label><span>Conductor <span class="req" aria-hidden="true">*</span></span><select name="conductor" t-on-change="(ev) => this.set('driverId', ev.target.value)">
+            <option value="">Elegir conductor…</option>
             <option t-foreach="state.drivers" t-as="u" t-key="u.id" t-att-value="u.id" t-att-selected="state.form.driverId == u.id" t-esc="u.name" />
           </select></label>
         </fieldset>
@@ -287,9 +287,14 @@ TripAssignments.template = xml/* xml */`
           <b><i class="fa fa-exclamation-circle" aria-hidden="true" /> Horario ocupado: no se puede guardar</b>
           <ul><li t-foreach="conflicts(d.problems)" t-as="p" t-key="p" t-esc="p" /></ul>
         </div>
-        <ul class="as_problems" role="status" t-if="others(d.problems).length">
-          <li t-foreach="others(d.problems)" t-as="p" t-key="p" t-esc="p" />
-        </ul>
+        <div class="as_problems" role="status" t-if="others(d.problems).length">
+          <i class="fa fa-info-circle" aria-hidden="true" />
+          <div>
+            <ul>
+              <li t-foreach="others(d.problems)" t-as="p" t-key="p" t-esc="p" />
+            </ul>
+          </div>
+        </div>
         <p t-if="state.message" t-att-class="state.failed ? 'as_message error' : 'as_message'" t-att-role="state.failed ? 'alert' : 'status'" t-esc="state.message" />
         <div class="g g4" t-if="d.end">
           <div><span class="lb">Llegada estimada</span><b t-esc="moment(d.end)" /></div>

@@ -31,7 +31,7 @@
     <record id="menu_fleet_recorridos_action" model="ir.ui.menu">
         <field name="name">Programar recorridos</field>
         <field name="parent_id" ref="fleet.menu_root" />
-        <field name="sequence">5</field>
+        <field name="sequence">4</field>
         <field name="active" eval="True" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
         <field name="action" ref="action_fleet_tab_asignaciones" />
@@ -39,7 +39,7 @@
     <record id="menu_fleet_incidencias_action" model="ir.ui.menu">
         <field name="name">Incidencias</field>
         <field name="parent_id" ref="fleet.menu_root" />
-        <field name="sequence">7</field>
+        <field name="sequence">6</field>
         <field name="active" eval="True" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
         <field name="action" ref="action_fleet_incidencia" />
@@ -79,7 +79,7 @@
     <record id="fleet.fleet_vehicle_menu" model="ir.ui.menu">
         <field name="name">Vehículos</field>
         <field name="parent_id" ref="fleet.menu_root" />
-        <field name="sequence">3</field>
+        <field name="sequence">5</field>
         <field name="active" eval="True" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
     </record>
@@ -154,7 +154,10 @@
         <field name="active" eval="False" />
     </record>
     <record id="fleet.fleet_vehicle_action" model="ir.actions.act_window">
-        <field name="view_mode">tree,kanban,form,pivot,activity</field>
+        <field name="view_mode">tree,kanban,form</field>
+    </record>
+    <record id="fleet.fleet_vehicle_model_brand_action" model="ir.actions.act_window">
+        <field name="view_mode">tree,kanban,form</field>
     </record>
     <record id="action_fleet_tab_monitoreo" model="ir.actions.client">
         <field name="name">Monitoreo GPS</field>
@@ -197,7 +200,7 @@
     <record id="menu_tb_rutas" model="ir.ui.menu">
         <field name="name">Rutas y paradas</field>
         <field name="parent_id" ref="fleet.menu_root" />
-        <field name="sequence">4</field>
+        <field name="sequence">3</field>
         <field name="active" eval="True" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
         <field name="action" ref="action_fleet_tab_rutas" />
@@ -205,7 +208,7 @@
     <record id="menu_tb_historial" model="ir.ui.menu">
         <field name="name">Historial</field>
         <field name="parent_id" ref="fleet.menu_root" />
-        <field name="sequence">6</field>
+        <field name="sequence">7</field>
         <field name="active" eval="True" />
         <field name="groups_id" eval="[(6,0,[ref('fleet.fleet_group_user')])]" />
         <field name="action" ref="action_fleet_tab_historial" />

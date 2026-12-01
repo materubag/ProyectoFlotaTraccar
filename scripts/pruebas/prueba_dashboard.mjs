@@ -73,6 +73,22 @@ caso('el gráfico por ruta no dibuja como cero lo que no se midió', () => {
   assert.deepEqual(g.groups[0].bars.map((b) => b.label), ['50.0 %', 'Sin muestra', '120.0 %']);
   assert.deepEqual(g.groups[0].bars.map((b) => b.width), [50, 0, 100]);
 });
+caso('el PDF del resumen lleva las cifras de la pantalla y respeta lo que falta', () => {
+  const board = { summary: { trips: 2, measured: 1, incidents: 3, pct_puntualidad: 80, retraso_promedio_min: null },
+    cards: [{ name: 'Puntualidad', change: { text: '▲ 5.0 frente al período anterior' } }], quality: [], series: m.SERIES,
+    routes: [{ id: 1, name: 'A', measured: 1, trips: 2, pct_puntualidad: 80, incidents: 3 }],
+    chart: { groups: [{ id: 1, name: 'A', bars: [{ value: 50 }, { value: 80 }, { value: null }] }] },
+    incidentBars: [{ type: 'retraso', name: 'Retraso', count: 3 }], trend: [], pending: [], pendingTotal: 0, recent: [] };
+  const r = m.summaryReport(board, { filters: ['A'], updated: '10:00', text: {} });
+  assert.equal(r.page, 'resumen');
+  assert.equal(r.cards.length, 12);
+  assert.deepEqual([r.cards[1].value, r.cards[1].unit, r.cards[1].detail], [80, '%', 'Sube 5.0 frente al período anterior']);
+  assert.deepEqual([r.cards[2].value, r.cards[2].unit], [null, '']);
+  assert.equal(r.cards[7].value, 3);
+  assert.deepEqual(r.charts[0].rows[0].values, [50, 80, null]);
+  assert.equal(r.charts.length, 6);
+  assert.equal(r.charts[3].rows[0].values[4], 'Sin muestra');
+});
 let fallos = 0;
 for (const [nombre, fn] of casos) {
   try { fn(); console.log('ok  ', nombre); } catch (e) { fallos++; console.log('FALLA', nombre, e.message); }

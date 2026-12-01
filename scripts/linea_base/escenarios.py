@@ -34,7 +34,7 @@ def nueva_ruta(codigo):
     for i, (x, minuto) in enumerate(zip(cfg['paradas_x_m'], cfg['paradas_minuto'])):
         lat, lon = geo(x, 0)
         env['fleet.parada'].create({'name': 'P%d' % (i + 1), 'ruta_id': ruta.id, 'secuencia': i + 1,
-                                    'latitud': lat, 'longitud': lon, 'hora_prevista': 8 + minuto / 60,
+                                    'latitud': lat, 'longitud': lon, 'minutos_desde_salida': minuto,
                                     'radio_proximidad_m': cfg['radio_parada_m'],
                                     'tolerancia_min': cfg['tolerancia_min']})
     return ruta

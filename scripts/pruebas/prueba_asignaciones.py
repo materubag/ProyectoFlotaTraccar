@@ -10,7 +10,8 @@ assert env.cr.dbname == 'prueba_flota', 'Solo se permite la base temporal prueba
 resultados = []
 marca = env['fleet.vehicle.model.brand'].create({'name': 'AS'})
 modelo = env['fleet.vehicle.model'].create({'name': 'AS', 'brand_id': marca.id})
-Rec = env['fleet.recorrido']
+# Las reglas de horario se prueban sin conductor; su obligatoriedad se comprueba aparte.
+Rec = env['fleet.recorrido'].with_context(sin_conductor=True)
 ahora = fields.Datetime.now().replace(microsecond=0)
 
 
@@ -25,7 +26,7 @@ def ruta(codigo, paradas=3):
     for i in range(paradas):
         env['fleet.parada'].create({'name': 'P%d' % i, 'ruta_id': r.id, 'secuencia': i + 1,
                                     'latitud': -1.25, 'longitud': -78.62 + i / 100,
-                                    'hora_prevista': 8 + i / 4, 'radio_proximidad_m': 50})
+                                    'minutos_desde_salida': i * 15, 'radio_proximidad_m': 50})
     return r
 
 

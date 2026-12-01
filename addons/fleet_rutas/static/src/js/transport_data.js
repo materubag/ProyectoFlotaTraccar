@@ -9,14 +9,14 @@ export function percentile(values, p) {
     return sorted[Math.floor(index)] + (sorted[Math.ceil(index)] - sorted[Math.floor(index)]) * (index % 1);
 }
 
-function transportBoard({data, trips, measured, routes, trend, stateRows, filters, palette, types, goals, classify, localDay, now}) {
+function transportBoard({data, trips, measured, routes, trend, stateRows, filters, palette, types, goals, classify, localDay, now, stop = 0, stopCohort = trips, allChecks = data.checks || []}) {
     const ids = new Set(trips.map(t => t.id)), tripMap = new Map(trips.map(t => [t.id, t]));
     const vehicleMap = new Map((data.vehicles || []).map(v => [v.id, v.license_plate || v.display_name]));
     const events = data.incidents.filter(i => ids.has(i.recorrido_id[0]));
     const grain = ["day", "month", "year"].includes(filters.grain) ? filters.grain : "day";
     const dateKey = value => localDay(value).slice(0, grain === "year" ? 4 : grain === "month" ? 7 : 10);
     const dateLabel = key => grain === "day" ? key.slice(8) + "/" + key.slice(5, 7) : grain === "month" ? key.slice(5) + "/" + key.slice(0, 4) : key;
-    const card = (label, value, unit = "", color = palette[0]) => ({label, value, unit, color});
+    const card = (label, value, unit = "", color = palette[0]) => ({field: label, label, value, unit, color});
     if (filters.tab === "rutas") {
         const durations = routes.map(route => {
             const paired = measured.filter(m => tripMap.get(m.recorrido_id[0]).ruta_id[0] === route.id).map(m => {
@@ -51,10 +51,11 @@ function transportBoard({data, trips, measured, routes, trend, stateRows, filter
             const rank = value => {const n = levels.findIndex(s => s.key === value); return n < 0 ? 4 : n;};
             return rank(a.severidad) - rank(b.severidad) || toDate(a.timestamp) - toDate(b.timestamp);
         });
-        const dates = [...new Set(events.map(i => dateKey(i.timestamp)))].sort();
+        const dates = [...new Set(events.map(i => dateKey(i.timestamp)))].sort((a, b) => a.localeCompare(b));
+        const detected = events.filter(i => i.tipo !== "novedad");
         return {cards: [card("Incidencias", events.length), card("Críticas pendientes", pending.filter(i => i.severidad === "critica").length, "", "#a2191f"),
             card("Resueltas", events.length ? events.filter(i => i.resuelta).length / events.length * 100 : null, "%", palette[1]),
-            card("Validación confirmada", events.filter(i => ["verdadero", "falso"].includes(i.validacion)).length, "de " + events.length, palette[2])],
+            card("Validación confirmada", detected.filter(i => ["verdadero", "falso"].includes(i.validacion)).length, "de " + detected.length, palette[2])],
             facts: [{label: "Pendientes", value: pending.length, unit: ""}], charts: [
                 {id: "incident_severity", title: "Incidencias por tipo y severidad", kind: "stacked", unit: "eventos", dimension: "incident", series: levels,
                     rows: Object.entries(types).map(([key, label]) => ({key, label, short: label, values: levels.map(s => events.filter(i => i.tipo === key && (s.key === "unknown" ? !levels.slice(0, 4).some(l => l.key === i.severidad) : i.severidad === s.key)).length)})),
@@ -73,12 +74,12 @@ function transportBoard({data, trips, measured, routes, trend, stateRows, filter
     if (filters.tab === "paradas") {
         const finalIds = new Set(trips.filter(t => ["completado", "con_incidencias"].includes(t.estado)).map(t => t.id));
         const checks = (data.checks || []).filter(c => finalIds.has(c.recorrido_id[0]));
-        const grouped = new Map();
-        for (const c of checks) {if (!grouped.has(c.parada_id[0])) grouped.set(c.parada_id[0], []); grouped.get(c.parada_id[0]).push(c);}
+        const grouped = new Map(), cohort = new Map(stopCohort.filter(t => ["completado", "con_incidencias"].includes(t.estado)).map(t => [t.id, t]));
+        for (const c of allChecks.filter(c => cohort.has(c.recorrido_id[0]))) {if (!grouped.has(c.parada_id[0])) grouped.set(c.parada_id[0], []); grouped.get(c.parada_id[0]).push(c);}
         const stopRows = [...grouped].map(([id, selected]) => {
             const visited = selected.filter(c => c.cumplida), delay = mean(visited.map(c => Math.max(0, c.retraso_min)));
-            const trip = tripMap.get(selected[0].recorrido_id[0]);
-            return {key: String(id), filterKey: String(trip.ruta_id[0]), label: selected[0].parada_id[1], delay,
+            const trip = cohort.get(selected[0].recorrido_id[0]);
+            return {key: String(id), filterKey: String(id), label: selected[0].parada_id[1], delay,
                 values: [selected[0].parada_id[1], short(trip.ruta_id[1]), textValue(delay) + (delay === null ? "" : " min"), textValue((selected.length - visited.length) / selected.length * 100) + " %", String(selected.length)]};
         }).sort((a, b) => (b.delay ?? -1) - (a.delay ?? -1));
         const maxDelay = Math.max(1, ...stopRows.map(r => r.delay || 0));
@@ -90,7 +91,7 @@ function transportBoard({data, trips, measured, routes, trend, stateRows, filter
             card("Omisiones registradas", checks.length - visited.length, "", palette[3]),
             card("Retraso en visitas", mean(visited.map(c => Math.max(0, c.retraso_min))), "min", palette[2])],
             facts: [{label: "Rutas", value: routes.length, unit: ""}, {label: "Vehículos", value: vehicles.length, unit: ""}], charts: [
-                {id: "stop_hotspots", title: "Paradas que concentran retrasos", kind: "table", unit: "", dimension: "route", columns: ["Parada", "Ruta", "Retraso medio", "Omitidas", "Evaluaciones"], rows: stopRows.slice(0, 8),
+                {id: "stop_hotspots", title: "Paradas que concentran retrasos", kind: "table", unit: "", dimension: "stop", columns: ["Parada", "Ruta", "Retraso medio", "Omitidas", "Evaluaciones"], rows: stopRows.slice(0, 8),
                     note: "Hasta 8 paradas. Solo evaluaciones de recorridos finalizados; ausencia de evaluación no se considera omisión. Retraso positivo de visitas; los adelantos cuentan como 0."},
                 {id: "vehicle_route", title: "Puntualidad por vehículo y ruta", kind: "heatmap", rowLabel: "Vehículo", unit: "%", dimension: "vehicle", columns,
                     rows: vehicles.map(v => ({key: String(v.id), label: v.display_name || v.license_plate, short: v.license_plate || v.display_name,
@@ -113,7 +114,7 @@ export function buildIntegrationBoard({logs = [], filters, palette, localDay, no
     });
     const finished = selected.filter(s => ["completado", "error"].includes(s.estado));
     const completed = finished.filter(s => s.estado === "completado");
-    const dates = [...new Set(finished.map(s => localDay(s.fecha_inicio)))].sort();
+    const dates = [...new Set(finished.map(s => localDay(s.fecha_inicio)))].sort((a, b) => a.localeCompare(b));
     const globalNote='Ámbito global: solo fecha; no responde a ruta, vehículo ni origen de recorrido.';
     const extraCharts=[
         {id:'integration_success',title:'Estado de los intentos de sincronización',kind:'donut',unit:'intentos',dimension:'',rows:[{key:'ok',label:'Completados',value:completed.length,color:palette[0]},{key:'error',label:'Con error',value:finished.length-completed.length,color:'#d13438'},{key:'running',label:'En proceso',value:selected.length-finished.length,color:palette[4]}],note:globalNote},
@@ -131,7 +132,7 @@ export function buildIntegrationBoard({logs = [], filters, palette, localDay, no
 
 /** Presentación gráfica: conserva denominadores y fechas del análisis original. */
 export function buildTransportBoard(args) {
-    const board=transportBoard(args), {filters,palette,trips,measured,localDay}=args;
+    const board=transportBoard(args), {filters,palette,trips,measured,localDay,stop}=args;
     if(filters.tab==='incidencias') {
         const c=board.charts.find(c=>c.id==='incident_pending');
         c.kind='bar';c.title='Antigüedad de incidencias pendientes';c.unit='días';
@@ -139,7 +140,15 @@ export function buildTransportBoard(args) {
     }
     if(filters.tab==='paradas') {
         const stops=board.charts.find(c=>c.id==='stop_hotspots');stops.kind='bar';stops.unit='min';
-        stops.rows=stops.rows.map(r=>({...r,value:r.delay,color:r.delay>3?'#d13438':palette[0]}));
+        // Paradas con el mismo nombre (otra ruta, o una versión anterior de la misma) deben distinguirse.
+        const names=stops.rows.map(r=>r.label), seen=new Map();
+        stops.rows=stops.rows.map(r=>{
+            if(names.filter(n=>n===r.label).length<2)return r;
+            const label=r.label+' · '+r.values[1], n=(seen.get(label)||0)+1;seen.set(label,n);
+            return {...r,label:n>1?label+' ('+n+')':label};
+        });
+        stops.rows=stops.rows.map(r=>({...r,value:r.delay,color:stop&&r.key!==String(stop)?'#c8cfdb':r.delay>3?'#d13438':palette[0]}));
+        stops.note+=' Seleccione una parada para filtrar el tablero; otra vez para quitarla.';
         const routes=board.charts.find(c=>c.id==='route_comparison');
         const historicalTrips=new Map(trips.map(t=>[t.id,t]));
         const gapRows=args.routes.map(r=>({key:String(r.id),label:r.name,short:short(r.name),values:[mean(measured.filter(m=>historicalTrips.get(m.recorrido_id[0]).ruta_id[0]===r.id).map(m=>{
@@ -150,11 +159,12 @@ export function buildTransportBoard(args) {
         routes.series=[{key:'punctuality',label:'Puntualidad',color:palette[0]},{key:'compliance',label:'Cumplimiento',color:palette[1]}];
         routes.rows=args.routes.map(r=>({key:String(r.id),label:r.name,short:short(r.name),values:[r.pct_puntualidad,r.pct_cumplimiento_ruta]}));
         routes.note='Medias por recorrido medido. Seleccione una ruta para filtrar el tablero.';
+        if(stop){routes.title='Puntualidad y visitas a la parada por ruta';routes.series[1].label='Visitas cumplidas';}
         board.charts.push({id:'route_duration_gap',title:'Duración real menos programada',kind:'columns',unit:'min',dimension:'route',series:[{key:'gap',label:'Diferencia',color:palette[3]}],rows:gapRows,note:'Positivo: más tiempo que el programado; negativo: menos tiempo. Solo viajes con ambas duraciones.'});
         const map=new Map(trips.map(t=>[t.id,t]));
-        board.charts.push({id:'route_scatter',title:'Duración frente a retraso por recorrido',kind:'scatter',unit:'',dimension:'route',xLabel:'Duración real (min)',yLabel:'Retraso promedio (min)',
-            rows:measured.filter(m=>Number.isFinite(m.duracion_real_min)&&Number.isFinite(m.retraso_promedio_min)).map(m=>{const t=map.get(m.recorrido_id[0]);return {key:String(t.id),filterKey:String(t.ruta_id[0]),label:t.name+' · '+t.ruta_id[1],x:m.duracion_real_min,y:m.retraso_promedio_min,size:1,color:palette[t.ruta_id[0]%palette.length]};}),
-            legend:args.routes.map(r=>({key:String(r.id),label:short(r.name),color:palette[r.id%palette.length]})),note:'Cada punto es un recorrido medido; seleccione un punto o una ruta de la leyenda.'});
+        board.charts.push({id:'route_scatter',title:'Duración frente a retraso por recorrido',kind:'scatter',unit:'',dimension:'trip',xLabel:'Duración real (min)',yLabel:'Retraso promedio (min)',
+            rows:measured.filter(m=>Number.isFinite(m.duracion_real_min)&&Number.isFinite(m.retraso_promedio_min)).map(m=>{const t=map.get(m.recorrido_id[0]);return {key:String(t.id),filterKey:String(t.id),label:t.name+' · '+t.ruta_id[1],x:m.duracion_real_min,y:m.retraso_promedio_min,size:1,color:palette[t.ruta_id[0]%palette.length]};}),
+            legend:args.routes.map(r=>({key:String(r.id),dimension:'route',label:short(r.name),color:palette[r.id%palette.length]})),note:'Cada punto es un recorrido medido; seleccione un punto para ver solo ese recorrido, o una ruta de la leyenda.'});
     }
     return board;
 }

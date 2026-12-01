@@ -10,6 +10,11 @@ from datetime import datetime, timezone, timedelta
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'models'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'services'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+
+def pytest_configure(config):
+    config.addinivalue_line('markers', 'ficha: requisito, técnica, entrada y resultado esperado de un caso')
 
 
 @pytest.fixture

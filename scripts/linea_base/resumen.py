@@ -3,9 +3,10 @@ import json
 import math
 import statistics
 import sys
+import os
 from pathlib import Path
 
-DIR = Path(__file__).resolve().parents[2] / 'docs' / 'mejora_continua' / 'linea_base'
+DIR = Path(__file__).resolve().parents[2] / 'docs' / 'mejora_continua' / os.environ.get('LB_SALIDA', 'linea_base')
 
 
 def leer(nombre):

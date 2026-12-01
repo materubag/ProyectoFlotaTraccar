@@ -53,7 +53,7 @@ class FleetReportsDashboard(models.TransientModel):
         except (TypeError, ValueError):
             refresh_interval = 30
         time_from = ICP.get_param(
-            'fleet_reports.grafana_default_time_range', 'now-6h'
+            'fleet_reports.grafana_default_time_range', 'now-7d'
         )
 
         # Construir la URL embebible de Grafana (modo kiosk para ocultar

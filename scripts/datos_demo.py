@@ -97,7 +97,7 @@ def crear_rutas():
         for i, (parada, lat, lng) in enumerate(puntos):
             env['fleet.parada'].create({
                 'name': parada, 'ruta_id': ruta.id, 'secuencia': i + 1, 'latitud': lat, 'longitud': lng,
-                'hora_prevista': 7 + minutos[i] / 60, 'radio_proximidad_m': 60})
+                'minutos_desde_salida': minutos[i], 'radio_proximidad_m': 60})
         rutas |= ruta
     return rutas
 
@@ -121,7 +121,7 @@ def lecturas(recorrido, inicio, escenario='normal', hasta=None):
     for i in range(ultimo):
         a, b = paradas[i], paradas[i + 1]
         origen, destino = (a.latitud, a.longitud), (b.latitud, b.longitud)
-        duracion = max(60, (b.hora_prevista - a.hora_prevista) * 3600 * ritmo)
+        duracion = max(60, (b.minutos_desde_salida - a.minutos_desde_salida) * 60 * ritmo)
         pasos = max(2, int(duracion // CADA_S))
         for paso in range(0 if i == 0 else 1, pasos + 1):
             f = paso / pasos

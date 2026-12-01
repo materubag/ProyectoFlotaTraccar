@@ -41,7 +41,7 @@ class FleetReportsDashboard extends Component {
             grafanaBaseUrl:  "",
             dashboardUid:    "fleet-traccar-main",
             refreshInterval: 30,    // segundos
-            timeFrom:        "now-6h",
+            timeFrom:        "now-7d",
             isFullscreen:    false,
             lastRefresh:     null,
             timeRanges:      TIME_RANGES,

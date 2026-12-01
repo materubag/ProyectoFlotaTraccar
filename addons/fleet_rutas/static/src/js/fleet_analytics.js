@@ -148,7 +148,7 @@ export class FleetAnalytics extends Component {
  setup(){
   let saved={};try{saved=JSON.parse(sessionStorage.getItem("fleet_dashboard_analysis")||"{}")||{};}catch(_){}
   this.pages=[{id:"rutas",label:"Operación"},{id:"incidencias",label:"Incidencias"},{id:"paradas",label:"Rutas y paradas"},{id:"calidad",label:"Calidad e integración"}];
-  this.state=useState({tab:this.props.section,route:saved.route||"",vehicle:saved.vehicle||"",period:saved.period??"30",origin:saved.origin||"auto",
+  this.state=useState({tab:this.props.section,route:saved.route||"",vehicle:saved.vehicle||"",stop:saved.stop||"",trip:saved.trip||"",period:saved.period??"30",origin:saved.origin||"auto",
    year:saved.year||"",month:saved.month||"",day:saved.day||"",incident:saved.incident||"",tripState:saved.tripState||"",grain:saved.grain||"day",
    goalMetric:saved.goalMetric||"pct_puntualidad",goalFilter:saved.goalFilter||"all",goals:normalizeGoals(saved.goals),filtersOpen:false,busy:false,error:""});
   this.change("tab",this.props.section);
@@ -159,7 +159,7 @@ export class FleetAnalytics extends Component {
  }
  get data(){return this.props.data;}
  get analysis(){
-  const data=this.data,key=JSON.stringify([this.state.tab,this.state.route,this.state.vehicle,this.state.period,this.state.origin,this.state.year,this.state.month,this.state.day,this.state.incident,this.state.tripState,this.state.grain,this.state.goalMetric,this.state.goalFilter,this.state.goals]);
+  const data=this.data,key=JSON.stringify([this.state.tab,this.state.route,this.state.vehicle,this.state.period,this.state.origin,this.state.year,this.state.month,this.state.day,this.state.incident,this.state.tripState,this.state.grain,this.state.goalMetric,this.state.goalFilter,this.state.goals,this.state.stop,this.state.trip]);
   const refs=[data.trips,data.metrics,data.incidents,data.routes,data.vehicles,data.checks,data.syncs,data.gpsGroups,data.originalGroups];
   if(!this.cached||key!==this.cached.key||refs.some((r,i)=>r!==this.cached.refs[i]))this.cached={key,refs,value:buildAnalysis(data,this.state)};
   return this.cached.value;
@@ -168,15 +168,18 @@ export class FleetAnalytics extends Component {
  get hasGoals(){return ["rutas","calidad"].includes(this.state.tab);}
  get pageLabel(){return this.pages.find(p=>p.id===this.state.tab).label;}
  get vehicleName(){return this.data.vehicles.find(v=>v.id===Number(this.state.vehicle))?.license_plate||"Todos los vehículos";}
- get years(){return [...new Set(this.data.trips.map(t=>localDay(t.fecha_inicio).slice(0,4)))].filter(Boolean).sort().reverse();}
- get days(){return [...new Set(this.data.trips.map(t=>localDay(t.fecha_inicio)))].filter(k=>(!this.state.year||k.startsWith(this.state.year))&&(!this.state.month||k.slice(5,7)===this.state.month)).sort().reverse();}
+ get years(){return [...new Set(this.data.trips.map(t=>localDay(t.fecha_inicio).slice(0,4)))].filter(Boolean).sort((a,b)=>b.localeCompare(a));}
+ get days(){return [...new Set(this.data.trips.map(t=>localDay(t.fecha_inicio)))].filter(k=>(!this.state.year||k.startsWith(this.state.year))&&(!this.state.month||k.slice(5,7)===this.state.month)).sort((a,b)=>b.localeCompare(a));}
  get routeName(){return this.data.routes.find(r=>r.id===Number(this.state.route))?.name||"Todas las rutas";}
  get calendarLabel(){return this.state.period?`Últimos ${this.state.period} días`:this.state.day||[this.state.year||"Todos los años",this.state.month&&this.months[Number(this.state.month)-1]].filter(Boolean).join(" · ");}
- get filterCount(){return [this.state.route,this.state.vehicle,this.state.period,this.state.year,this.state.month,this.state.day,this.state.incident,this.state.tripState,this.state.origin!=="auto",this.state.goalFilter!=="all"].filter(Boolean).length;}
- get context(){return [this.routeName,this.state.vehicle&&this.vehicleName,this.calendarLabel,this.state.incident&&"Con "+this.incidentLabel(this.state.incident),this.state.tripState&&this.state.tripState.replaceAll("_"," "),this.state.goalFilter!=="all"&&this.status[this.state.goalFilter]?.label].filter(Boolean).join(" · ");}
+ get filterCount(){return [this.state.route,this.state.vehicle,this.state.stop,this.state.trip,this.state.period,this.state.year,this.state.month,this.state.day,this.state.incident,this.state.tripState,this.state.origin!=="auto",this.state.goalFilter!=="all"].filter(Boolean).length;}
+ get stopName(){const check=this.state.tab==="paradas"&&this.data.checks?.find(c=>c.parada_id[0]===Number(this.state.stop));return check?"Parada: "+check.parada_id[1]:"";}
+ get tripName(){const trip=this.data.trips.find(t=>t.id===Number(this.state.trip));return trip?"Recorrido: "+trip.ruta_id[1]+" · "+localDay(trip.fecha_inicio).split("-").reverse().join("/"):"";}
+ get context(){return [this.routeName,this.state.vehicle&&this.vehicleName,this.stopName,this.tripName,this.calendarLabel,this.state.incident&&"Con "+this.incidentLabel(this.state.incident),this.state.tripState&&this.state.tripState.replaceAll("_"," "),this.state.goalFilter!=="all"&&this.status[this.state.goalFilter]?.label].filter(Boolean).join(" · ");}
  format(v){return format(v);}
- save(){const {tab,route,vehicle,period,origin,year,month,day,incident,tripState,grain,goalMetric,goalFilter,goals}=this.state;try{sessionStorage.setItem("fleet_dashboard_analysis",JSON.stringify({tab,route,vehicle,period,origin,year,month,day,incident,tripState,grain,goalMetric,goalFilter,goals}));}catch(_){}}
+ save(){const {tab,route,vehicle,stop,trip,period,origin,year,month,day,incident,tripState,grain,goalMetric,goalFilter,goals}=this.state;try{sessionStorage.setItem("fleet_dashboard_analysis",JSON.stringify({tab,route,vehicle,stop,trip,period,origin,year,month,day,incident,tripState,grain,goalMetric,goalFilter,goals}));}catch(_){}}
  change(field,value){
+  if(field==="route"||(field==="tab"&&value!==this.state.tab)){this.state.stop="";this.state.trip="";}
   this.state[field]=value;
   if(field==="period"){this.state.year="";this.state.month="";this.state.day="";}
   if(["year","month","day"].includes(field))this.state.period="";
@@ -192,7 +195,7 @@ export class FleetAnalytics extends Component {
   else this.change(field,this.state[field]===value?"":value);
  }
  setGoal(def,ev){const n=Number(ev.target.value);if(ev.target.value===""||!Number.isFinite(n)||n<0||n>(def.unit==="%"?100:100000)){ev.target.value=this.state.goals[def.field];return;}this.state.goals[def.field]=n;this.save();}
- reset(){Object.assign(this.state,{route:"",vehicle:"",period:"",origin:"auto",year:"",month:"",day:"",incident:"",tripState:"",goalFilter:"all"});this.save();}
+ reset(){Object.assign(this.state,{route:"",vehicle:"",stop:"",trip:"",period:"",origin:"auto",year:"",month:"",day:"",incident:"",tripState:"",goalFilter:"all"});this.save();}
  resetGoals(){this.state.goals={...DEFAULT_GOALS};this.save();}
  incidentLabel(v){return INCIDENT_TYPES[v]||v;}
  spark(card){const source=card.spark||[];const values=source.filter(v=>v!==null);if(!values.length)return "";const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;let path="",gap=true;source.forEach((v,i)=>{if(v===null){gap=true;return;}path+=(gap?"M":"L")+(i*100/Math.max(1,source.length-1))+","+(25-(v-lo)/span*20)+" ";gap=false;});return path;}
@@ -200,7 +203,7 @@ export class FleetAnalytics extends Component {
   if(this.state.busy)return;this.state.busy=true;this.state.error="";
   const a=this.analysis;
   const payload={page:this.state.tab,title:"Análisis de "+this.pageLabel,
-   filters:[this.routeName,this.state.vehicle&&this.vehicleName,this.calendarLabel,`Origen: ${a.origin}`,`Agrupación: ${{day:"día",month:"mes",year:"año"}[this.state.grain]}`,
+   filters:[this.routeName,this.state.vehicle&&this.vehicleName,this.stopName,this.tripName,this.calendarLabel,`Origen: ${a.origin}`,`Agrupación: ${{day:"día",month:"mes",year:"año"}[this.state.grain]}`,
     this.state.incident&&`Recorridos con ${this.incidentLabel(this.state.incident)}`,this.state.tripState&&`Estado: ${this.state.tripState}`,
     this.state.goalFilter!=="all"&&`Meta de ${a.goalDef.label}: ${this.status[this.state.goalFilter].label}`].filter(Boolean),
    updated:this.props.data.updated,sample:`${a.summary.trips} recorridos / ${a.summary.measured} medidos. Metas de referencia editables.`+(a.evidence?` Evidencia actual: ${a.evidence.originals} posiciones con original; ${a.evidence.validated}/${a.evidence.events} eventos validados. KPIs y series son mediciones guardadas.`:''),cards:a.cards,facts:a.facts,charts:a.charts.filter(c=>c.kind!=="gauge").map(c=>chartView(c))};
@@ -218,7 +221,6 @@ FleetAnalytics.template=xml`
   <div class="analytics_commands">
    <button class="btn s" t-on-click="()=>state.filtersOpen=!state.filtersOpen" t-att-aria-expanded="state.filtersOpen?'true':'false'" aria-controls="analytics_filters"><i class="fa fa-sliders" aria-hidden="true"/> Filtros <b t-if="filterCount" t-esc="filterCount"/></button>
    <button class="btn s analytics_icon" aria-label="Actualizar datos" title="Actualizar datos" t-on-click="()=>props.onRefresh()"><i class="fa fa-refresh" aria-hidden="true"/></button>
-   <button class="btn s analytics_icon" aria-label="Ver registros" title="Ver registros" t-on-click="()=>props.onRecords(state.tab)"><i class="fa fa-table" aria-hidden="true"/></button>
    <button class="btn p" t-on-click="exportPdf" t-att-disabled="state.busy" aria-label="Descargar gráficos en PDF" title="Descargar gráficos en PDF"><i class="fa fa-download" aria-hidden="true"/> <t t-esc="state.busy?'…':'Exportar PDF'"/></button>
   </div>
  </div>

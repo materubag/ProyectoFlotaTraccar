@@ -40,7 +40,7 @@ def ruta(codigo, publicada=True):
     for i in range(3):
         env['fleet.parada'].create({'name': '%s-P%d' % (codigo, i + 1), 'ruta_id': r.id, 'secuencia': i + 1,
                                     'latitud': -1.25, 'longitud': -78.62 + i / 200,
-                                    'hora_prevista': 8 + i / 12, 'radio_proximidad_m': 50})
+                                    'minutos_desde_salida': i * 5, 'radio_proximidad_m': 50})
     return r
 
 
@@ -122,9 +122,9 @@ comprobar('R1', 'Los métodos no se pueden invocar por RPC', True,
 Pref, Entrega = env['fleet.mobile.parada'], env['fleet.mobile.delivery']
 larga = ruta('AP-L')
 for i, p in enumerate(larga.parada_ids.sorted('secuencia')):
-    p.write({'latitud': -1.25, 'longitud': -78.62 + i / 100, 'hora_prevista': 8 + i * 3 / 60})
+    p.write({'latitud': -1.25, 'longitud': -78.62 + i / 100, 'minutos_desde_salida': i * 3})
 env['fleet.parada'].create({'name': 'AP-L-P4', 'ruta_id': larga.id, 'secuencia': 4, 'latitud': -1.25,
-                            'longitud': -78.59, 'hora_prevista': 8 + 9 / 60, 'radio_proximidad_m': 50})
+                            'longitud': -78.59, 'minutos_desde_salida': 9, 'radio_proximidad_m': 50})
 paradas = larga.parada_ids.sorted('secuencia')
 comprobar('M1', 'No admite una parada de otra ruta', 'UserError',
           falla(lambda: App._elegir_parada(ana, larga.id, publica.parada_ids[0].id, True, 5)))

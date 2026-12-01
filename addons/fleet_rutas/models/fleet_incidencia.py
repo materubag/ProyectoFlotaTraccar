@@ -34,7 +34,7 @@ class FleetIncidencia(models.Model):
     _rec_name = 'name'
 
     name = fields.Char(
-        string='Descripción Corta',
+        string='Incidencia',
         compute='_compute_name',
         store=True,
     )
@@ -100,6 +100,9 @@ class FleetIncidencia(models.Model):
     justificacion_fecha = fields.Datetime(string='Justificada el', readonly=True, copy=False)
     justificacion_user_id = fields.Many2one(
         'res.users', string='Justificada por', readonly=True, copy=False)
+    # Versiones cortas para la tabla: sin código de ruta ni marca y modelo del vehículo.
+    ruta_nombre = fields.Char(related='ruta_id.name', string='Nombre de la ruta', store=True)
+    placa = fields.Char(related='vehicle_id.license_plate', string='Placa del vehículo', store=True)
     # Relacionados para filtros rápidos
     vehicle_id = fields.Many2one(
         comodel_name='fleet.vehicle',
@@ -116,18 +119,14 @@ class FleetIncidencia(models.Model):
         index=True,
     )
 
-    @api.depends('tipo', 'recorrido_id', 'timestamp')
+    @api.depends('tipo', 'recorrido_id.vehicle_id.license_plate')
     def _compute_name(self):
+        """Nombre corto: tipo y placa. La fecha y el recorrido ya se ven en la ficha."""
         tipo_dict = dict(TIPO_INCIDENCIA)
         for inc in self:
             tipo_label = tipo_dict.get(inc.tipo, inc.tipo or 'Sin tipo')
-            recorrido_name = inc.recorrido_id.name if inc.recorrido_id else 'N/D'
-            ts_str = ''
-            if inc.timestamp:
-                ts_str = fields.Datetime.context_timestamp(
-                    inc, inc.timestamp
-                ).strftime('%d/%m %H:%M')
-            inc.name = f'{tipo_label} | {recorrido_name} | {ts_str}'
+            placa = inc.recorrido_id.vehicle_id.license_plate if inc.recorrido_id else False
+            inc.name = f'{tipo_label} · {placa}' if placa else tipo_label
 
     def action_resolver(self):
         """Marca la incidencia como resuelta."""

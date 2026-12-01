@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Fleet Rutas — Sistema de Monitoreo de Rutas Universitarias',
-    'version': '16.0.2.1.0',
+    'version': '16.0.2.6.3',
     'category': 'Fleet',
     'summary': 'Monitoreo y evaluación de rutas de transporte universitario con métricas ISO/IEC 25010',
     'description': """
@@ -43,10 +43,14 @@ Características implementadas:
         'views/menu_views.xml',
         'views/mobile_views.xml',
         'views/fleet_alta_views.xml',
+        'views/login_views.xml',
         'data/idioma.xml',
     ],
     'demo': ['data/fleet_rutas_demo.xml'],
     'assets': {
+        'web.assets_frontend': [
+            'fleet_rutas/static/src/css/fleet_login.css',
+        ],
         'web.assets_backend': [
             'fleet_rutas/static/src/css/fleet_dashboard.css',
             'fleet_rutas/static/src/css/fleet_sidebar.css',

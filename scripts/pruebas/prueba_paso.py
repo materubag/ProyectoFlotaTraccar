@@ -28,7 +28,7 @@ def preparar(codigo, puntos):
     for i, (x, y) in enumerate(puntos):
         lat, lon = geo(x, y)
         env['fleet.parada'].create({'name': 'P%d' % (i + 1), 'ruta_id': ruta.id, 'secuencia': i + 1,
-                                    'latitud': lat, 'longitud': lon, 'hora_prevista': 8 + i / 60,
+                                    'latitud': lat, 'longitud': lon, 'minutos_desde_salida': i,
                                     'radio_proximidad_m': 50, 'tolerancia_min': 2})
     veh = env['fleet.vehicle'].create({'model_id': modelo.id, 'license_plate': codigo, 'traccar_tracking_enabled': True})
     inicio = fields.Datetime.now().replace(microsecond=0) - timedelta(minutes=10)

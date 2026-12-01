@@ -36,6 +36,8 @@ ws.addEventListener('message', ({ data }) => {
   if (m.id) { pendientes.get(m.id)(m); pendientes.delete(m.id); }
 });
 const cdp = (method, params = {}) => new Promise((resolve, reject) => {
+  // Una orden sin respuesta no debe dejar el recorrido colgado.
+  setTimeout(() => reject(new Error(`Sin respuesta del navegador: ${method} en ${actual}`)), 90000).unref();
   pendientes.set(++n, (m) => (m.error ? reject(new Error(m.error.message)) : resolve(m.result)));
   ws.send(JSON.stringify({ id: n, method, params }));
 });
@@ -71,6 +73,17 @@ const entrar = async (login) => {
     body: JSON.stringify({jsonrpc: '2.0', params: {db: 'ui_capturas', login: ${JSON.stringify(login)},
     password: ${JSON.stringify(clave)}}})}).then((r) => r.json()).then((r) => r.result && r.result.uid)`);
   if (!uid) throw new Error('No se pudo iniciar sesión con ' + login);
+};
+
+// Reportes de la app: indicadores, gráficos, Grafana y mapa con la librería local verificada.
+const reportes = async (nombre) => {
+  await clic('.bottom-nav [data-view="reports"]', '', 8000); await foto(nombre);
+  await app(`document.querySelectorAll('#reports-kpis .report-kpi').length === 7
+    && document.querySelectorAll('#reports-charts article').length === 5`, 'Reportes sin indicadores o gráficos');
+  await app(`!!window.L && !!document.querySelector('#reports-map .leaflet-pane')`, 'El mapa de reportes no carga');
+  await app(`/Grafana · actualizado|Sin recorridos reales/.test(document.getElementById('reports-grafana-status').textContent)`,
+    'Grafana no respondió');
+  await app(`document.documentElement.scrollWidth <= innerWidth`, 'Reportes desborda en el teléfono');
 };
 
 try {
@@ -121,6 +134,16 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await js(`${interruptor}?.click()`); await dormir(5000); await foto('06_rutas_publicada');
   if (await js(`${interruptor}?.checked`) === previo) errores.push({ pantalla: actual, error: 'No cambió la visibilidad en la app' });
   await js(`${interruptor}?.click()`); await dormir(5000);
+  // Una ruta que no está activa no ofrece programar; se continúa con una activa.
+  const inactiva = await js(`(() => { const b = [...document.querySelectorAll('.fleet_route_item')].find((x) => x.querySelector('.pill.am'));
+    b?.click(); return !!b; })()`);
+  if (inactiva) {
+    await dormir(1500);
+    if (!await js(`document.querySelector('.fleet_route_program').disabled`)) errores.push({ pantalla: actual, error: 'Permite programar una ruta inactiva' });
+    await foto('06_rutas_inactiva');
+  }
+  await js(`[...document.querySelectorAll('.fleet_route_item')].find((x) => !x.querySelector('.pill.am'))?.click()`);
+  await dormir(1500);
   await clic('.fleet_route_summary_actions button', 'Programar recorrido', 4000); await foto('07_asignacion_desde_ruta');
   // Flujo completo en la copia: guardar, rechazar el cruce, modificar y anular.
   const elegir = (nombre, indice) => js(`(() => { const s = document.querySelector('.as select[name="${nombre}"]');
@@ -129,12 +152,12 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
     const d = new Date(Date.now() + ${horas} * 3600000 - new Date().getTimezoneOffset() * 60000);
     i.value = d.toISOString().slice(0, 16); i.dispatchEvent(new Event('change')); })()`);
   const exigir = async (condicion, caso) => { if (!await js(condicion)) errores.push({ pantalla: 'asignaciones', error: caso }); };
-  await elegir('vehiculo', 1); await salida(48); await dormir(800);
+  await elegir('vehiculo', 1); await elegir('conductor', 1); await salida(48); await dormir(800);
   await exigir(`!document.querySelector('.as button[type="submit"]').disabled`, 'La asignación válida está bloqueada');
   await clic('.as button[type="submit"]', 'Guardar', 6000); await foto('07b_asignacion_guardada');
   await exigir(`document.querySelector('.as_message')?.textContent.includes('guardado')`, 'No confirmó el guardado');
-  await clic('.as_new', '', 1500); await elegir('ruta', 1); await elegir('vehiculo', 1); await salida(48); await dormir(800);
-  await exigir(`document.querySelector('.as button[type="submit"]').disabled && !!document.querySelector('.as_problems')`, 'No avisó del cruce de horario');
+  await clic('.as_new', '', 1500); await elegir('ruta', 1); await elegir('vehiculo', 1); await elegir('conductor', 1); await salida(48); await dormir(800);
+  await exigir(`document.querySelector('.as button[type="submit"]').disabled && !!document.querySelector('.as_conflict')`, 'No avisó del cruce de horario');
   await foto('07c_asignacion_cruce');
   await salida(-3); await dormir(800);
   await exigir(`document.querySelector('.as_problems')?.textContent.includes('pasado')`, 'No avisó de la salida pasada');
@@ -142,7 +165,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await exigir(`(async () => {
     const llamar = (model, method, args) => fetch('/web/dataset/call_kw', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({jsonrpc: '2.0', params: {model, method, args, kwargs: {}}})}).then((r) => r.json());
-    const base = (await llamar('fleet.recorrido', 'search_read', [[['estado', '=', 'programado'], ['fecha_inicio', '>', new Date().toISOString().slice(0, 19).replace('T', ' ')]], ['ruta_id', 'vehicle_id', 'fecha_inicio']])).result[0];
+    const base = (await llamar('fleet.recorrido', 'search_read', [[['estado', '=', 'programado'], ['vehicle_id.traccar_tracking_enabled', '=', true], ['fecha_inicio', '>', new Date().toISOString().slice(0, 19).replace('T', ' ')]], ['ruta_id', 'vehicle_id', 'fecha_inicio']])).result[0];
     const r = await llamar('fleet.recorrido', 'guardar_asignacion', [{ruta_id: base.ruta_id[0], vehicle_id: base.vehicle_id[0], fecha_inicio: base.fecha_inicio}]);
     return !!r.error && r.error.data.message.includes('ya está asignado'); })()`, 'El servidor aceptó un cruce de horario');
   await clic('.as .fleet_route_item', 'Programado', 1500);
@@ -195,10 +218,6 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await clic('.analytics_modal_close', '', 1000);
   await clic('.analytics_commands .btn', 'Filtros', 1000); await foto('11c_tablero_filtros');
   await tablero(`!document.body.textContent.includes('Prueba de carga') && !document.querySelector('.fa-flask')`, 'Sigue visible el generador sintético');
-  await clic('.analytics_commands [aria-label="Ver registros"]', '', 5000); await foto('11d_tablero_registros');
-  await tablero(`!!document.querySelector('.o_list_view')`, 'No abre los registros');
-  await clic('.breadcrumb .o_back_button', '', 6000);
-  await tablero(`document.querySelector('.fleet_sections .active')?.dataset.section === 'rutas'`, 'Al volver no conserva la sección');
   await clic('.tb_toggle', '', 1000); await foto('11e_menu_contraido');
   await clic('.tb_toggle', '', 1000);
   await tamano(390, 844); await dormir(1500); await foto('11f_tablero_movil');
@@ -234,19 +253,37 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
       if (await bloqueados() !== esperado) errores.push({ pantalla: 'editor', error: caso });
     };
     await comprobar(true, 'Con 0 puntos los botones deben estar bloqueados');
-    await js(`points.push({lat:-1.2634,lng:-78.6013,name:'Uno',time:'08:00'}); redraw()`);
+    await js(`points.push({lat:-1.2634,lng:-78.6013,name:'Uno',auto:true}); redraw()`);
     await comprobar(true, 'Con 1 punto los botones deben estar bloqueados');
     await js(`points.length = 0; redraw()`);
-    await js(`points.push({lat:-1.2634,lng:-78.6013,name:'Inicio',time:'08:00'},
-      {lat:-1.2560,lng:-78.6000,name:'Final',time:'08:15'}); redraw(true)`);
-    await comprobar(false, 'Con 2 puntos los botones deben estar activos');
+    await js(`addPoint(-1.2634,-78.6013); addPoint(-1.2560,-78.6000)`);
+    await comprobar(true, 'Sin nombre los botones deben estar bloqueados');
+    await js(`(() => { const n = document.getElementById('name'); n.value = 'Ruta de captura'; n.oninput(); })()`);
+    await comprobar(false, 'Con nombre y 2 puntos los botones deben estar activos');
+    const editor = async (codigo, caso) => { if (!await js(codigo)) errores.push({ pantalla: 'editor', error: caso }); };
+    await editor(`!document.querySelector('input[type=time]')`, 'El editor todavía pide horas');
+    await editor(`points[0].minutes === 0 && points[1].minutes > 0 && document.querySelectorAll('.ptime')[0].disabled`,
+      'No propone los minutos desde la salida');
+    await js(`(() => { const e = document.querySelectorAll('.ptime')[1]; e.value = '15'; e.onchange({target: e}); })()`);
+    await js(`addPoint(-1.2500,-78.5990)`);
+    await editor(`points[1].minutes === 15 && points[2].minutes > 15`, 'No respeta el tiempo escrito');
+    await js(`removePoint(2)`);
+    await dormir(2000); // termina la animación de ajuste del mapa, como ocurre al usarlo a mano
+    // Ubicación actual, con una posición simulada del navegador.
+    await cdp('Browser.grantPermissions', { origin: BASE, permissions: ['geolocation'] });
+    await cdp('Emulation.setGeolocationOverride', { latitude: -1.2686, longitude: -78.6246, accuracy: 40 });
+    await clic('#locate', '', 3000);
+    await editor(`Math.abs(map.getCenter().lat + 1.2686) < 0.001 && points.length === 2
+      && document.getElementById('locateMessage').textContent.includes('40 m')`, 'No fue a la ubicación actual');
+    await foto('06c0_mi_ubicacion');
+    await cdp('Browser.resetPermissions');
+    await js(`redraw(true)`);
     await dormir(3000); await foto('06c_editor');
     await clic('#savePath', '', 14000); await foto('06d_paso_trazado');
     await clic('#guardar', '', 12000); await foto('06e_ruta_creada');
   }
   await ir('/web#action=fleet_rutas.action_fleet_recorrido&view_type=list'); await foto('11_lista_recorridos');
   await ir('/web#action=fleet_rutas.action_fleet_incidencia&view_type=list'); await foto('12_lista_incidencias');
-  await ir('/web#action=fleet_rutas.action_fleet_metricas&view_type=list'); await foto('13_lista_metricas');
   await tamano(390, 844, true);
   await ir('/web#action=fleet_rutas.action_fleet_rutas_dashboard', 10000);
   await clic('.tb_nav_item', 'Indicadores'); await foto('14_panel_movil');
@@ -259,6 +296,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await entrar('ui_pasajero');
   await ir('/flota/app', 9000); await foto('15_app_inicio');
   await app(`document.querySelectorAll('#followed .card').length === 2`, 'Inicio no muestra las dos rutas seguidas');
+  await reportes('15a_app_reportes');
   await clic('.bottom-nav [data-view="explore"]', '', 2000); await foto('15b_app_explorar');
   await app(`document.querySelectorAll('#catalog .card').length >= 3`, 'Explorar no lista las rutas publicadas');
   await js(`(() => { const s = document.getElementById('search'); s.value = 'huachi'; s.dispatchEvent(new Event('input')); })()`);
@@ -292,7 +330,8 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await app(`fetch('/web', {redirect: 'follow'}).then((r) => r.url.includes('/flota/app'))`, 'El pasajero pudo abrir el panel web');
   // Conductor: turno, estado del GPS, aviso antes de iniciar sin señal, novedad y cierre.
   await entrar('ui_conductor');
-  await ir('/flota/app', 9000); await foto('19_conductor_turno');
+  await ir('/flota/app', 9000); await reportes('19a_conductor_reportes');
+  await clic('.bottom-nav [data-view="shift"]', '', 3000); await foto('19_conductor_turno');
   await app(`!document.querySelector('[data-view="home"]')?.offsetParent && !!document.querySelector('${process.env.UI_EN_VIVO === '1' ? '#shift-next .next-panel' : '#shift-list > *'}')`, 'El conductor no ve solo su turno');
   if (process.env.UI_EN_VIVO === '1') {
     // Con un recorrido en marcha la app abre el seguimiento.
@@ -369,7 +408,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await clic('.as_new', '', 1000);
   await clic('.tt_mode button', 'Horario', 1500);
   const elegir = (selector) => js(`(() => { const s = document.querySelector(${JSON.stringify(selector)}); s.selectedIndex = 1; s.dispatchEvent(new Event('change')); })()`);
-  await elegir('.tt select[name="ruta"]'); await elegir('.tt_row select');
+  await elegir('.tt select[name="ruta"]'); await elegir('.tt_row select'); await elegir('.tt_row select[name="conductor"]');
   await clic('.tt_add', '', 800); await foto('22_horario_formulario');
   await app(`document.querySelectorAll('.tt_row').length === 2 && document.querySelectorAll('.tt_row input[type="time"]')[1].value === '08:00'`, 'No añade la siguiente salida');
   await clic('.tt button[type="submit"]', 'Revisar horario', 6000);

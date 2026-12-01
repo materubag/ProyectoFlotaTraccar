@@ -2,9 +2,9 @@
 """Parada elegida por cada usuario y aviso cuando su bus está por llegar."""
 from datetime import timedelta
 
-import pytz
-
 from odoo import api, fields, models
+
+from .fleet_tiempo import a_local
 
 MINUTOS_AVISO = (3, 5, 10, 15)
 
@@ -41,8 +41,7 @@ class FleetMobileParada(models.Model):
                 if (not fila or fila['estado'] != 'pendiente' or not fila['estimada']
                         or fila['por_confirmar'] or fila['minutos'] > eleccion.minutos):
                     continue
-                zona = pytz.timezone(ruta.zona_horaria or 'America/Guayaquil')
-                hora = pytz.utc.localize(fila['estimada']).astimezone(zona).strftime('%H:%M')
+                hora = a_local(fila['estimada'], ruta.zona_horaria).strftime('%H:%M')
                 cuando = 'está llegando' if not fila['minutos'] else 'llega en unos %d min' % fila['minutos']
                 texto = '%s: tu bus %s a %s (%s).' % (ruta.name, cuando, eleccion.parada_id.name, hora)
                 for push in self.env['fleet.mobile.push'].sudo().search([('user_id', '=', eleccion.user_id.id)]):

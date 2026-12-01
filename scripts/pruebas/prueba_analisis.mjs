@@ -115,3 +115,44 @@ assert.deepEqual(["Ruta D","Ruta de prueba","[DEMO] Centro - UTA","[RUTA-01] Rut
 a=buildAnalysis({...data,routes:[...data.routes,{id:7,name:"Sin viajes"}]},{...filters,tab:"calidad"});
 assert.equal(a.charts.find(c=>c.id==="quality_matrix").rows.length,2);
 console.log("OK: nombres cortos legibles y rutas sin mediciones fuera de las comparaciones.");
+
+// OWL detiene la pantalla (modo desarrollador) si dos elementos de un t-foreach comparten t-key.
+const unique=(list,key,name)=>{const keys=list.map(x=>x[key]);assert.ok(keys.every(k=>k!==undefined),name+": falta "+key);assert.equal(new Set(keys).size,keys.length,name+": "+key+" repetido");};
+for(const tab of ["rutas","incidencias","paradas","calidad"]){
+ const view=buildAnalysis(data,{...filters,tab});
+ unique(view.cards,"field",tab+" indicadores");unique(view.facts,"label",tab+" datos");unique(view.charts,"id",tab+" gráficos");
+}
+console.log("OK: claves únicas de indicadores, datos y gráficos en las cuatro pantallas.");
+
+// Rutas y paradas: elegir una parada o un recorrido actualiza el resto de gráficos.
+const visit=(id,stop,delay,done=true,onTime=false)=>({recorrido_id:[id,""],parada_id:[stop,"Punto "+stop],cumplida:done,retraso_min:delay,puntual:onTime});
+const stopData={routes:[{id:1,name:"Test"}],vehicles:[{id:5,license_plate:"Bus01"}],incidents:[],
+ trips:[1,2].map(id=>({...trip(id,1,"1"+id),name:"V"+id,estado:"completado",vehicle_id:[5,"Bus01"],fecha_fin_estimada:`2026-11-1${id} 15:30:00`})),
+ metrics:[1,2].map(id=>({recorrido_id:[id,""],pct_puntualidad:50,pct_cumplimiento_ruta:0,retraso_promedio_min:4,duracion_real_min:30+id})),
+ checks:[visit(1,10,1,true,true),visit(1,11,9),visit(2,10,3),visit(2,11,0,false)]};
+const board=extra=>buildAnalysis(stopData,{...filters,tab:"paradas",...extra});
+const chart=(view,id)=>view.charts.find(c=>c.id===id);
+a=board({});assert.equal(a.cards[0].value,4);assert.equal(chart(a,"stop_hotspots").dimension,"stop");assert.equal(chart(a,"route_scatter").dimension,"trip");
+a=board({stop:"10"});
+assert.deepEqual(a.cards.map(c=>c.value),[2,2,0,2]);
+assert.equal(chart(a,"vehicle_route").rows[0].cells[0].value,50);
+assert.deepEqual(chart(a,"route_comparison").rows[0].values,[50,100]);
+assert.deepEqual(chart(a,"route_scatter").rows.map(r=>r.y),[1,3]);
+assert.equal(chart(a,"stop_hotspots").rows.length,2);assert.equal(chart(a,"stop_hotspots").rows.find(r=>r.key==="11").color,"#c8cfdb");
+a=board({stop:"11"});assert.deepEqual(a.cards.map(c=>c.value),[2,1,1,9]);assert.equal(chart(a,"vehicle_route").rows[0].cells[0].value,0);
+a=board({trip:"2"});assert.equal(a.summary.trips,1);assert.deepEqual(a.cards.map(c=>c.value),[2,1,1,3]);assert.equal(chart(a,"route_scatter").rows.length,1);
+console.log("OK: la parada y el recorrido elegidos actualizan indicadores y gráficos.");
+
+// Sin paradas visitadas no hay retraso, las novedades cuentan como incidencia y las paradas homónimas se distinguen.
+const noVisit={...stopData,metrics:[{...stopData.metrics[0],pct_paradas_cumplidas:0,retraso_promedio_min:0},{...stopData.metrics[1],pct_paradas_cumplidas:50,retraso_promedio_min:6}],
+ incidents:[{recorrido_id:[1,""],tipo:"novedad",timestamp:"2026-11-11 15:00:00"},{recorrido_id:[1,""],tipo:"retraso",timestamp:"2026-11-11 15:00:00"}],
+ checks:[visit(1,10,1),{...visit(1,11,9),parada_id:[11,"Punto 10"]}]};
+a=buildAnalysis(noVisit,filters);assert.equal(a.summary.retraso_promedio_min,6);
+assert.equal(chart(a,"operation_delay").rows.reduce((sum,r)=>sum+r.values[0],0),1);
+a=buildAnalysis(noVisit,{...filters,tab:"incidencias"});
+assert.equal(chart(a,"incident_severity").rows.reduce((sum,r)=>sum+r.values.reduce((x,y)=>x+y,0),0),a.cards[0].value);
+assert.equal(a.cards[3].unit,"de 1");
+a=buildAnalysis(noVisit,{...filters,tab:"calidad"});assert.equal(a.evidence.events,1);
+a=buildAnalysis(noVisit,{...filters,tab:"paradas"});
+assert.equal(new Set(chart(a,"stop_hotspots").rows.map(r=>r.label)).size,2);
+console.log("OK: sin retrasos ficticios, novedades contadas y paradas homónimas distinguidas.");

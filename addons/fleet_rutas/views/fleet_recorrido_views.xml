@@ -60,18 +60,6 @@
                            statusbar_colors='{"cancelado": "danger"}'/>
                 </header>
                 <sheet>
-                    <div class="oe_button_box" name="button_box">
-                        <button name="%(action_fleet_metricas)d"
-                                type="action"
-                                class="oe_stat_button"
-                                icon="fa-bar-chart"
-                                attrs="{'invisible': [('estado', 'not in', ['completado', 'en_curso'])]}"
-                                context="{'search_default_recorrido_id': active_id}">
-                            <div class="o_stat_info">
-                                <span class="o_stat_text">Métricas</span>
-                            </div>
-                        </button>
-                    </div>
 
                     <widget name="web_ribbon" title="En Curso" bg_color="bg-info"
                             attrs="{'invisible': [('estado', '!=', 'en_curso')]}"/>
@@ -91,7 +79,7 @@
                                    attrs="{'readonly': [('estado', '!=', 'programado')]}"/>
                             <field name="vehicle_id" string="Vehículo"
                                    attrs="{'readonly': [('estado', '!=', 'programado')]}"/>
-                            <field name="conductor_id" string="Conductor"
+                            <field name="conductor_id" string="Conductor" required="1"
                                    attrs="{'readonly': [('estado', '!=', 'programado')]}"/>
                             <field name="estado" string="Estado" widget="badge"
                                    decoration-success="estado == 'completado'"
@@ -218,10 +206,9 @@
                         </page>
                     </notebook>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_follower_ids"/>
-                    <field name="activity_ids"/>
-                    <field name="message_ids"/>
+                <!-- Bitácora: inicios, cierres y cambios registrados por el sistema. -->
+                <div class="oe_chatter fleet_bitacora">
+                    <field name="message_ids" />
                 </div>
             </form>
         </field>

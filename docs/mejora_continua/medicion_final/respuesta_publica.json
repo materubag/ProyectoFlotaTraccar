@@ -1,0 +1,16 @@
+[
+  {
+    "url": "https://odoo.arcmsa.site/web/login",
+    "n": 30,
+    "p50": 215,
+    "p95": 243,
+    "max": 884
+  },
+  {
+    "url": "https://odoo.arcmsa.site/flota/manifest.webmanifest",
+    "n": 30,
+    "p50": 211,
+    "p95": 248,
+    "max": 251
+  }
+]

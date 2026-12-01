@@ -14,4 +14,346 @@
             </xpath>
         </field>
     </record>
+    <!-- El conductor se asigna en cada recorrido, no en el vehículo. -->
+    <record id="fleet_vehicle_form_sin_conductor" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.sin.conductor</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//group[field[@name='driver_id']]" position="attributes">
+                <attribute name="string"/>
+            </xpath>
+            <xpath expr="//button[@name='action_accept_driver_change']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//button[@name='open_assignation_logs']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='future_driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='plan_to_change_car']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='plan_to_change_bike']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='next_assignation_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+        </field>
+    </record>
+    <!-- El conductor se asigna en cada recorrido, no en el vehículo. -->
+    <record id="fleet_vehicle_tree_sin_conductor" model="ir.ui.view">
+        <field name="name">fleet.vehicle.tree.sin.conductor</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"/>
+            </xpath>
+            <xpath expr="//field[@name='future_driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"/>
+            </xpath>
+        </field>
+    </record>
+    <!-- El conductor se asigna en cada recorrido, no en el vehículo. -->
+    <record id="fleet_vehicle_search_sin_conductor" model="ir.ui.view">
+        <field name="name">fleet.vehicle.search.sin.conductor</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_search" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+    <!-- Fleet administra compras, contratos y costos; aquí solo se conserva lo que usa el monitoreo. -->
+    <record id="fleet_vehicle_form_operativo" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.operativo</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="attributes">
+                <attribute name="class">d-none</attribute>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="attributes">
+                <attribute name="class">d-none</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='driver_id']]" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='acquisition_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='write_off_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='manager_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//label[@for='odometer']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//div[field[@name='odometer']]" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//page[.//field[@name='horsepower_tax']]" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//page[.//field[@name='transmission']]" position="attributes">
+                <attribute name="string">Características</attribute>
+            </xpath>
+            <xpath expr="//field[@name='transmission']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='doors']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='trailer_hook']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='frame_type']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='electric_assistance']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//label[@for='frame_size']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//div[field[@name='frame_size']]" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='horsepower']]" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_chatter')]" position="replace" />
+            <xpath expr="//label[@for='license_plate']" position="attributes">
+                <attribute name="string">Placa</attribute>
+            </xpath>
+            <xpath expr="//field[@name='image_128']" position="replace">
+                <field name="foto" widget="image" class="oe_avatar fleet_foto"
+                       options="{'preview_image': 'foto_128', 'size': [128, 128]}" />
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_vehicle_tree_operativo" model="ir.ui.view">
+        <field name="name">fleet.vehicle.tree.operativo</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"></attribute>
+            </xpath>
+            <xpath expr="//field[@name='manager_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"></attribute>
+            </xpath>
+            <xpath expr="//field[@name='co2']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"></attribute>
+            </xpath>
+            <xpath expr="//field[@name='acquisition_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"></attribute>
+            </xpath>
+            <xpath expr="//field[@name='state_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"></attribute>
+            </xpath>
+            <xpath expr="//field[@name='contract_state']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="optional"></attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_vehicle_kanban_operativo" model="ir.ui.view">
+        <field name="name">fleet.vehicle.kanban.operativo</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_kanban" />
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="default_group_by"></attribute>
+            </xpath>
+            <!-- Las tarjetas dejan de mostrar contratos, ubicación administrativa y actividades. -->
+            <xpath expr="//progressbar" position="replace" />
+            <xpath expr="//li[t/small/field[@name='location']]" position="replace" />
+            <xpath expr="//div[hasclass('o_kanban_record_bottom')]" position="replace" />
+            <xpath expr="//field[@name='license_plate']" position="after">
+                <field name="imagen_ficha" invisible="1" />
+            </xpath>
+            <xpath expr="//div[hasclass('o_kanban_image')]" position="attributes">
+                <attribute name="t-attf-style">background-image:url('#{kanban_image('fleet.vehicle', 'imagen_ficha', record.id.raw_value)}')</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_vehicle_search_operativo" model="ir.ui.view">
+        <field name="name">fleet.vehicle.search.operativo</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_search" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='log_drivers']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='state_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='available']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='bikes']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='cars']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='trailer_hook']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='planned']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='alert_true']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='groupby_status']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//filter[@name='groupby_fueltype']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='license_plate']" position="attributes">
+                <attribute name="string">Placa</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_vehicle_model_form_operativo" model="ir.ui.view">
+        <field name="name">fleet.vehicle.model.form.operativo</field>
+        <field name="model">fleet.vehicle.model</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_model_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='vendors']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//group[group/field[@name='default_fuel_type']]" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='trailer_hook']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='doors']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+                <attribute name="attrs">{}</attribute>
+            </xpath>
+            <!-- Era el logotipo del fabricante y aquí no se podía cambiar. -->
+            <xpath expr="//field[@name='image_128']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+    <!-- Estas listas usan el mismo estilo que el resto de la aplicación. -->
+    <record id="fleet_vehicle_tree_pagina" model="ir.ui.view">
+        <field name="name">fleet.vehicle.tree.pagina</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="attributes">
+                <attribute name="class">fleet_pagina fleet_tabla_compacta</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_vehicle_kanban_pagina" model="ir.ui.view">
+        <field name="name">fleet.vehicle.kanban.pagina</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_kanban" />
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="class">fleet_pagina</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_model_tree_pagina" model="ir.ui.view">
+        <field name="name">fleet.model.tree.pagina</field>
+        <field name="model">fleet.vehicle.model</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_model_view_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="attributes">
+                <attribute name="class">fleet_pagina fleet_tabla_compacta</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_model_kanban_pagina" model="ir.ui.view">
+        <field name="name">fleet.model.kanban.pagina</field>
+        <field name="model">fleet.vehicle.model</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_model_view_kanban" />
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="class">fleet_pagina</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_brand_tree_pagina" model="ir.ui.view">
+        <field name="name">fleet.brand.tree.pagina</field>
+        <field name="model">fleet.vehicle.model.brand</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_model_brand_view_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="attributes">
+                <attribute name="class">fleet_pagina fleet_tabla_compacta</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="fleet_brand_kanban_pagina" model="ir.ui.view">
+        <field name="name">fleet.brand.kanban.pagina</field>
+        <field name="model">fleet.vehicle.model.brand</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_model_brand_view_kanban" />
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="class">fleet_pagina</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

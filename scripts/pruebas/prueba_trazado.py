@@ -42,7 +42,7 @@ ruta = env['fleet.ruta'].create({'name': 'PT', 'code': 'PT-1', 'origen': 'A', 'd
 base_lat, base_lon = -1.25, -78.62
 for i, este in enumerate((0, 0.01)):
     env['fleet.parada'].create({'name': 'P%d' % (i + 1), 'ruta_id': ruta.id, 'secuencia': i + 1,
-                                'latitud': base_lat, 'longitud': base_lon + este, 'hora_prevista': 8 + i / 6})
+                                'latitud': base_lat, 'longitud': base_lon + este, 'minutos_desde_salida': i * 10})
 comprobar('R1', 'Sin trazado usa las rectas entre paradas', 2, len(ruta.puntos_referencia()))
 
 curva = [[base_lon, base_lat], [base_lon, base_lat + .003], [base_lon + .01, base_lat + .003],

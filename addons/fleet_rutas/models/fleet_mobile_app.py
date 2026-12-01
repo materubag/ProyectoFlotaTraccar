@@ -6,10 +6,10 @@ comprobado el rol, y cada método vuelve a limitar lo que ese usuario puede ver.
 """
 from datetime import datetime, time, timedelta
 
-import pytz
-
 from odoo import fields, models
 from odoo.exceptions import UserError
+
+from .fleet_tiempo import a_local, a_utc
 
 HISTORIAL_DIAS = 30
 AVISOS_HORAS = 24
@@ -136,7 +136,7 @@ class FleetMobileApp(models.AbstractModel):
                 'notify': elegidas[r.id].avisar if r.id in elegidas else True,
                 'notify_minutes': elegidas[r.id].minutos if r.id in elegidas else 5,
                 'stops': [{'id': p.id, 'name': p.name, 'lat': p.latitud, 'lng': p.longitud,
-                           'time': p.hora_prevista_str} for p in r.parada_ids.sorted('secuencia')],
+                           'offset': p.minutos_desde_salida} for p in r.parada_ids.sorted('secuencia')],
             } for r in rutas],
             'vehicles': self._en_vivo(seguidas, ahora),
             'incidents': self._avisos(seguidas, ahora),
@@ -158,9 +158,8 @@ class FleetMobileApp(models.AbstractModel):
 
     def _horarios_hoy(self, ruta, ahora):
         """Salidas del día local de la ruta, más las que sigan en curso."""
-        zona = pytz.timezone(ruta.zona_horaria or 'America/Guayaquil')
-        hoy = pytz.utc.localize(ahora).astimezone(zona).date()
-        desde = zona.localize(datetime.combine(hoy, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+        hoy = a_local(ahora, ruta.zona_horaria).date()
+        desde = a_utc(datetime.combine(hoy, time.min), ruta.zona_horaria)
         recorridos = self.env['fleet.recorrido'].sudo().search([
             ('ruta_id', '=', ruta.id), ('estado', '!=', 'cancelado'),
             '|', ('estado', '=', 'en_curso'),

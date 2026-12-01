@@ -15,11 +15,21 @@ GRUPOS = {'rider': 'fleet_rutas.group_mobile_user', 'driver': 'fleet_rutas.group
 class FleetVehicleQr(models.Model):
     _inherit = 'fleet.vehicle'
 
+    foto = fields.Image(string='Foto del vehículo', max_width=1024, max_height=1024, copy=False)
+    foto_128 = fields.Image(string='Miniatura de la foto', related='foto',
+                            max_width=128, max_height=128, store=True)
+    imagen_ficha = fields.Image(compute='_compute_imagen_ficha')
     traccar_config_url = fields.Char(
         string='Enlace de configuración', compute='_compute_traccar_qr',
         groups='fleet_rutas.group_fleet_admin')
     traccar_qr = fields.Binary(
         string='Código QR', compute='_compute_traccar_qr', groups='fleet_rutas.group_fleet_admin')
+
+    @api.depends('foto_128', 'model_id.image_128')
+    def _compute_imagen_ficha(self):
+        """La foto del vehículo; mientras no tenga, el logotipo de su modelo."""
+        for vehiculo in self:
+            vehiculo.imagen_ficha = vehiculo.foto_128 or vehiculo.model_id.image_128
 
     @api.depends('traccar_unique_id')
     def _compute_traccar_qr(self):

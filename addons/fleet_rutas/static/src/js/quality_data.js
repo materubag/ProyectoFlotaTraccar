@@ -8,7 +8,8 @@ export function buildQualityBoard({data, trips, measured, routes, trend, defs, g
     const counts = groups => new Map((groups || []).filter(g => ids.has(g.recorrido_id[0]))
         .map(g => [g.recorrido_id[0], g.recorrido_id_count ?? g.__count ?? 0]));
     const gps = counts(data.gpsGroups), originals = counts(data.originalGroups);
-    const events = data.incidents.filter(i => ids.has(i.recorrido_id[0]));
+    // Las novedades las escribe el conductor: no son detecciones automáticas que validar.
+    const events = data.incidents.filter(i => ids.has(i.recorrido_id[0]) && i.tipo !== "novedad");
     const validated = events.filter(i => ["verdadero", "falso"].includes(i.validacion));
     const validatedTrips = new Set(validated.map(i => i.recorrido_id[0]));
     const evidence = {

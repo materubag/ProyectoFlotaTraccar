@@ -3,16 +3,13 @@
 import uuid
 from datetime import datetime, timedelta
 
-import pytz
-
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-
-ZONA = 'America/Guayaquil'
 
 from .fleet_asignacion_reglas import (
     HORARIO_MAX_DIAS, HORARIO_MAX_RECORRIDOS, HORARIO_MAX_SALIDAS, duracion_min, es_pasado,
     fechas_horario, fin_ocupado, se_solapan)
+from .fleet_tiempo import a_local, a_utc
 
 
 class FleetRecorridoAsignacion(models.Model):
@@ -26,7 +23,7 @@ class FleetRecorridoAsignacion(models.Model):
         """
         Crea o modifica un recorrido programado y devuelve su id.
 
-        datos: ruta_id, vehicle_id, fecha_inicio (UTC) y conductor_id opcional.
+        datos: ruta_id, vehicle_id, fecha_inicio (UTC) y conductor_id.
         Rechaza rutas o vehículos no utilizables, salidas pasadas y cruces de
         horario del vehículo o del conductor.
         """
@@ -42,6 +39,9 @@ class FleetRecorridoAsignacion(models.Model):
         inicio = fields.Datetime.to_datetime(datos.get('fecha_inicio') or False)
         if not ruta or not vehiculo or not inicio:
             raise UserError('Indique la ruta, el vehículo y la fecha y hora de salida.')
+        # La asignación rápida del monitoreo inicia el viaje sin elegir conductor.
+        if not conductor and not self.env.context.get('sin_conductor'):
+            raise UserError('Indique el conductor del recorrido.')
         fin = self._validar_salida(ruta, vehiculo, conductor, inicio, actual, fields.Datetime.now())
 
         valores = {'ruta_id': ruta.id, 'vehicle_id': vehiculo.id, 'conductor_id': conductor.id,
@@ -62,7 +62,7 @@ class FleetRecorridoAsignacion(models.Model):
         if (not actual or actual.fecha_inicio != inicio) and es_pasado(inicio, ahora):
             raise UserError('La salida no puede estar en el pasado.')
         fin = inicio + timedelta(minutes=duracion_min(
-            ruta.duracion_estimada_min, paradas.mapped('hora_prevista')))
+            ruta.duracion_estimada_min, paradas.mapped('minutos_desde_salida')))
 
         # Dos asignaciones simultáneas del mismo vehículo se revisan una tras otra.
         self.env.cr.execute('SELECT id FROM fleet_vehicle WHERE id = %s FOR UPDATE', [vehiculo.id])
@@ -99,6 +99,8 @@ class FleetRecorridoAsignacion(models.Model):
             raise UserError('Indique la ruta, las fechas, los días y al menos una salida.')
         if any(not vehiculo for _hora, vehiculo, _conductor in salidas):
             raise UserError('Cada salida necesita un vehículo.')
+        if not self.env.context.get('sin_conductor') and any(not conductor for _h, _v, conductor in salidas):
+            raise UserError('Cada salida necesita un conductor.')
         if hasta < desde or (hasta - desde).days >= HORARIO_MAX_DIAS:
             raise UserError('El periodo debe tener entre 1 y %d días.' % HORARIO_MAX_DIAS)
         if len(salidas) > HORARIO_MAX_SALIDAS:
@@ -107,12 +109,11 @@ class FleetRecorridoAsignacion(models.Model):
         if len(fechas) * len(salidas) > HORARIO_MAX_RECORRIDOS:
             raise UserError('Son más de %d recorridos: acorte el periodo.' % HORARIO_MAX_RECORRIDOS)
 
-        zona = pytz.timezone(ruta.zona_horaria or 'America/Guayaquil')
         ahora = fields.Datetime.now()
         aceptados, omitidos = [], []
         for fecha in fechas:
             for hora, vehiculo, conductor in sorted(salidas, key=lambda s: s[0]):
-                inicio = zona.localize(datetime.combine(fecha, hora)).astimezone(pytz.utc).replace(tzinfo=None)
+                inicio = a_utc(datetime.combine(fecha, hora), ruta.zona_horaria)
                 fila = {'fecha': fields.Date.to_string(fecha), 'hora': hora.strftime('%H:%M')}
                 try:
                     fin = self._validar_salida(ruta, vehiculo, conductor, inicio, self.browse(), ahora)
@@ -180,8 +181,7 @@ class FleetRecorridoAsignacion(models.Model):
     @api.model
     def _describir_ocupado(self, recorrido, hasta):
         """El horario que ocupa al vehículo o al conductor, en la hora local de la ruta."""
-        zona = pytz.timezone(recorrido.ruta_id.zona_horaria or ZONA)
-        desde, hasta = (pytz.utc.localize(m).astimezone(zona) for m in (recorrido.fecha_inicio, hasta))
+        desde, hasta = (a_local(m, recorrido.ruta_id.zona_horaria) for m in (recorrido.fecha_inicio, hasta))
         detalle = ['bus %s' % (recorrido.vehicle_id.license_plate or recorrido.vehicle_id.display_name)]
         if recorrido.conductor_id:
             detalle.append('conductor %s' % recorrido.conductor_id.name)
@@ -199,7 +199,7 @@ class FleetRecorridoAsignacion(models.Model):
                 continue
             paradas = r.ruta_id.parada_ids.sorted('secuencia')
             fin = r.fecha_fin_estimada or r.fecha_inicio + timedelta(minutes=duracion_min(
-                r.ruta_id.duracion_estimada_min, paradas.mapped('hora_prevista')))
+                r.ruta_id.duracion_estimada_min, paradas.mapped('minutos_desde_salida')))
             self._comprobar_cruce('vehicle_id', r.vehicle_id, 'El vehículo', r.fecha_inicio, fin, r, ahora)
             if r.conductor_id:
                 self._comprobar_cruce('conductor_id', r.conductor_id, 'El conductor', r.fecha_inicio, fin, r, ahora)

@@ -11,6 +11,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.http import request, Response
 
 from ..models.fleet_algoritmos import longitud_polilinea_m
+from ..models.fleet_unicos import clave, nombre_libre
 from .tema import con_tema
 
 MONITOR = Path(__file__).resolve().parents[1] / 'static' / 'monitor'
@@ -48,7 +49,7 @@ class FleetMapa(http.Controller):
 
         payload = {
             'format': 'fleet-ruta-programacion',
-            'version': 1,
+            'version': 2,
             'exported_at': fields.Datetime.now().isoformat(),
             'route': {
                 'name': ruta.name,
@@ -66,7 +67,7 @@ class FleetMapa(http.Controller):
                     'latitud': stop.latitud,
                     'longitud': stop.longitud,
                     'radio_proximidad_m': stop.radio_proximidad_m,
-                    'hora_prevista': stop.hora_prevista,
+                    'minutos_desde_salida': stop.minutos_desde_salida,
                     'tolerancia_min': stop.tolerancia_min,
                     'tipo': stop.tipo,
                     'descripcion': stop.descripcion or '',
@@ -84,6 +85,17 @@ class FleetMapa(http.Controller):
                 ('Content-Disposition', 'attachment; filename="%s"' % filename),
             ],
         )
+
+    @staticmethod
+    def _minutos_importados(points):
+        """Minutos desde la salida de cada punto. Los archivos antiguos traen la hora del día."""
+        if any('hora_prevista' in p and 'minutos_desde_salida' not in p for p in points):
+            horas = [round(float(p.get('hora_prevista') or 0) * 60) for p in points]
+            return [(hora - horas[0]) % 1440 for hora in horas]
+        minutos = [int(p.get('minutos_desde_salida') or 0) for p in points]
+        if not all(0 <= m < 1440 for m in minutos):
+            raise ValueError
+        return minutos
 
     @http.route('/fleet_rutas/rutas/importar', auth='user',
                 type='http', methods=['POST'])
@@ -109,6 +121,16 @@ class FleetMapa(http.Controller):
                 'message': 'La ruta debe incluir al menos dos puntos de control.',
             }, 400)
 
+        if not all(isinstance(point, dict) for point in points):
+            return self._json_response({
+                'status': 'error',
+                'message': 'El archivo contiene un punto de control inválido.',
+            }, 400)
+        try:
+            minutos = self._minutos_importados(points)
+        except (TypeError, ValueError):
+            return self._json_response({'status': 'error', 'message': 'El archivo contiene tiempos inválidos.'}, 400)
+
         Ruta = request.env['fleet.ruta'].sudo()
         Parada = request.env['fleet.parada'].sudo()
         Recorrido = request.env['fleet.recorrido'].sudo()
@@ -123,7 +145,7 @@ class FleetMapa(http.Controller):
             suffix += 1
 
         ruta = Ruta.create({
-            'name': str(route.get('name') or 'Ruta importada').strip(),
+            'name': nombre_libre(Ruta, str(route.get('name') or 'Ruta importada').strip()),
             'code': candidate,
             'estado': route.get('estado') if route.get('estado') in ('activa', 'suspendida', 'mantenimiento') else 'activa',
             'origen': str(route.get('origen') or points[0].get('name') or 'Origen'),
@@ -135,12 +157,6 @@ class FleetMapa(http.Controller):
         })
 
         for index, point in enumerate(points, start=1):
-            if not isinstance(point, dict):
-                ruta.unlink()
-                return self._json_response({
-                    'status': 'error',
-                    'message': 'El archivo contiene un punto de control inválido.',
-                }, 400)
             try:
                 latitud = float(point['latitud'])
                 longitud = float(point['longitud'])
@@ -159,7 +175,7 @@ class FleetMapa(http.Controller):
                 'latitud': latitud,
                 'longitud': longitud,
                 'radio_proximidad_m': float(point.get('radio_proximidad_m') or 50),
-                'hora_prevista': float(point.get('hora_prevista') or 8),
+                'minutos_desde_salida': minutos[index - 1],
                 'tolerancia_min': int(point.get('tolerancia_min') or 5),
                 'tipo': point.get('tipo') if point.get('tipo') in ('origen', 'intermedia', 'destino') else (
                     'origen' if index == 1 else ('destino' if index == len(points) else 'intermedia')
@@ -247,16 +263,13 @@ class FleetMapa(http.Controller):
     def nueva_ruta(self, **kwargs):
         self._require_admin()
         route_id = int(kwargs.get('route_id') or 0)
-        route_data = {'name': '', 'distance': 0, 'departure': '08:00', 'corridor': 100, 'points': []}
+        route_data = {'name': '', 'distance': 0, 'corridor': 100, 'points': []}
         if route_id:
             ruta = request.env['fleet.ruta'].sudo().browse(route_id).exists()
             if not ruta:
                 return request.not_found()
             stops = ruta.parada_ids.sorted('secuencia')
             corridor = stops[0].radio_proximidad_m if stops else 100
-            if stops:
-                first_minutes = round(stops[0].hora_prevista * 60)
-                route_data['departure'] = '%02d:%02d' % (first_minutes // 60 % 24, first_minutes % 60)
             route_data.update({
                 'name': ruta.name,
                 'distance': ruta.distancia_estimada_km,
@@ -265,7 +278,7 @@ class FleetMapa(http.Controller):
                     'lat': stop.latitud,
                     'lng': stop.longitud,
                     'name': stop.name,
-                    'time': '%02d:%02d' % (round(stop.hora_prevista * 60) // 60 % 24, round(stop.hora_prevista * 60) % 60),
+                    'minutes': max(stop.minutos_desde_salida - stops[0].minutos_desde_salida, 0),
                     'tolerance': stop.tolerancia_min,
                     'radio': stop.radio_proximidad_m,
                 } for stop in stops],
@@ -279,17 +292,18 @@ class FleetMapa(http.Controller):
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f4f5f7;color:#1f2937}
-.header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fff;border-bottom:1px solid #e5e7eb}
+.header a{text-decoration:none;color:#1f2937}.header .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;padding-right:20px;border-right:1px solid #e5e7eb}.header .brand svg{color:#714b67}.header .back{font-size:22px;line-height:1;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px}.header{height:72px;display:flex;align-items:center;gap:20px;padding:0 24px;background:#fff;border-bottom:1px solid #e5e7eb}
 .header h1{font-size:24px;margin:0}
 
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:calc(100vh - 72px)}
-.map-wrap{position:relative;padding:16px}.map-wrap input{position:absolute;z-index:500;top:28px;left:28px;width:280px;height:38px;border:1px solid #d1d5db;border-radius:8px;padding:0 12px}
+.map-wrap{position:relative;padding:16px}.map-wrap input{position:absolute;z-index:500;top:28px;left:76px;width:280px;height:38px;border:1px solid #d1d5db;border-radius:8px;padding:0 12px}
 #map{height:100%;border-radius:12px;border:1px solid #dfe3e8}
+#locate{position:absolute;z-index:500;top:28px;right:28px;height:38px;border:1px solid #d1d5db;border-radius:8px;background:#fff;padding:0 14px;cursor:pointer}#locate:disabled{opacity:.6;cursor:wait}#locateMessage{position:absolute;z-index:500;top:72px;right:28px;max-width:320px;margin:0;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:8px 12px;font-size:13px}#locateMessage[hidden]{display:none}.note{font-size:13px;color:#6b7280;margin:0 0 6px}
 .panel{background:#fff;border-left:1px solid #e5e7eb;padding:20px;overflow:auto}.field{margin-bottom:14px}.field label{display:block;font-size:13px;color:#6b7280;margin-bottom:6px}
 .field input{width:100%;height:42px;border:1px solid #d1d5db;border-radius:8px;padding:0 10px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.metric{font-size:13px;color:#6b7280}.metric strong{display:block;color:#111827;font-size:16px;margin-top:3px}
+#nameError{display:block;margin-top:4px;color:#b91c1c;font-size:13px}#nameError[hidden]{display:none}.field input[aria-invalid="true"]{border-color:#b91c1c}.req{color:#c9363f;font-weight:600}.metric{font-size:13px;color:#6b7280}.metric strong{display:block;color:#111827;font-size:16px;margin-top:3px}
 .point{display:grid;grid-template-columns:28px minmax(0,1fr) 96px 30px;align-items:center;gap:6px 8px;padding:10px 0;border-bottom:1px solid #edf0f3}.seq{width:24px;height:24px;border-radius:50%;background:#2563eb;color:#fff;text-align:center;line-height:24px;font-weight:bold}
-.point input{width:100%;min-width:0;height:32px;border:1px solid #d1d5db;border-radius:6px;padding:0 6px}.point .latlng{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.latlng label{display:flex;align-items:center;gap:4px;font-size:12px;color:#6b7280}
+.pmin{display:flex;align-items:center;gap:4px;font-size:12px;color:#6b7280}.point input{width:100%;min-width:0;height:32px;border:1px solid #d1d5db;border-radius:6px;padding:0 6px}.point .latlng{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.latlng label{display:flex;align-items:center;gap:4px;font-size:12px;color:#6b7280}
 .point .remove{height:30px;border:0;border-radius:6px;background:#e5e7eb;cursor:pointer}.add{width:100%;height:36px;margin-top:10px;border:1px dashed #9ca3af;border-radius:8px;background:#fff;cursor:pointer}
 .footer{position:sticky;bottom:-20px;background:#fff;border-top:1px solid #e5e7eb;padding:14px 0 0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.footer button:disabled{opacity:.5;cursor:not-allowed}.footer small{flex-basis:100%;text-align:right;color:#6b7280}.footer small[hidden]{display:none}
 .footer button{height:40px;border:0;border-radius:8px;padding:0 10px;font-size:13px;white-space:nowrap;cursor:pointer}.cancel{background:#e5e7eb}.save{background:#2563eb;color:#fff}.hint{background:#dbeafe;color:#2563eb;padding:12px;border-radius:8px;font-size:13px;margin-top:10px;text-align:center}
@@ -297,13 +311,14 @@ class FleetMapa(http.Controller):
 </style>
 </head>
 <body>
-<div class="header"><h1>__ROUTE_TITLE__</h1></div>
+<header class="header"><a class="brand" href="/web#menu_id=0&action=fleet_rutas.action_fleet_rutas_dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M9 21v-3M15 21v-3M8.5 14.5h.01M15.5 14.5h.01"/></svg>Traza bus</a><a class="back" href="/web#menu_id=0&action=fleet_rutas.action_fleet_tab_rutas" title="Volver a Rutas y paradas" aria-label="Volver a Rutas y paradas">&#8592;</a><h1>__ROUTE_TITLE__</h1></header>
 <div class="layout">
-<div class="map-wrap" id="mapWrap"><input id="search" placeholder="Buscar dirección o lugar"><div id="map"></div></div>
+<div class="map-wrap" id="mapWrap"><input id="search" placeholder="Buscar dirección o lugar"><button type="button" id="locate">Mi ubicación</button><p id="locateMessage" role="status" hidden></p><div id="map"></div></div>
 <aside class="panel">
-<div class="row"><div class="field"><label>Nombre de la ruta</label><input id="name" value="__ROUTE_NAME__" placeholder="Ej.: Ficoa - UTA"></div><div class="field"><label>Hora de salida</label><input id="departure" type="time" value="__ROUTE_DEPARTURE__"></div></div>
+<div class="field"><label for="name">Nombre de la ruta <span class="req" aria-hidden="true">*</span></label><input id="name" value="__ROUTE_NAME__" placeholder="Ej.: Ficoa - UTA"><small id="nameError" role="alert" hidden></small></div>
 <div class="row"><div class="metric">Distancia estimada<strong id="distance">__ROUTE_DISTANCE__ km (calculada)</strong></div><div class="field"><label>Corredor de desvío (m)</label><input id="corridor" type="number" value="__ROUTE_CORRIDOR__"></div></div>
 <h3>Puntos de control: <span id="pointCount">0</span></h3>
+<p class="note">En cada punto, los minutos que tarda el bus desde la salida. La hora se elige al programar cada recorrido.</p>
 <div id="points"></div>
 <button type="button" id="addCoord" class="add">Agregar por coordenadas</button>
 <div class="hint" id="hint">Haz clic en el mapa para agregar un punto o edita sus coordenadas en la lista. Arrastra los marcadores para moverlos. Clic derecho sobre un punto para eliminarlo.</div>
@@ -329,28 +344,46 @@ if(points.length>1){routeLine=L.polyline(points.map(p=>[p.lat,p.lng]),{color:'#2
 renderPoints();distance();
 if(fitAll && points.length){const bounds=L.latLngBounds(points.map(p=>[p.lat,p.lng]));if(bounds.isValid()){map.fitBounds(bounds,{padding:[40,40],maxZoom:16})}}
 }
-function hhmmToDecimal(value){const [h,m]=(value||'08:00').split(':').map(Number);return h+(m||0)/60}
+// Los puntos nuevos proponen su tiempo según la distancia (18 km/h con paradas) hasta que se escriba otro.
+function estimateMinutes(){points.forEach((p,i)=>{if(i===0){p.minutes=0}else if(p.auto){p.minutes=points[i-1].minutes+Math.max(1,Math.round(haversine(points[i-1],p)/18*60))}})}
 let saving=false;
-function updateSaveButtons(){const missing=points.length<2;document.getElementById('save').disabled=document.getElementById('savePath').disabled=missing||saving;document.getElementById('minimo').hidden=!missing}
+const takenNames=__TAKEN_NAMES__;
+const nameKey=v=>v.trim().replace(/\s+/g,' ').toLowerCase();
+const routeName=()=>document.getElementById('name').value.trim();
+function nameTaken(){const input=document.getElementById('name'),taken=!!routeName()&&takenNames.includes(nameKey(routeName())),error=document.getElementById('nameError');error.textContent=taken?'Ya existe una ruta con ese nombre.':'';error.hidden=!taken;input.setAttribute('aria-invalid',taken);return taken}
+document.getElementById('name').oninput=()=>updateSaveButtons();
+function updateSaveButtons(){const taken=nameTaken(),pending=[routeName()?'':'escribe el nombre de la ruta',points.length<2?'agrega al menos dos puntos de control':''].filter(Boolean),hint=document.getElementById('minimo'),text=pending.join(' y ');document.getElementById('save').disabled=document.getElementById('savePath').disabled=!!pending.length||taken||saving;hint.textContent=text?text[0].toUpperCase()+text.slice(1)+' para guardar.':'';hint.hidden=!pending.length}
 function renderPoints(){
+estimateMinutes();
 updateSaveButtons();
 document.getElementById('pointCount').textContent=points.length;
 const container=document.getElementById('points');container.innerHTML='';
 points.forEach((p,i)=>{const el=document.createElement('div');el.className='point';
-el.innerHTML='<div class="seq">'+(i+1)+'</div><input class="pname" aria-label="Nombre del punto" placeholder="Nombre" value="'+escapeHtml(p.name||'')+'"><input class="ptime" type="time" aria-label="Hora prevista" value="'+escapeHtml(p.time||'08:'+String(i*15).padStart(2,'0'))+'"><button type="button" class="remove" title="Eliminar punto" aria-label="Eliminar punto">×</button><div class="latlng"><label>Lat<input class="plat" type="number" step="0.000001" value="'+Number(p.lat).toFixed(6)+'"></label><label>Lon<input class="plng" type="number" step="0.000001" value="'+Number(p.lng).toFixed(6)+'"></label></div>';
+el.innerHTML='<div class="seq">'+(i+1)+'</div><input class="pname" aria-label="Nombre del punto" placeholder="Nombre" value="'+escapeHtml(p.name||'')+'"><label class="pmin"><input class="ptime" type="number" min="0" max="1439" step="1" aria-label="Minutos desde la salida" value="'+Number(p.minutes)+'"'+(i===0?' disabled':'')+'>min</label><button type="button" class="remove" title="Eliminar punto" aria-label="Eliminar punto">×</button><div class="latlng"><label>Lat<input class="plat" type="number" step="0.000001" value="'+Number(p.lat).toFixed(6)+'"></label><label>Lon<input class="plng" type="number" step="0.000001" value="'+Number(p.lng).toFixed(6)+'"></label></div>';
 el.querySelector('.pname').oninput=e=>p.name=e.target.value;
-el.querySelector('.ptime').onchange=e=>p.time=e.target.value;
+el.querySelector('.ptime').onchange=e=>{const value=e.target.value.trim()===''?NaN:Math.round(Number(e.target.value));p.auto=!(value>=0&&value<1440);if(!p.auto)p.minutes=value;renderPoints()};
 el.querySelector('.remove').onclick=()=>removePoint(i);
 // Un valor vacío o fuera de rango no mueve el punto: se recupera el anterior.
 [['.plat','lat',90],['.plng','lng',180]].forEach(([selector,key,limit])=>{const input=el.querySelector(selector);input.onchange=()=>{const value=input.value.trim()===''?NaN:Number(input.value);if(Number.isFinite(value)&&Math.abs(value)<=limit){p[key]=value;redraw(true)}else{input.value=Number(p[key]).toFixed(6)}}});
 el.oncontextmenu=e=>{if(e.target.tagName!=='INPUT'){e.preventDefault();removePoint(i)}};
 container.appendChild(el)});
 }
-function addPoint(lat,lng){points.push({lat,lng,name:'Punto '+(points.length+1),time:'08:'+String(points.length*15).padStart(2,'0')});redraw(true)}
+function addPoint(lat,lng){points.push({lat,lng,name:'Punto '+(points.length+1),auto:true});redraw(true)}
 map.on('click',e=>addPoint(e.latlng.lat,e.latlng.lng));
 document.getElementById('search').onkeydown=async e=>{if(e.key==='Enter'){e.preventDefault();const q=e.target.value;if(!q)return;const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const j=await r.json();if(j[0])map.setView([Number(j[0].lat),Number(j[0].lon)],16)}};
+let here=null;
+function locateMessage(text){const box=document.getElementById('locateMessage');box.textContent=text;box.hidden=!text}
+document.getElementById('locate').onclick=e=>{const button=e.currentTarget;
+if(!window.isSecureContext||!navigator.geolocation){locateMessage('El navegador solo comparte la ubicación en páginas seguras (HTTPS o localhost).');return}
+button.disabled=true;locateMessage('Buscando su ubicación…');
+navigator.geolocation.getCurrentPosition(position=>{button.disabled=false;const {latitude,longitude,accuracy}=position.coords;
+if(here)map.removeLayer(here);
+here=L.layerGroup([L.circle([latitude,longitude],{radius:accuracy,weight:1,interactive:false}),L.circleMarker([latitude,longitude],{radius:7,color:'#fff',weight:3,fillColor:'#dc2626',fillOpacity:1,interactive:false})]).addTo(map);
+map.setView([latitude,longitude],16,{animate:false});locateMessage('Ubicación aproximada, con un margen de '+Math.round(accuracy)+' m.')},
+error=>{button.disabled=false;locateMessage(error.code===1?'Permita el acceso a la ubicación en el navegador.':'No se pudo obtener la ubicación.')},
+{enableHighAccuracy:true,timeout:10000,maximumAge:60000})};
 document.getElementById('addCoord').onclick=()=>{const c=map.getCenter();addPoint(Number(c.lat.toFixed(6)),Number(c.lng.toFixed(6)));const rows=document.querySelectorAll('.plat');rows[rows.length-1].focus()};
-async function saveRoute(withPath){if(points.length<2||saving)return;const base=hhmmToDecimal(document.getElementById('departure').value);const payload={route_id:editingRouteId,name:document.getElementById('name').value.trim()||document.getElementById('name').defaultValue||'Nueva ruta',distance:distance(),departure:document.getElementById('departure').value,corridor:Number(document.getElementById('corridor').value||100),points:points.map((p,i)=>({...p,name:p.name||('Punto '+(i+1)),time:hhmmToDecimal(p.time||document.getElementById('departure').value),type:i===0?'origen':i===points.length-1?'destino':'intermedia',tolerance:p.tolerance??5,radio:p.radio||50}))};saving=true;updateSaveButtons();try{const response=await fetch('/fleet_rutas/rutas/crear?csrf_token='+encodeURIComponent('__CSRF__'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok){alert(data.message||'No se pudo guardar la ruta');saving=false;updateSaveButtons();return}location.href=withPath?'/fleet_rutas/trazado/'+data.route_id+'?paso=2':'/web#menu_id=0&action=fleet_rutas.action_fleet_tab_rutas'}catch(e){alert('No se pudo guardar la ruta');saving=false;updateSaveButtons()}}
+async function saveRoute(withPath){if(points.length<2||saving||!routeName()||nameTaken())return;estimateMinutes();const payload={route_id:editingRouteId,name:routeName(),distance:distance(),corridor:Number(document.getElementById('corridor').value||100),points:points.map((p,i)=>({...p,name:p.name||('Punto '+(i+1)),type:i===0?'origen':i===points.length-1?'destino':'intermedia',tolerance:p.tolerance??5,radio:p.radio||50}))};saving=true;updateSaveButtons();try{const response=await fetch('/fleet_rutas/rutas/crear?csrf_token='+encodeURIComponent('__CSRF__'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok){alert(data.message||'No se pudo guardar la ruta');saving=false;updateSaveButtons();return}location.href=withPath?'/fleet_rutas/trazado/'+data.route_id+'?paso=2':'/web#menu_id=0&action=fleet_rutas.action_fleet_tab_rutas'}catch(e){alert('No se pudo guardar la ruta');saving=false;updateSaveButtons()}}
 document.getElementById('save').onclick=()=>saveRoute(false);
 document.getElementById('savePath').onclick=()=>saveRoute(true);
 renderPoints();
@@ -362,11 +395,13 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
         html = (html
                 .replace('__ROUTE_TITLE__', escape(title))
                 .replace('__ROUTE_NAME__', escape(route_data['name']))
-                .replace('__ROUTE_DEPARTURE__', escape(route_data['departure']))
                 .replace('__ROUTE_DISTANCE__', escape(str(round(float(route_data['distance'] or 0), 2))))
                 .replace('__ROUTE_CORRIDOR__', escape(str(round(float(route_data['corridor'] or 100), 2))))
                 .replace('__CSRF__', request.csrf_token())
                 .replace('__EDIT_ROUTE_ID__', str(route_id))
+                .replace('__TAKEN_NAMES__', json.dumps([
+                    clave(r.name) for r in request.env['fleet.ruta'].sudo().with_context(active_test=False).search(
+                        [('id', '!=', route_id)])]).replace('</', '<\\/'))
                 .replace('__ROUTE_POINTS__', json.dumps(route_data['points']).replace('</', '<\\/')))
         return Response(con_tema(html), content_type='text/html; charset=utf-8',
                         headers={'Cache-Control': 'no-store'})
@@ -378,7 +413,6 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
             payload = json.loads(request.httprequest.data.decode('utf-8'))
             name = payload['name']
             distance = payload['distance']
-            departure = payload.get('departure')
             corridor = payload.get('corridor')
             points = payload['points']
             route_id = int(payload.get('route_id') or 0)
@@ -389,7 +423,7 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
         Ruta = request.env['fleet.ruta'].sudo()
         clean_name = str(name or '').strip()
         if not clean_name:
-            clean_name = 'Nueva ruta'
+            return self._json_response({'status': 'error', 'message': 'Escriba el nombre de la ruta.'}, 400)
         code_base = ''.join(ch for ch in clean_name.upper() if ch.isalnum())
         code = code_base[:12] or 'RUTA'
         suffix = 1
@@ -399,15 +433,22 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
             candidate = f'{code}-{suffix}'
         first = points[0]
         last = points[-1]
-        duration = int(round((float(last.get('time') or 8) - float(first.get('time') or 8)) * 60))
-        if duration < 0:
-            duration += 24 * 60
+        try:
+            # La primera parada es la salida: su tiempo es siempre cero.
+            minutos = [0] + [int(point.get('minutes') or 0) for point in points[1:]]
+        except (AttributeError, TypeError, ValueError):
+            return self._json_response({'status': 'error', 'message': 'Datos de paradas inválidos'}, 400)
+        if any(b < a for a, b in zip(minutos, minutos[1:])) or minutos[-1] >= 1440:
+            return self._json_response({
+                'status': 'error',
+                'message': 'Los minutos desde la salida deben aumentar de un punto al siguiente (máximo 1439).',
+            }, 400)
         route_values = {
             'name': clean_name,
             'origen': str(first.get('name') or 'Origen'),
             'destino': str(last.get('name') or 'Destino'),
             'distancia_estimada_km': float(distance or 0),
-            'duracion_estimada_min': duration,
+            'duracion_estimada_min': minutos[-1],
             'zona_horaria': 'America/Guayaquil',
         }
         ruta = Ruta
@@ -423,7 +464,7 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
                 'longitud': float(point['lng']),
                 'radio_proximidad_m': float(
                     corridor if index in (1, len(points)) else point.get('radio') or 50),
-                'hora_prevista': float(point.get('time') if point.get('time') is not None else 8),
+                'minutos_desde_salida': minutos[index - 1],
                 'tolerancia_min': int(point['tolerance'] if point.get('tolerance') is not None else 5),
                 'tipo': 'origen' if index == 1 else ('destino' if index == len(points) else 'intermedia'),
             } for index, point in enumerate(points, start=1)]
@@ -551,7 +592,8 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
                         ('fecha_inicio', '<=', ahora + timedelta(hours=1)),
                     ], limit=1, order='fecha_inicio')
                     if not trip:
-                        trip = Recorrido.browse(request.env['fleet.recorrido'].sudo().guardar_asignacion({
+                        trip = Recorrido.browse(request.env['fleet.recorrido'].sudo().with_context(
+                            sin_conductor=True).guardar_asignacion({
                             'ruta_id': route.id, 'vehicle_id': vehicle.id, 'fecha_inicio': ahora}))
                 if start and trip.estado == 'programado':
                     trip.action_iniciar()

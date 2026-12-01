@@ -17,23 +17,26 @@
         <field name="name">fleet.incidencia.tree</field>
         <field name="model">fleet.incidencia</field>
         <field name="arch" type="xml">
-            <tree string="Incidencias de Rutas" decoration-danger="severidad in ('alta', 'critica')"
+            <tree string="Incidencias de Rutas" class="fleet_pagina fleet_tabla_compacta" decoration-danger="severidad in ('alta', 'critica')"
                   decoration-warning="severidad == 'media'"
                   decoration-muted="resuelta == True">
+                <!-- A la vista, qué pasó, dónde y su gravedad; el resto se activa desde el selector de columnas. -->
                 <field name="timestamp" string="Fecha/Hora"/>
-                <field name="name" string="Incidencia"/>
-                <field name="recorrido_id" string="Recorrido"/>
-                <field name="ruta_id" string="Ruta"/>
-                <field name="vehicle_id" string="Vehículo"/>
-                <field name="parada_id" string="Parada" optional="show"/>
                 <field name="tipo" string="Tipo" widget="badge"/>
+                <field name="ruta_nombre" string="Ruta"/>
+                <field name="placa" string="Placa"/>
+                <field name="parada_id" string="Parada" optional="show"/>
                 <field name="severidad" string="Severidad" widget="badge"
                        decoration-danger="severidad in ('alta', 'critica')"
                        decoration-warning="severidad == 'media'"
                        decoration-info="severidad == 'baja'"/>
-                <field name="valor_detectado" string="Valor"/>
-                <field name="unidad" string="Unidad"/>
-                <field name="justificacion" optional="show"/>
+                <field name="name" string="Incidencia" optional="hide"/>
+                <field name="recorrido_id" string="Recorrido" optional="hide"/>
+                <field name="ruta_id" string="Ruta con código" optional="hide"/>
+                <field name="vehicle_id" string="Vehículo completo" optional="hide"/>
+                <field name="valor_detectado" string="Valor" optional="hide"/>
+                <field name="unidad" string="Unidad" optional="hide"/>
+                <field name="justificacion" optional="hide"/>
                 <field name="resuelta" string="Resuelta" widget="boolean_toggle"/>
             </tree>
         </field>
@@ -43,47 +46,60 @@
         <field name="name">fleet.incidencia.form</field>
         <field name="model">fleet.incidencia</field>
         <field name="arch" type="xml">
-            <form string="Incidencia de Recorrido">
-                <header>
-                    <button name="action_resolver" string="Marcar Resuelta" type="object"
-                            class="btn-success" attrs="{'invisible': [('resuelta', '=', True)]}"/>
-                    <button name="action_reabrir" string="Reabrir" type="object"
-                            class="btn-secondary" attrs="{'invisible': [('resuelta', '=', False)]}"/>
-                    <field name="severidad" widget="statusbar" statusbar_visible="baja,media,alta,critica"/>
-                </header>
+            <form string="Incidencia de Recorrido" class="fleet_ficha">
                 <sheet>
-                    <widget name="web_ribbon" title="Resuelta" bg_color="bg-success"
-                            attrs="{'invisible': [('resuelta', '=', False)]}"/>
-                    <div class="oe_title">
-                        <h1><field name="name"/></h1>
+                    <field name="resuelta" invisible="1"/>
+                    <div class="fleet_ficha_cabecera">
+                        <div class="oe_title">
+                            <h1><field name="name" readonly="1" placeholder="Nueva incidencia"/></h1>
+                        </div>
+                        <span class="badge text-bg-success" attrs="{'invisible': [('resuelta', '=', False)]}">Resuelta</span>
+                        <button name="action_resolver" string="Marcar como resuelta" type="object"
+                                class="btn-primary ms-auto" attrs="{'invisible': [('resuelta', '=', True)]}"/>
+                        <button name="action_reabrir" string="Reabrir" type="object"
+                                class="btn-secondary ms-auto" attrs="{'invisible': [('resuelta', '=', False)]}"/>
                     </div>
                     <group>
-                        <group string="Detalles de Evento">
-                            <field name="recorrido_id"/>
+                        <field name="recorrido_id"/>
+                    </group>
+                    <group>
+                        <group string="Qué pasó">
                             <field name="tipo"/>
                             <field name="timestamp"/>
-                            <field name="resuelta"/>
+                            <field name="parada_id" attrs="{'invisible': [('parada_id', '=', False)]}"/>
+                        </group>
+                        <group string="Seguimiento">
+                            <field name="severidad" widget="selection"/>
                             <field name="validacion"/>
                         </group>
-                        <group string="Ubicación y Parámetros">
-                            <field name="latitud"/>
-                            <field name="longitud"/>
-                            <field name="valor_detectado"/>
-                            <field name="valor_esperado"/>
-                            <field name="unidad"/>
-                        </group>
                     </group>
-                    <group string="Descripción">
-                        <field name="descripcion" nolabel="1"/>
-                    </group>
+                    <separator string="Descripción"/>
+                    <field name="descripcion" nolabel="1" placeholder="Describa lo ocurrido..."/>
                     <group string="Justificación del conductor" attrs="{'invisible': [('justificacion', '=', False)]}">
                         <field name="justificacion" nolabel="1" colspan="2"/>
                         <field name="justificacion_user_id"/>
                         <field name="justificacion_fecha"/>
                     </group>
-                    <group string="Resolución" attrs="{'invisible': [('resuelta', '=', False)]}">
-                        <field name="notas_resolucion" placeholder="Explique las acciones tomadas para resolver la incidencia..."/>
-                    </group>
+                    <div attrs="{'invisible': [('resuelta', '=', False)]}">
+                        <separator string="Resolución"/>
+                        <field name="notas_resolucion" nolabel="1"
+                               placeholder="Explique las acciones tomadas para resolver la incidencia..."/>
+                    </div>
+                    <notebook>
+                        <page string="Medición y ubicación" name="medicion">
+                            <group>
+                                <group string="Medición">
+                                    <field name="valor_detectado"/>
+                                    <field name="valor_esperado"/>
+                                    <field name="unidad"/>
+                                </group>
+                                <group string="Ubicación">
+                                    <field name="latitud"/>
+                                    <field name="longitud"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
@@ -100,7 +116,7 @@
     </record>
 
     <record id="action_fleet_incidencia" model="ir.actions.act_window">
-        <field name="name">Incidencias Operativas</field>
+        <field name="name">Incidencias</field>
         <field name="res_model">fleet.incidencia</field>
         <field name="view_mode">tree,form,graph</field>
         <field name="context">{'search_default_activas': 1}</field>

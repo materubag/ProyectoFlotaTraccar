@@ -33,7 +33,7 @@ def programar(codigo, simulado=False):
         env['fleet.parada'].create({
             'name': 'P%d' % (i + 1), 'ruta_id': ruta.id, 'secuencia': i + 1, 'latitud': LAT0,
             'longitud': LON0 + i * 1000 / (M * math.cos(math.radians(LAT0))),
-            'hora_prevista': 8 + i * 5 / 60, 'radio_proximidad_m': 50, 'tolerancia_min': 5})
+            'minutos_desde_salida': i * 5, 'radio_proximidad_m': 50, 'tolerancia_min': 5})
     veh = env['fleet.vehicle'].create({'model_id': modelo.id, 'license_plate': codigo,
                                        'traccar_tracking_enabled': True})
     return Rec.create({'ruta_id': ruta.id, 'vehicle_id': veh.id, 'fecha_inicio': T,

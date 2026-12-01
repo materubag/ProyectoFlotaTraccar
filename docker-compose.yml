@@ -57,6 +57,10 @@ services:
       - ODOO_DB_NAME=${ODOO_DB_NAME:-odoo_flota}
       - TRACCAR_WEBHOOK_SECRET=${TRACCAR_WEBHOOK_SECRET:-}
       - GRAFANA_PORT=${GRAFANA_PORT:-3000}
+      - GRAFANA_INTERNAL_URL=http://grafana:3000
+      - GRAFANA_REPORTS_TOKEN=${GRAFANA_REPORTS_TOKEN:-}
+      - GRAFANA_REPORTS_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GRAFANA_REPORTS_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
       - TRACCAR_WEB_PORT=${TRACCAR_WEB_PORT:-8082}
     entrypoint: ["/bin/bash", "-c"]
     command:
@@ -66,7 +70,11 @@ services:
           cp -a /backups/filestore/odoo/. "/var/lib/odoo/filestore/$${ODOO_DB_NAME:-odoo_flota}/" || true
           chmod -R a+rwX "/var/lib/odoo/filestore/$${ODOO_DB_NAME:-odoo_flota}" || true
         fi
-        python3 -c "import os, psycopg2, sys; conn = psycopg2.connect(host=os.environ.get('HOST','db'), port=os.environ.get('PORT','5432'), user=os.environ.get('USER','odoo'), password=os.environ.get('PASSWORD',''), dbname=os.environ.get('ODOO_DB_NAME','odoo_flota')); cur = conn.cursor(); cur.execute('SELECT 1 FROM information_schema.tables WHERE table_name=%s', ('ir_module_module',)); sys.exit(0 if cur.fetchone() else 1)" 2>/dev/null || /entrypoint.sh odoo -d "$${ODOO_DB_NAME:-odoo_flota}" -i base,fleet,fleet_traccar,fleet_reports,fleet_rutas --stop-after-init
+        # Solo se instala en una base vacía. Si PostgreSQL aún no responde, se termina y Docker reintenta.
+        estado=$$(python3 /scripts/estado_base.py) || exit 1
+        if [ "$$estado" = "vacia" ]; then
+          /entrypoint.sh odoo -d "$${ODOO_DB_NAME:-odoo_flota}" -i base,fleet,fleet_traccar,fleet_reports,fleet_rutas --stop-after-init || exit 1
+        fi
         exec /entrypoint.sh odoo "$$@"
     volumes:
       - flota-odoo-web-data:/var/lib/odoo

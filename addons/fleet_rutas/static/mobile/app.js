@@ -1,9 +1,9 @@
-/* Mi Ruta: los datos llegan solo de los puntos de acceso autenticados de Odoo. */
+/* Traza bus: los datos llegan solo de los puntos de acceso autenticados de Odoo. */
 (() => {
   'use strict';
   const L10 = window.AppLogic;
   const $ = id => document.getElementById(id);
-  const VIEWS = ['account', 'shift', 'live', 'week', 'log', 'trip', 'home', 'explore', 'route', 'alerts', 'trips'];
+  const VIEWS = ['account', 'shift', 'live', 'week', 'log', 'trip', 'home', 'explore', 'route', 'alerts', 'trips', 'reports'];
   const roles = document.querySelector('meta[name="roles"]').content.split(' ');
   const rider = roles.includes('rider'), driver = roles.includes('driver');
   const pending = document.querySelector('meta[name="password-pending"]').content === '1';
@@ -45,6 +45,7 @@
 
   // ── Navegación ────────────────────────────────────────────────────────
   function show(name) {
+    if (view === 'reports' && name !== 'reports') window.AppReports?.leave();
     if (name !== 'route') { routeId = null; detail = null; track = null; }
     view = name;
     VIEWS.forEach(v => { $(v).hidden = v !== name; });
@@ -58,6 +59,7 @@
     if (name === 'shift' || name === 'live') { window.AppDriver.render(); refresh(); }
     if (name === 'log') window.AppHistory.load(true);
     if (name === 'week') window.AppWeek.load();
+    if (name === 'reports') window.AppReports?.load();
     render();
     window.scrollTo(0, 0);
   }
@@ -188,7 +190,7 @@
   function stopRows(r, vehicle) {
     return r.stops.map((stop, i) => {
       const live = vehicle && vehicle.eta.stops.find(s => s.id === stop.id);
-      let text = 'Programada ' + stop.time, cls = '';
+      let text = stop.offset ? 'A ' + stop.offset + ' min de la salida' : 'Salida', cls = '';
       if (live) {
         cls = live.state + (live.late ? ' late' : '');
         if (live.state === 'visitada') text = 'Pasó a las ' + L10.clock(live.arrived);
@@ -301,6 +303,7 @@
     if (pending || busy || document.hidden || view === 'week' || view === 'log' || view === 'trip') return;
     busy = true;
     try {
+      if (view === 'reports') { await window.AppReports.load(); return; }
       if (view === 'shift' || view === 'live') {
         await window.AppDriver.load();
         $('connection').textContent = 'Actualizado ' + L10.clock(new Date().toISOString());
@@ -366,8 +369,8 @@
     subscription: JSON.stringify(subscription.toJSON()), ...(remove ? { remove: '1' } : {}),
   });
   function decodeKey(value) {
-    const raw = atob(value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4));
-    return Uint8Array.from(raw, char => char.charCodeAt(0));
+    const raw = atob(value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - value.length % 4) % 4));
+    return Uint8Array.from(raw, char => char.codePointAt(0));
   }
   $('notifications').addEventListener('click', async () => {
     const button = $('notifications'); button.disabled = true;
@@ -472,7 +475,8 @@
       VIEWS.forEach(v => { $(v).hidden = v !== 'account'; });
       return;
     }
-    if (driver && (!rider || location.hash !== '#alerts')) show('shift');
+    if (location.hash === '#reports') show('reports');
+    else if (driver && (!rider || location.hash !== '#alerts')) show('shift');
     else if (location.hash === '#alerts') show('alerts');
     refresh();
     setInterval(refresh, 5000);

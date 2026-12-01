@@ -51,6 +51,6 @@ class ResConfigSettings(models.TransientModel):
         ],
         string='Rango de Tiempo por Defecto',
         config_parameter='fleet_reports.grafana_default_time_range',
-        default='now-6h',
+        default='now-7d',
         help='Ventana de tiempo que se mostrará en el dashboard al abrirlo.',
     )

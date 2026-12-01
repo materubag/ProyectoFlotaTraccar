@@ -2,7 +2,9 @@
 # Uso desde la raíz del repositorio:  pwsh scripts/linea_base/ejecutar.ps1
 $ErrorActionPreference = 'Stop'
 $raiz = Resolve-Path "$PSScriptRoot/../.."
-$salida = Join-Path $raiz 'docs/mejora_continua/linea_base'
+# LB_SALIDA permite repetir la medición en otra carpeta sin pisar la línea base.
+if (-not $env:LB_SALIDA) { $env:LB_SALIDA = 'linea_base' }
+$salida = Join-Path $raiz "docs/mejora_continua/$env:LB_SALIDA"
 New-Item -ItemType Directory -Force $salida | Out-Null
 $db = 'linea_base'
 
