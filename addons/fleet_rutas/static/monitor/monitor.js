@@ -87,6 +87,8 @@
           ...trip.incidents.slice(0, 4).map(i => el('li', {}, el('b', {}, i.type), ' ' + i.text))));
       }
       parts.push(el('a', { class: 'link', target: '_top', href: '/web#model=fleet.recorrido&view_type=form&id=' + trip.id }, 'Abrir ficha del recorrido'));
+    } else {
+      parts.push(el('p', { class: 'muted' }, 'Sin recorrido activo'));
     }
     $('info').replaceChildren(...parts);
     // Con un recorrido en curso no se puede cambiar la ruta.
@@ -103,8 +105,8 @@
   function renderMap() {
     tripLayers.clearLayers();
     const chosen = current();
-    // Con un vehículo en recorrido seleccionado se dibuja solo el suyo, para no mezclar trazas.
-    const shown = chosen && chosen.active_trip ? [chosen] : vehicles.filter(v => v.active_trip);
+    // La selección limita las capas de recorridos, aunque el vehículo esté disponible.
+    const shown = (chosen ? [chosen] : vehicles).filter(v => v.active_trip);
     shown.forEach(({ active_trip: trip }) => {
       if (trip.trail.length > 1) L.polyline(trip.trail, { color: primary, weight: 6 }).addTo(tripLayers);
       if (trip.path.length > 1) L.polyline(trip.path, { color: '#303030', weight: 2.5, dashArray: '10 8' }).addTo(tripLayers);
@@ -240,7 +242,12 @@
       $('offline').hidden = false;
       return;
     }
-    if (selected && !current()) selected = null;
+    if (selected && !current()) {
+      selected = null;
+      clearPreview();
+    } else if (current()?.active_trip && $('route').value) {
+      clearPreview();
+    }
     renderList();
     renderDetail();
     renderMap();

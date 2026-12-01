@@ -2,8 +2,8 @@
 Seguimiento en tiempo real: inicio y cierre automáticos de recorridos y alertas de
 retraso y parada omitida mientras el bus sigue en ruta.
 
-Solo actúa sobre recorridos reales: los marcados como simulados nunca se tocan
-desde la tarea programada.
+El inicio automático y el seguimiento en curso se aplican a viajes reales.
+La tarea también cierra recorridos simulados vencidos y sin lecturas recientes.
 """
 import logging
 from datetime import timedelta
@@ -139,6 +139,23 @@ class FleetRecorridoAutomatico(models.Model):
         self.message_post(body=f'Recorrido cerrado automáticamente: {motivo}.')
         return True
 
+    def _cerrar_simulado_vencido(self, ahora):
+        """Conserva los datos de la simulación y cierra el viaje que dejó de emitir."""
+        self.ensure_one()
+        if not self.simulado or self.estado != 'en_curso' or not self.fecha_inicio_real:
+            return False
+        fin_previsto = self.fecha_fin_estimada or self.fecha_inicio_real
+        if ahora - fin_previsto < timedelta(minutes=CIERRE_VENCIDO_MIN):
+            return False
+        ultima = self.env['fleet.posicion.gps'].search(
+            [('recorrido_id', '=', self.id)], order='timestamp desc, id desc', limit=1)
+        momento = max(ultima.timestamp, self.fecha_inicio_real) if ultima else self.fecha_inicio_real
+        if ahora - momento < timedelta(minutes=CIERRE_SILENCIO_MIN):
+            return False
+        self.action_completar(momento=momento)
+        self.message_post(body='Recorrido simulado cerrado automáticamente por tiempo vencido sin posiciones.')
+        return True
+
     @api.model
     def revisar_recorridos(self, ahora=None):
         """Tarea programada. Un fallo en un recorrido no detiene la revisión de los demás."""
@@ -157,9 +174,13 @@ class FleetRecorridoAutomatico(models.Model):
                         recorrido._avisar_sin_iniciar(ahora)
             except Exception:
                 _logger.exception('No se pudo revisar el recorrido programado %s', recorrido.id)
-        for recorrido in self.search([('estado', '=', 'en_curso'), ('simulado', '=', False)]):
+        for recorrido in self.search([('estado', '=', 'en_curso')]):
             try:
                 with self.env.cr.savepoint():
+                    if recorrido.simulado:
+                        if automatico:
+                            recorrido._cerrar_simulado_vencido(ahora)
+                        continue
                     recorrido.revisar_paradas_pendientes(ahora)
                     # Aquí cada minuto: la tarea propia de señal conserva su intervalo
                     # en las instalaciones existentes.

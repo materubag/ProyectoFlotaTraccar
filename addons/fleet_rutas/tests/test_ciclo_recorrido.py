@@ -218,6 +218,46 @@ def test_un_fallo_en_un_recorrido_no_detiene_la_revision(mundo):  # noqa: F811
     assert revisados == [2, 4]
 
 
+@pytest.mark.parametrize('simulado,fin,ultima,minutos,esperado', [
+    (True, 23, 13, 83, 13),
+    (True, 23, None, 83, 0),
+    (True, 23, 13, 82, None),
+    (True, 23, 69, 83, None),
+    (True, None, 10, 60, 10),
+    (False, 23, 13, 83, None),
+])
+def test_cierre_simulado_respeta_fin_previsto_y_ultima_lectura(
+        mundo, simulado, fin, ultima, minutos, esperado):
+    auto = mundo.m['fleet_automatico']
+    completar = MagicMock()
+    posiciones = [] if ultima is None else [
+        Registro(id=1, recorrido_id=10, timestamp=T0 + timedelta(minutes=ultima))]
+    mundo.env['fleet.posicion.gps'] = Tabla(posiciones)
+    recorrido = modelo(
+        auto.FleetRecorridoAutomatico, mundo.env, id=10, estado='en_curso', simulado=simulado,
+        fecha_inicio_real=T0, fecha_fin_estimada=T0 + timedelta(minutes=fin) if fin else False,
+        ensure_one=lambda: None, action_completar=completar, message_post=MagicMock())
+
+    assert recorrido._cerrar_simulado_vencido(T0 + timedelta(minutes=minutos)) is (esperado is not None)
+    if esperado is None:
+        completar.assert_not_called()
+        recorrido.message_post.assert_not_called()
+    else:
+        completar.assert_called_once_with(momento=T0 + timedelta(minutes=esperado))
+        recorrido.message_post.assert_called_once()
+
+
+def test_revision_solo_intenta_cerrar_simulados_en_curso(mundo):
+    auto = mundo.m['fleet_automatico']
+    simulado = Registro(id=1, estado='en_curso', simulado=True, _cerrar_simulado_vencido=MagicMock())
+    programado = Registro(id=2, estado='programado', simulado=True, fecha_inicio=T0)
+    tabla = Tabla([simulado, programado])
+    revisor = modelo(auto.FleetRecorridoAutomatico, mundo.env, search=tabla.search)
+
+    assert revisor.revisar_recorridos(ahora=T0) is True
+    simulado._cerrar_simulado_vencido.assert_called_once_with(T0)
+
+
 def test_la_evaluacion_de_estimaciones_compara_con_la_llegada_real(mundo):  # noqa: F811
     viaje = mundo.nuevo()
     for i in range(13):
