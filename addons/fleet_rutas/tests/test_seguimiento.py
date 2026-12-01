@@ -251,14 +251,17 @@ def test_sin_exceso_no_hay_incidencia_y_se_puede_resolver_y_reabrir(mundo):
     tabla = Tabla()
     tabla.browse = lambda ids=(): Filas()
     assert not inc.crear_incidencia_velocidad(tabla, 1, 40, 50)
-    evento = Registro(id=1, resuelta=False, notas_resolucion='x', tipo='retraso', recorrido_id=Registro(id=1, name='V'),
-                      timestamp=T0)
+    evento = Registro(id=1, resuelta=False, notas_resolucion='x', tipo='retraso', timestamp=T0,
+                      recorrido_id=Registro(id=1, name='V', vehicle_id=Registro(id=2, license_plate='ABC-123')))
     inc.action_resolver(evento)
     assert evento.resuelta
     inc.action_reabrir(evento)
     assert not evento.resuelta and evento.notas_resolucion is False
     inc._compute_name([evento])
-    assert evento.name.startswith('Retraso de Horario | V | 29/11')
+    assert evento.name == 'Retraso de Horario · ABC-123'
+    evento.recorrido_id = False
+    inc._compute_name([evento])
+    assert evento.name == 'Retraso de Horario'
 
 
 def test_metricas_de_un_recorrido_terminado(mundo):

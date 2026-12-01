@@ -1626,6 +1626,32 @@ i.o_facet_remove:hover {
     font-weight: 600;
 }
 
+/* ── Ficha de incidencia: un solo recuadro, con la acción a la derecha del título. */
+.o_form_view .fleet_ficha .o_form_sheet_bg,
+.o_form_view.fleet_ficha .o_form_sheet_bg {
+    padding: 16px 24px 32px !important;
+}
+
+.o_form_view .fleet_ficha_cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.o_form_view .fleet_ficha_cabecera .oe_title,
+.o_form_view .fleet_ficha_cabecera .oe_title h1 {
+    width: auto;
+    margin: 0;
+}
+
+.o_form_view .fleet_ficha .oe_title h1,
+.o_form_view.fleet_ficha .oe_title h1 {
+    font-size: 24px;
+    color: var(--tx, #385072);
+}
+
 /* ── MODAL DE PERSONALIZACIÓN DE COLORES Y TEMA ────────────────────────── */
 .o_fleet_rutas_dashboard .uta-theme-backdrop {
     position: fixed;

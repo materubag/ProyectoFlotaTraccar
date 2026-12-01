@@ -1,4 +1,4 @@
-/* Mi Ruta: los datos llegan solo de los puntos de acceso autenticados de Odoo. */
+/* Traza bus: los datos llegan solo de los puntos de acceso autenticados de Odoo. */
 (() => {
   'use strict';
   const L10 = window.AppLogic;

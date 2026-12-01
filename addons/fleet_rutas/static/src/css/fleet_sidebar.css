@@ -129,3 +129,9 @@ body.o_trazabus .o_main_navbar .o_menu_brand::after {
 .o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_right { display: none; }
 .o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_top_left,
 .o-settings-form-view:has(.o_fleet_settings) .o_control_panel .o_cp_bottom_left { flex: 0 1 auto; width: auto; }
+
+/* Contadores de mensajes y actividades: azul de Traza bus en vez del verde de Odoo. */
+body.o_trazabus .o_main_navbar .o_menu_systray .badge {
+  background: var(--bl, #0057ff) !important;
+  color: #fff !important;
+}

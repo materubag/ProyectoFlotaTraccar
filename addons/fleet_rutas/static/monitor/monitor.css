@@ -10,7 +10,7 @@ button:disabled { opacity: .5; cursor: default; }
 
 #toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid #dde3ee; }
 #filters { display: flex; flex-wrap: wrap; gap: 6px; }
-#filters button { background: #fff; color: #1a2230; border-color: #c9d1de; border-radius: 999px; padding: 5px 12px; }
+#filters button { background: #fff; color: #1a2230; border-color: #c9d1de; border-radius: 0; padding: 5px 12px; }
 #filters button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 #search { border: 1px solid #c9d1de; border-radius: 6px; padding: 6px 10px; min-width: 220px; }
 #offline { margin: 0; padding: 8px 12px; background: #fdebc8; color: #684e00; }

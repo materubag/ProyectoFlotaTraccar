@@ -1,7 +1,7 @@
 {
   "id": "/flota/app",
-  "name": "Mi Ruta · Transporte universitario",
-  "short_name": "Mi Ruta",
+  "name": "Traza bus",
+  "short_name": "Traza bus",
   "description": "Tus rutas, transporte en vivo y avisos de incidencias.",
   "lang": "es-EC",
   "start_url": "/flota/app",
