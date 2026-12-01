@@ -31,7 +31,8 @@ def test_iniciar_bloquea_el_vehiculo_y_crea_el_control_de_paradas(ciclo):
     creados = ciclo.mundo.env['fleet.cumplimiento.parada']
     creados.registros.clear()
     ciclo.clase.action_iniciar(viaje, momento=T0)
-    assert viaje.estado == 'en_curso' and viaje.fecha_inicio_real == T0
+    assert viaje.estado == 'en_curso'
+    assert viaje.fecha_inicio_real == T0
     assert 'FOR UPDATE' in ciclo.mundo.env.cr.sentencias[-1][0]
     assert len(creados.registros) == len(faltantes) == 4
     viaje.cumplimiento_parada_ids = faltantes
@@ -55,7 +56,8 @@ def test_completar_calcula_distancia_velocidad_metricas_e_incidencias(ciclo):
     ciclo.mundo.leer(viaje, 0, 0)
     ciclo.mundo.leer(viaje, 600, 1000)
     ciclo.clase.action_completar(viaje, momento=T0 + timedelta(minutes=20))
-    assert viaje.estado == 'con_incidencias' and viaje.distancia_real_km == pytest.approx(1.0, 0.05)
+    assert viaje.estado == 'con_incidencias'
+    assert viaje.distancia_real_km == pytest.approx(1.0, 0.05)
     assert viaje.velocidad_promedio_real == pytest.approx(3.0, 0.1)
     assert {'parada_omitida', 'incompleto', 'retraso'} <= set(tipos(viaje))
     ciclo.senal.assert_called_once_with(viaje.id)
@@ -69,14 +71,16 @@ def test_completar_sin_problemas_queda_completado(ciclo):
     for i in range(13):
         ciclo.mundo.leer(viaje, i * 60, i * 250)
     ciclo.clase.action_completar(viaje, momento=T0 + timedelta(minutes=12))
-    assert viaje.estado == 'completado' and tipos(viaje) == []
+    assert viaje.estado == 'completado'
+    assert tipos(viaje) == []
 
 
 def test_inicio_tardio_se_registra_como_retraso(ciclo):
     viaje = ciclo.mundo.nuevo(retraso_inicio_min=9)
     viaje._registrar_incidencias_cierre(T0 + timedelta(minutes=12))
     retraso = next(i for i in viaje.incidencia_ids if i.tipo == 'retraso')
-    assert retraso.valor_detectado == 9 and retraso.unidad == 'min'
+    assert retraso.valor_detectado == 9
+    assert retraso.unidad == 'min'
 
 
 def test_anular_solo_antes_de_terminar(ciclo):
@@ -109,8 +113,9 @@ def test_acciones_de_la_ficha(ciclo):
 def test_fechas_incoherentes(ciclo, fechas):
     base = dict(id=1, fecha_inicio=T0, fecha_fin_estimada=None, fecha_inicio_real=None, fecha_fin_real=None)
     base.update(fechas)
+    entrada = [Registro(**base)]
     with pytest.raises(doble.ValidationError):
-        ciclo.clase._check_fechas([Registro(**base)])
+        ciclo.clase._check_fechas(entrada)
 
 
 def test_nombre_y_calculos_sin_datos(ciclo):
@@ -121,8 +126,12 @@ def test_nombre_y_calculos_sin_datos(ciclo):
     for calculo in (c._compute_name, c._compute_duracion_real, c._compute_retraso_inicio,
                     c._compute_porcentaje_paradas, c._compute_tiene_desviacion, c._compute_total_incidencias):
         calculo([vacio])
-    assert vacio.name == 'Nuevo Recorrido' and vacio.duracion_real_min == 0 and vacio.retraso_inicio_min == 0
-    assert vacio.porcentaje_paradas_cumplidas == 0 and not vacio.tiene_desviacion and vacio.total_incidencias == 2
+    assert vacio.name == 'Nuevo Recorrido'
+    assert vacio.duracion_real_min == 0
+    assert vacio.retraso_inicio_min == 0
+    assert vacio.porcentaje_paradas_cumplidas == 0
+    assert not vacio.tiene_desviacion
+    assert vacio.total_incidencias == 2
 
 
 @pytest.fixture
@@ -158,10 +167,12 @@ def test_registrar_posicion_evita_duplicados_y_recorridos_inexistentes(mundo):  
     assert posiciones.registrar_posicion(1, 3, T0, -1, -78, traccar_position_id=77).id == 5
     assert not posiciones.registrar_posicion(404, 3, T0, -1, -78)
     nueva = posiciones.registrar_posicion(1, 3, T0, -1, -78, velocidad_kmh=12, traccar_position_id=78)
-    assert nueva.traccar_position_id == 78 and nueva.velocidad_kmh == 12
+    assert nueva.traccar_position_id == 78
+    assert nueva.velocidad_kmh == 12
     detectar.assert_called_once()
     libre = posiciones.registrar_posicion(False, 3, T0, -1, -78)
-    assert libre.recorrido_id is False and detectar.call_count == 1
+    assert libre.recorrido_id is False
+    assert detectar.call_count == 1
 
 
 def test_misma_lectura_con_otro_identificador(mundo):  # noqa: F811
@@ -181,8 +192,9 @@ def test_posiciones_invalidas(mundo, cambio):  # noqa: F811
     datos = dict(id=1, latitud=-1.0, longitud=-78.0, velocidad_kmh=10, recorrido_id=False, vehicle_id=1)
     gps = mundo.m['fleet_posicion_gps']
     gps.FleetPosicionGps._check_datos_gps([Registro(**datos)])
+    entrada = [Registro(**dict(datos, **cambio))]
     with pytest.raises(doble.ValidationError):
-        gps.FleetPosicionGps._check_datos_gps([Registro(**dict(datos, **cambio))])
+        gps.FleetPosicionGps._check_datos_gps(entrada)
 
 
 def test_un_fallo_en_un_recorrido_no_detiene_la_revision(mundo):  # noqa: F811
@@ -202,7 +214,8 @@ def test_un_fallo_en_un_recorrido_no_detiene_la_revision(mundo):  # noqa: F811
     tabla = Tabla([viaje(1, 'programado', True), viaje(2, 'programado', False),
                    viaje(3, 'en_curso', True), viaje(4, 'en_curso', False)])
     revisor = modelo(auto.FleetRecorridoAutomatico, mundo.env, search=tabla.search)
-    assert revisor.revisar_recorridos(ahora=T0) is True and revisados == [2, 4]
+    assert revisor.revisar_recorridos(ahora=T0) is True
+    assert revisados == [2, 4]
 
 
 def test_la_evaluacion_de_estimaciones_compara_con_la_llegada_real(mundo):  # noqa: F811
@@ -210,5 +223,6 @@ def test_la_evaluacion_de_estimaciones_compara_con_la_llegada_real(mundo):  # no
     for i in range(13):
         mundo.leer(viaje, i * 60, i * 250)
     errores = viaje.evaluar_estimaciones()
-    assert errores and all(error >= 0 and horario >= 0 and horizonte > 0 for error, horario, horizonte in errores)
+    assert errores
+    assert all(error >= 0 and horario >= 0 and horizonte > 0 for error, horario, horizonte in errores)
     assert sum(e for e, _, _ in errores) / len(errores) < 90

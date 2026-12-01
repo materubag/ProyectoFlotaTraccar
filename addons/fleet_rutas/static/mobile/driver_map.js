@@ -28,10 +28,7 @@
       if (map && bounds.length) map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30], maxZoom: 16 });
     };
 
-    function draw(data) {
-      if (!init()) return;
-      map.invalidateSize();
-      layers.clearLayers();
+    function drawLines(data) {
       const stops = data.stops.map(s => [s.lat, s.lng]);
       const path = data.path && data.path.length > 1 ? data.path : stops;
       // Discontinua: sin trazado por calles son rectas entre paradas.
@@ -41,25 +38,46 @@
       }
       const track = (data.track || []).map(p => [p.lat, p.lng]);
       if (track.length > 1) L.polyline(track, { color: COLORS.track, weight: 3 }).addTo(layers);
-      data.stops.forEach((s, i) => L.marker([s.lat, s.lng], {
-        icon: L.divIcon({ className: 'stop-marker ' + s.state + (s.id === data.nextId ? ' next' : ''),
-          html: String(i + 1), iconSize: s.id === data.nextId ? [34, 34] : [26, 26] }),
-        title: s.name, zIndexOffset: s.id === data.nextId ? 400 : 0,
-      }).bindPopup(M.node('span', {}, s.name)).addTo(layers));
-      (data.incidents || []).filter(i => i.lat && i.lng).forEach(i => L.circleMarker([i.lat, i.lng], {
-        radius: 8, color: COLORS.incident, fillOpacity: .7,
-      }).bindPopup(M.node('span', {}, i.type)).addTo(layers));
-      bus = data.position ? [data.position.lat, data.position.lng] : null;
-      if (bus) {
-        L.marker(bus, { icon: L.divIcon({ className: 'bus-marker' + (data.position.stale ? ' stale' : ''),
-          html: '', iconSize: [38, 38] }), zIndexOffset: 800, title: 'Bus' }).addTo(layers);
-      }
-      bounds = path.concat(track, bus ? [bus] : []);
-      if (shown !== data.id) {
-        shown = data.id; following = true; fit();
+      return path.concat(track);
+    }
+
+    function drawStop(stop, number, next) {
+      L.marker([stop.lat, stop.lng], {
+        icon: L.divIcon({ className: 'stop-marker ' + stop.state + (next ? ' next' : ''),
+          html: String(number), iconSize: next ? [34, 34] : [26, 26] }),
+        title: stop.name, zIndexOffset: next ? 400 : 0,
+      }).bindPopup(M.node('span', {}, stop.name)).addTo(layers);
+    }
+
+    function drawBus(position) {
+      if (!position) return null;
+      const point = [position.lat, position.lng];
+      L.marker(point, { icon: L.divIcon({ className: 'bus-marker' + (position.stale ? ' stale' : ''),
+        html: '', iconSize: [38, 38] }), zIndexOffset: 800, title: 'Bus' }).addTo(layers);
+      return point;
+    }
+
+    /** Encuadra un recorrido nuevo; después solo acompaña al bus si sale de la vista. */
+    function followBus(id) {
+      if (shown !== id) {
+        shown = id; following = true; fit();
       } else if (following && bus && !map.getBounds().pad(-0.15).contains(bus)) {
         map.panTo(bus);
       }
+    }
+
+    function draw(data) {
+      if (!init()) return;
+      map.invalidateSize();
+      layers.clearLayers();
+      const lines = drawLines(data);
+      data.stops.forEach((s, i) => drawStop(s, i + 1, s.id === data.nextId));
+      (data.incidents || []).filter(i => i.lat && i.lng).forEach(i => L.circleMarker([i.lat, i.lng], {
+        radius: 8, color: COLORS.incident, fillOpacity: .7,
+      }).bindPopup(M.node('span', {}, i.type)).addTo(layers));
+      bus = drawBus(data.position);
+      bounds = lines.concat(bus ? [bus] : []);
+      followBus(data.id);
     }
 
     return {

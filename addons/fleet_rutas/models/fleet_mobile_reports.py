@@ -11,6 +11,8 @@ from odoo import fields, models
 from .fleet_mobile_app import iso
 from .fleet_tiempo import ZONA, a_local
 
+SIN_PLACA = 'Vehículo'
+
 _logger = logging.getLogger(__name__)
 MAX_TRIPS = 1000
 
@@ -74,7 +76,7 @@ class FleetMobileReports(models.AbstractModel):
         trips = found[:MAX_TRIPS]
         rows = [{
             'id': t.id, 'route_id': t.ruta_id.id, 'route': t.ruta_id.name,
-            'vehicle': t.vehicle_id.license_plate or 'Vehículo', 'status': t.estado,
+            'vehicle': t.vehicle_id.license_plate or SIN_PLACA, 'status': t.estado,
             'date': iso(t.fecha_inicio),
             'distance': t.distancia_real_km if t.estado != 'en_curso' else None,
             'duration': round((t.fecha_fin_real - t.fecha_inicio_real).total_seconds() / 60, 1)
@@ -98,7 +100,7 @@ class FleetMobileReports(models.AbstractModel):
                 [('recorrido_id', '=', trip.id), ('timestamp', '<=', now + timedelta(minutes=1))],
                 order='timestamp desc, id desc', limit=1)
             positions.append({'trip_id': trip.id, 'route': trip.ruta_id.name,
-                              'vehicle': trip.vehicle_id.license_plate or 'Vehículo',
+                              'vehicle': trip.vehicle_id.license_plate or SIN_PLACA,
                               'position': {'lat': p.latitud, 'lng': p.longitud, 'at': iso(p.timestamp),
                                            'speed': round(p.velocidad_kmh, 1),
                                            'stale': (now - p.timestamp).total_seconds() > 120} if p else None})
@@ -129,7 +131,7 @@ class FleetMobileReports(models.AbstractModel):
         if not trip:
             return False
         return {'id': trip.id, 'route': trip.ruta_id.name,
-                'vehicle': trip.vehicle_id.license_plate or 'Vehículo', 'status': trip.estado,
+                'vehicle': trip.vehicle_id.license_plate or SIN_PLACA, 'status': trip.estado,
                 'date': iso(trip.fecha_inicio), 'sampled': True,
                 'points': self.env['fleet.mobile.app'].sudo()._puntos(trip)}
 
@@ -139,7 +141,9 @@ class FleetMobileReports(models.AbstractModel):
             return {'available': False, 'reason': 'empty'}
         token = os.getenv('GRAFANA_REPORTS_TOKEN', '')
         password = os.getenv('GRAFANA_REPORTS_PASSWORD', '')
-        if not token and not password:
+        # La dirección la fija el despliegue (docker-compose); sin ella no se consulta.
+        grafana = os.getenv('GRAFANA_INTERNAL_URL', '').rstrip('/')
+        if not grafana or not (token or password):
             return {'available': False, 'reason': 'unconfigured'}
         # No SQL, datasource, URL, user or trip IDs are accepted from the browser.
         ids = ','.join(str(int(i)) for i in trips.ids)
@@ -151,7 +155,7 @@ class FleetMobileReports(models.AbstractModel):
             AND estado IN ('completado','con_incidencias')""" % ids
         try:
             response = requests.post(
-                os.getenv('GRAFANA_INTERNAL_URL', 'http://grafana:3000').rstrip('/') + '/api/ds/query',
+                grafana + '/api/ds/query',
                 headers={'Authorization': 'Bearer ' + token} if token else {},
                 auth=None if token else (os.getenv('GRAFANA_REPORTS_USER', 'admin'), password),
                 json={'from': 'now-30d', 'to': 'now', 'queries': [{

@@ -127,5 +127,7 @@ def test_requisito(importar, modulo, funcion, entrada, esperado):
 @pytest.mark.parametrize('hora,tolerancia', [
     pytest.param(-0.1, 5, id='CN-PUN-07'), pytest.param(24, 5, id='CN-PUN-08'), pytest.param(8, -1, id='CN-PUN-09')])
 def test_entradas_fuera_de_rango_se_rechazan(importar, hora, tolerancia):
+    sujeto = importar('models.fleet_algoritmos')
+    entrada = date(2026, 11, 29)
     with pytest.raises(ValueError):
-        importar('models.fleet_algoritmos').calcular_retraso_min(hora, date(2026, 11, 29), INICIO, tolerancia)
+        sujeto.calcular_retraso_min(hora, entrada, INICIO, tolerancia)

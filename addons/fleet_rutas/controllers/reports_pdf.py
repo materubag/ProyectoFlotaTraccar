@@ -12,6 +12,8 @@ from reportlab.lib.units import mm
 from reportlab.graphics.shapes import Drawing, Rect, String, Circle, Wedge, Line, PolyLine
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
 
+ZONA_LOCAL = 'America/Guayaquil'
+
 BLUE = colors.HexColor('#385072')
 ACCENT = colors.HexColor('#0057ff')
 PALE = colors.HexColor('#edf4ff')
@@ -67,7 +69,7 @@ def completion_progress(k, width=480):
     return drawing
 
 
-def duration_line(rows, timezone='America/Guayaquil', width=480):
+def duration_line(rows, timezone=ZONA_LOCAL, width=480):
     rows = sorted([r for r in rows if r['duration'] is not None], key=lambda r: (r['date'], r['id']))
     drawing = Drawing(width, 215)
     if not rows:
@@ -116,6 +118,25 @@ def gps_track(points, width=480):
     return drawing
 
 
+def _signal(position, stamp):
+    if not position:
+        return 'Sin señal GPS registrada'
+    state = 'Señal antigua' if position['stale'] else 'Señal reciente'
+    return '%0.5f, %0.5f - %s - %s' % (position['lat'], position['lng'], stamp(position['at']), state)
+
+
+def _track_section(track, p, stamp):
+    if not track:
+        return [p('No hay un viaje disponible para mostrar su trazado GPS.')]
+    section = [p('%s / %s / %s' % (track['route'], track['vehicle'], stamp(track['date']))),
+               gps_track(track['points']),
+               p('Vista del trazado sin mapa de fondo. Los puntos pertenecen al viaje seleccionado; no representan tu ubicación actual.')]
+    if track['points']:
+        section.append(p('Primer GPS: %s / Último GPS: %s' % (
+            stamp(track['points'][0]['at']), stamp(track['points'][-1]['at']))))
+    return section
+
+
 def reports_pdf(data):
     stream = BytesIO()
     doc = SimpleDocTemplate(stream, pagesize=A4, title='Reportes del usuario en tiempo real',
@@ -127,7 +148,7 @@ def reports_pdf(data):
         return Paragraph(escape(str(text)), styles[style])
     def stamp(value):
         return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(
-            ZoneInfo(data.get('timezone', 'America/Guayaquil'))).strftime('%d/%m/%Y %H:%M %Z')
+            ZoneInfo(data.get('timezone', ZONA_LOCAL))).strftime('%d/%m/%Y %H:%M %Z')
     k = data['kpis']
     def number(value, unit=''):
         return 'Sin muestra' if value is None else '%s%s' % (value, unit)
@@ -154,7 +175,7 @@ def reports_pdf(data):
               completion_progress(k),
               PageBreak(), p('Duración y actividad', 'Title'),
               p('Duración de viajes - línea temporal', 'Heading2'),
-              duration_line(data.get('durations', []), data.get('timezone', 'America/Guayaquil')),
+              duration_line(data.get('durations', []), data.get('timezone', ZONA_LOCAL)),
               p('Hasta 60 viajes completados más recientes, ordenados por inicio real. Cada punto corresponde a un viaje.'),
               p('Incidencias por tipo', 'Heading2')]
     categories = data['incident_types']
@@ -165,23 +186,12 @@ def reports_pdf(data):
               p('Ubicación de buses en curso', 'Heading2')]
     for bus in data['positions']:
         pos = bus['position']
-        text = 'Sin señal GPS registrada' if not pos else '%0.5f, %0.5f - %s - %s' % (
-            pos['lat'], pos['lng'], stamp(pos['at']), 'Señal antigua' if pos['stale'] else 'Señal reciente')
-        story.append(p('%s / %s: %s' % (bus['route'], bus['vehicle'], text)))
+        story.append(p('%s / %s: %s' % (bus['route'], bus['vehicle'], _signal(pos, stamp))))
     if not data['positions']:
         story.append(p('No hay buses en curso dentro de tu alcance.'))
     story += [p('La ubicación del teléfono se mantiene en el dispositivo y no se incluye en este PDF.'),
               p('Trazado GPS del viaje seleccionado', 'Heading2')]
-    track = data.get('track')
-    if track:
-        story += [p('%s / %s / %s' % (track['route'], track['vehicle'], stamp(track['date']))),
-                  gps_track(track['points']),
-                  p('Vista del trazado sin mapa de fondo. Los puntos pertenecen al viaje seleccionado; no representan tu ubicación actual.')]
-        if track['points']:
-            story.append(p('Primer GPS: %s / Último GPS: %s' % (
-                stamp(track['points'][0]['at']), stamp(track['points'][-1]['at']))))
-    else:
-        story.append(p('No hay un viaje disponible para mostrar su trazado GPS.'))
+    story += _track_section(data.get('track'), p, stamp)
     story.append(p('Historial reciente', 'Heading2'))
     if data['history']:
         rows = [[p('Ruta / fecha local'), p('Estado'), p('Distancia'), p('Duración')]]

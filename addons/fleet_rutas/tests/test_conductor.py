@@ -71,9 +71,11 @@ def test_turno_solo_incluye_los_recorridos_propios_de_hoy(mundo):
     turno = mundo.driver._turno(mundo.conductor)
     assert [t['id'] for t in turno['trips']] == [1]
     viaje = turno['trips'][0]
-    assert viaje['can_start'] and viaje['vehicle'] == 'TBA-1'
+    assert viaje['can_start']
+    assert viaje['vehicle'] == 'TBA-1'
     assert [s['state'] for s in viaje['stops']] == ['pendiente', 'pendiente']
-    assert viaje['gps']['state'] == 'sin_senal' and viaje['position'] is None
+    assert viaje['gps']['state'] == 'sin_senal'
+    assert viaje['position'] is None
     assert {c['id'] for c in turno['categories']} == {'trafico', 'averia', 'desvio', 'otro'}
 
 
@@ -91,8 +93,10 @@ def test_sin_gps_pide_confirmacion_y_con_confirmacion_inicia(mundo):
     viaje = mundo.recorrido(1, action_iniciar=lambda momento: iniciados.append(momento))
     mundo.recorridos.registros.append(viaje)
     aviso = mundo.driver._iniciar(mundo.conductor, 1)
-    assert aviso == {'ok': False, 'needs_confirm': True, 'message': aviso['message']} and not iniciados
-    assert mundo.driver._iniciar(mundo.conductor, 1, forzar=True)['ok'] and iniciados == [AHORA]
+    assert aviso == {'ok': False, 'needs_confirm': True, 'message': aviso['message']}
+    assert not iniciados
+    assert mundo.driver._iniciar(mundo.conductor, 1, forzar=True)['ok']
+    assert iniciados == [AHORA]
 
 
 def test_finalizar_exige_recorrido_en_curso(mundo):
@@ -101,7 +105,8 @@ def test_finalizar_exige_recorrido_en_curso(mundo):
                                    mundo.recorrido(2, estado='en_curso', action_completar=lambda: cierres.append(2))]
     with pytest.raises(mundo.error):
         mundo.driver._finalizar(mundo.conductor, 1)
-    assert mundo.driver._finalizar(mundo.conductor, 2)['ok'] and cierres == [2]
+    assert mundo.driver._finalizar(mundo.conductor, 2)['ok']
+    assert cierres == [2]
 
 
 def test_novedad_valida_categoria_estado_y_repeticion(mundo):
@@ -114,7 +119,8 @@ def test_novedad_valida_categoria_estado_y_repeticion(mundo):
     assert mundo.driver._reportar(mundo.conductor, 1, 'averia', '  Llanta   baja ')['ok']
     creada = mundo.incidencias.registros[-1]
     assert creada.descripcion == 'Avería del vehículo: Llanta baja'
-    assert creada.severidad == 'alta' and creada.latitud == -1.25
+    assert creada.severidad == 'alta'
+    assert creada.latitud == -1.25
     creada.recorrido_id = 1
     with pytest.raises(mundo.error, match='hace poco'):
         mundo.driver._reportar(mundo.conductor, 1, 'averia', None)
@@ -129,9 +135,11 @@ def test_seguimiento_en_curso_indica_siguiente_parada_y_distancia(mundo):
     viaje = mundo.recorrido(1, estado='en_curso', estimar_llegadas=lambda ahora: estimacion)
     posicion(mundo, segundos=5, recorrido=viaje)
     datos = mundo.driver._datos(viaje, AHORA)
-    assert datos['next']['name'] == 'Campus' and datos['next']['delay'] == 3.0
+    assert datos['next']['name'] == 'Campus'
+    assert datos['next']['delay'] == 3.0
     assert 1000 < datos['next']['metres'] < 1200
-    assert datos['position']['speed'] == 20 and datos['position']['stale'] is False
+    assert datos['position']['speed'] == 20
+    assert datos['position']['stale'] is False
 
 
 def test_distancia_se_omite_sin_senal_o_fuera_de_ruta(mundo):
@@ -148,7 +156,8 @@ def test_recorrido_terminado_marca_paradas_omitidas(mundo):
     viaje = mundo.recorrido(1, estado='con_incidencias', cumplimiento_parada_ids=Filas([hecha]))
     datos = mundo.driver._datos(viaje, AHORA)
     assert [s['state'] for s in datos['stops']] == ['visitada', 'omitida']
-    assert datos['position'] is None and datos['next'] is None
+    assert datos['position'] is None
+    assert datos['next'] is None
 
 
 @pytest.mark.parametrize('cambios,admite', [
@@ -172,9 +181,11 @@ def test_justificar_guarda_texto_normalizado_y_autor(mundo):
     with pytest.raises(mundo.error, match='entre 10 y 500'):
         mundo.driver._justificar(mundo.conductor, 8, 'x' * 501)
     assert mundo.driver._justificar(mundo.conductor, 8, '  Calle   cerrada por obras ')['ok']
-    assert evento.justificacion == 'Calle cerrada por obras' and evento.justificacion_user_id == 5
+    assert evento.justificacion == 'Calle cerrada por obras'
+    assert evento.justificacion_user_id == 5
+    entrada = Registro(id=6)
     with pytest.raises(mundo.error, match='no pertenece'):
-        mundo.driver._justificar(Registro(id=6), 8, 'Texto suficientemente largo')
+        mundo.driver._justificar(entrada, 8, 'Texto suficientemente largo')
     with pytest.raises(mundo.error):
         mundo.driver._justificar(mundo.conductor, 404, 'Texto suficientemente largo')
     evento.resuelta = True
@@ -191,10 +202,13 @@ def test_historial_pagina_y_cuenta_pendientes(mundo):
     incidencia(mundo, primero, 2, tipo='novedad')
     incidencia(mundo, primero, 3, justificacion='ya explicada')
     pagina = mundo.driver._historial(mundo.conductor)
-    assert len(pagina['items']) == 15 and pagina['more'] is True
-    assert pagina['items'][0]['incidents'] == 3 and pagina['items'][0]['pending'] == 1
+    assert len(pagina['items']) == 15
+    assert pagina['more'] is True
+    assert pagina['items'][0]['incidents'] == 3
+    assert pagina['items'][0]['pending'] == 1
     resto = mundo.driver._historial(mundo.conductor, offset=15)
-    assert len(resto['items']) == 2 and resto['more'] is False
+    assert len(resto['items']) == 2
+    assert resto['more'] is False
 
 
 def test_detalle_incluye_mapa_e_incidencias(mundo):
@@ -203,9 +217,12 @@ def test_detalle_incluye_mapa_e_incidencias(mundo):
     mundo.recorridos.registros.append(viaje)
     incidencia(mundo, viaje, 4)
     ficha = mundo.driver._detalle(mundo.conductor, 1)
-    assert ficha['distance'] == 3.2 and ficha['approximate'] is True
-    assert ficha['incidents'][0]['type'] == 'Retraso' and ficha['incidents'][0]['can_justify']
-    assert ficha['limits'] == {'min': 10, 'max': 500} and ficha['track']
+    assert ficha['distance'] == 3.2
+    assert ficha['approximate'] is True
+    assert ficha['incidents'][0]['type'] == 'Retraso'
+    assert ficha['incidents'][0]['can_justify']
+    assert ficha['limits'] == {'min': 10, 'max': 500}
+    assert ficha['track']
 
 
 def test_semana_agrupa_por_dia_local_y_limita_el_rango(mundo):
@@ -216,10 +233,13 @@ def test_semana_agrupa_por_dia_local_y_limita_el_rango(mundo):
         mundo.recorrido(3, salida=AHORA.replace(hour=3) + timedelta(days=1), fecha_fin_estimada=None),
         mundo.recorrido(4, salida=AHORA + timedelta(days=9))]
     semana = mundo.driver._semana(mundo.conductor, 0)
-    assert semana['from'] == '2026-11-23' and semana['to'] == '2026-11-29'
+    assert semana['from'] == '2026-11-23'
+    assert semana['to'] == '2026-11-29'
     assert [t['id'] for t in semana['days'][0]['trips']] == [1]
     domingo = semana['days'][6]['trips']
-    assert domingo[0]['id'] == 3 and domingo[0]['start'] == '22:00' and domingo[0]['end'] == '22:30'
+    assert domingo[0]['id'] == 3
+    assert domingo[0]['start'] == '22:00'
+    assert domingo[0]['end'] == '22:30'
     assert semana['total'] == 2
     assert mundo.driver._semana(mundo.conductor, -99)['offset'] == -4
     assert mundo.driver._semana(mundo.conductor, '99')['offset'] == 12
@@ -234,5 +254,6 @@ def test_conductores_disponibles_exige_administrador(mundo):
     nombres = modelo(mundo.m.FleetRecorridoConductor, env).conductores_disponibles()
     assert [u['name'] for u in nombres] == ['Admin', 'Luis (app)']
     usuario.has_group = lambda g: False
+    sujeto = modelo(mundo.m.FleetRecorridoConductor, env)
     with pytest.raises(doble.AccessError):
-        modelo(mundo.m.FleetRecorridoConductor, env).conductores_disponibles()
+        sujeto.conductores_disponibles()

@@ -88,7 +88,9 @@ def test_guarda_la_posicion_y_actualiza_el_vehiculo(mundo):
                                                fecha_inicio=datetime(2026, 11, 29, 13)))
     assert enviar(mundo, {'position': POSICION}) == (200, {'status': 'ok', 'processed': 1})
     guardada = mundo.posiciones.registros[0]
-    assert guardada.recorrido_id == 7 and guardada.via == 'reenvio' and guardada.traccar_position_id == 10
+    assert guardada.recorrido_id == 7
+    assert guardada.via == 'reenvio'
+    assert guardada.traccar_position_id == 10
     assert guardada.velocidad == pytest.approx(18.52)
     assert mundo.vehiculo.traccar_last_latitude == -1.25
     assert mundo.desvios == [guardada.id]

@@ -87,3 +87,7 @@ body.panel #legend span:last-child { display: none; }
   body.panel { height: 100vh; overflow: hidden; }
   body.panel main, body.panel #stage { height: 100%; }
 }
+/* Avisos y grupos de botones: mismo aspecto que un párrafo y un contenedor. */
+:where(output) { display: block; }
+:where(#message) { margin: 1em 0; }
+:where(fieldset) { border: 0; margin: 0; padding: 0; min-width: 0; }

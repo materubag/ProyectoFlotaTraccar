@@ -90,7 +90,8 @@ def test_el_ritmo_observado_se_acota_y_tolera_ruido():
 def test_el_ritmo_pesa_menos_en_las_paradas_lejanas():
     tramos = proyectar_intervalos([100, 100, 100], 1.5)
     assert tramos == sorted(tramos, reverse=True)
-    assert abs(tramos[0] - 130) < 1e-6 and 100 < tramos[-1] < 115
+    assert abs(tramos[0] - 130) < 1e-6
+    assert 100 < tramos[-1] < 115
     assert proyectar_intervalos([100, 100], 1.0) == [100, 100]
 
 

@@ -48,8 +48,10 @@ def test_enlace_de_traccar_conserva_servidor_e_identificador():
     partes = urlsplit(enlace)
     parametros = parse_qs(partes.query)
     assert (partes.scheme, partes.netloc) == ('https', 'gps.uni.edu.ec')
-    assert parametros['id'] == ['bus 01&x=1'] and 'x' not in parametros
-    assert parametros['accuracy'] == ['highest'] and parametros['stop_detection'] == ['false']
+    assert parametros['id'] == ['bus 01&x=1']
+    assert 'x' not in parametros
+    assert parametros['accuracy'] == ['highest']
+    assert parametros['stop_detection'] == ['false']
     assert enlace_traccar('http://10.0.0.5:5055/', '7').startswith('http://10.0.0.5:5055/?id=7&')
 
 

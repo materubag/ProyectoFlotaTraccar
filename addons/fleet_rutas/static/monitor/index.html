@@ -11,12 +11,12 @@
 </head>
 <body>
 <header id="toolbar">
-  <div id="filters" role="group" aria-label="Filtrar vehículos">
+  <fieldset id="filters" aria-label="Filtrar vehículos">
     <button type="button" data-filter="todos" aria-pressed="true">Todos <b></b></button>
     <button type="button" data-filter="ruta" aria-pressed="false">En recorrido <b></b></button>
     <button type="button" data-filter="senal" aria-pressed="false">Con señal <b></b></button>
     <button type="button" data-filter="sin_senal" aria-pressed="false">Sin señal <b></b></button>
-  </div>
+  </fieldset>
   <input id="search" type="search" placeholder="Buscar vehículo o ruta" aria-label="Buscar vehículo o ruta">
 </header>
 <p id="offline" role="alert" hidden>Sin conexión con Odoo. Se muestra la última lectura.</p>
@@ -33,13 +33,13 @@
       <form id="assign">
         <label for="route">Asignar ruta</label>
         <select id="route"></select>
-        <div id="preview" role="status"></div>
+        <output id="preview"></output>
         <div class="actions">
           <button type="button" class="secondary" data-start="false">Asignar</button>
           <button type="button" data-start="true">Asignar e iniciar</button>
         </div>
       </form>
-      <p id="message" role="status"></p>
+      <output id="message"></output>
     </section>
     <div id="legend">
       <span><i class="planned"></i>Ruta programada</span>

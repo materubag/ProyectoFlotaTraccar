@@ -9,9 +9,17 @@ const format = value => value === null || value === undefined ? "Sin muestra" : 
 const point = (fraction,r=74) => ({x:100-r*Math.cos(Math.PI*fraction),y:100-r*Math.sin(Math.PI*fraction)});
 const arc = (a,b) => {const p=point(a),q=point(b);return `M ${p.x} ${p.y} A 74 74 0 0 1 ${q.x} ${q.y}`;};
 
+/** Filas que caben legibles en cada tipo de gráfico, según esté ampliado o no. */
+function rowLimit(kind, expanded){
+    if(kind==='scatter')return 600;
+    if(['bar','stacked','heatmap'].includes(kind))return expanded?40:12;
+    if(kind==='columns')return expanded?80:24;
+    return 240;
+}
+
 function chartView(c, expanded=false){
     if(c.kind==='heatmap'&&c.columns.length>8)c={...c,viewLabel:'8 de '+c.columns.length+' columnas',columns:c.columns.slice(0,8),rows:c.rows.map(r=>({...r,cells:r.cells.slice(0,8)})),note:(c.note||'')+' Mostrando 8 columnas; seleccione una ruta para explorar las restantes.'};
-    const limit=c.kind==='scatter'?600:['bar','stacked','heatmap'].includes(c.kind)?(expanded?40:12):c.kind==='columns'?(expanded?80:24):240;
+    const limit=rowLimit(c.kind,expanded);
     if(c.rows.length<=limit)return c;
     const rows=['scatter','multiline','line','combo'].includes(c.kind)?Array.from({length:limit},(_,i)=>c.rows[Math.round(i*(c.rows.length-1)/(limit-1))]):c.rows.slice(0,limit);
     return {...c,rows,viewLabel:[c.viewLabel,rows.length+' de '+c.rows.length+' elementos'].filter(Boolean).join(' · '),note:(c.note||'')+' Vista: '+rows.length+' de '+c.rows.length+' elementos. Los KPIs usan toda la selección; filtre para explorar más.'};
@@ -46,7 +54,8 @@ class AnalysisChart extends Component {
     }
     get gauge() {
         const c=this.chart, max=c.max, target=c.target, high=c.better===1;
-        const warning=high?Math.max(0,target-5):Math.min(max,target+Math.max(target*.25,target===0?1:0));
+        const slack=target===0?1:0;
+        const warning=high?Math.max(0,target-5):Math.min(max,target+Math.max(target*.25,slack));
         const bounds=high?[0,warning,target,max]:[0,target,warning,max];
         const colors=high?[STATUS.missed.color,STATUS.risk.color,STATUS.met.color]:[STATUS.met.color,STATUS.risk.color,STATUS.missed.color];
         const bands=colors.map((color,i)=>({id:i,color,path:arc(Math.max(0,Math.min(1,bounds[i]/max)),Math.max(0,Math.min(1,bounds[i+1]/max)))})).filter((b,i)=>bounds[i+1]>bounds[i]);
@@ -161,7 +170,7 @@ export class FleetAnalytics extends Component {
  get analysis(){
   const data=this.data,key=JSON.stringify([this.state.tab,this.state.route,this.state.vehicle,this.state.period,this.state.origin,this.state.year,this.state.month,this.state.day,this.state.incident,this.state.tripState,this.state.grain,this.state.goalMetric,this.state.goalFilter,this.state.goals,this.state.stop,this.state.trip]);
   const refs=[data.trips,data.metrics,data.incidents,data.routes,data.vehicles,data.checks,data.syncs,data.gpsGroups,data.originalGroups];
-  if(!this.cached||key!==this.cached.key||refs.some((r,i)=>r!==this.cached.refs[i]))this.cached={key,refs,value:buildAnalysis(data,this.state)};
+  if(key!==this.cached?.key||refs.some((r,i)=>r!==this.cached.refs[i]))this.cached={key,refs,value:buildAnalysis(data,this.state)};
   return this.cached.value;
  }
  get defs(){return METRIC_DEFS.filter(d=>d.group===(this.state.tab==="calidad"?"calidad":"rutas"));}
@@ -175,7 +184,7 @@ export class FleetAnalytics extends Component {
  get filterCount(){return [this.state.route,this.state.vehicle,this.state.stop,this.state.trip,this.state.period,this.state.year,this.state.month,this.state.day,this.state.incident,this.state.tripState,this.state.origin!=="auto",this.state.goalFilter!=="all"].filter(Boolean).length;}
  get stopName(){const check=this.state.tab==="paradas"&&this.data.checks?.find(c=>c.parada_id[0]===Number(this.state.stop));return check?"Parada: "+check.parada_id[1]:"";}
  get tripName(){const trip=this.data.trips.find(t=>t.id===Number(this.state.trip));return trip?"Recorrido: "+trip.ruta_id[1]+" · "+localDay(trip.fecha_inicio).split("-").reverse().join("/"):"";}
- get context(){return [this.routeName,this.state.vehicle&&this.vehicleName,this.stopName,this.tripName,this.calendarLabel,this.state.incident&&"Con "+this.incidentLabel(this.state.incident),this.state.tripState&&this.state.tripState.replaceAll("_"," "),this.state.goalFilter!=="all"&&this.status[this.state.goalFilter]?.label].filter(Boolean).join(" · ");}
+ get context(){return [this.routeName,this.state.vehicle&&this.vehicleName,this.stopName,this.tripName,this.calendarLabel,this.state.incident&&"Con "+this.incidentLabel(this.state.incident),this.state.tripState?.replaceAll("_"," "),this.state.goalFilter!=="all"&&this.status[this.state.goalFilter]?.label].filter(Boolean).join(" · ");}
  format(v){return format(v);}
  save(){const {tab,route,vehicle,stop,trip,period,origin,year,month,day,incident,tripState,grain,goalMetric,goalFilter,goals}=this.state;try{sessionStorage.setItem("fleet_dashboard_analysis",JSON.stringify({tab,route,vehicle,stop,trip,period,origin,year,month,day,incident,tripState,grain,goalMetric,goalFilter,goals}));}catch(_){}}
  change(field,value){
@@ -198,9 +207,27 @@ export class FleetAnalytics extends Component {
  reset(){Object.assign(this.state,{route:"",vehicle:"",stop:"",trip:"",period:"",origin:"auto",year:"",month:"",day:"",incident:"",tripState:"",goalFilter:"all"});this.save();}
  resetGoals(){this.state.goals={...DEFAULT_GOALS};this.save();}
  incidentLabel(v){return INCIDENT_TYPES[v]||v;}
- spark(card){const source=card.spark||[];const values=source.filter(v=>v!==null);if(!values.length)return "";const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;let path="",gap=true;source.forEach((v,i)=>{if(v===null){gap=true;return;}path+=(gap?"M":"L")+(i*100/Math.max(1,source.length-1))+","+(25-(v-lo)/span*20)+" ";gap=false;});return path;}
+ spark(card){
+  const source=card.spark||[];
+  const values=source.filter(v=>v!==null);
+  if(!values.length)return "";
+  const lo=Math.min(...values);
+  const span=Math.max(...values)-lo||1;
+  let path="",gap=true;
+  source.forEach((v,i)=>{
+   if(v===null){
+    gap=true;
+    return;
+   }
+   path+=(gap?"M":"L")+(i*100/Math.max(1,source.length-1))+","+(25-(v-lo)/span*20)+" ";
+   gap=false;
+  });
+  return path;
+ }
  async exportPdf(){
-  if(this.state.busy)return;this.state.busy=true;this.state.error="";
+  if(this.state.busy)return;
+  this.state.busy=true;
+  this.state.error="";
   const a=this.analysis;
   const payload={page:this.state.tab,title:"Análisis de "+this.pageLabel,
    filters:[this.routeName,this.state.vehicle&&this.vehicleName,this.stopName,this.tripName,this.calendarLabel,`Origen: ${a.origin}`,`Agrupación: ${{day:"día",month:"mes",year:"año"}[this.state.grain]}`,
@@ -208,9 +235,9 @@ export class FleetAnalytics extends Component {
     this.state.goalFilter!=="all"&&`Meta de ${a.goalDef.label}: ${this.status[this.state.goalFilter].label}`].filter(Boolean),
    updated:this.props.data.updated,sample:`${a.summary.trips} recorridos / ${a.summary.measured} medidos. Metas de referencia editables.`+(a.evidence?` Evidencia actual: ${a.evidence.originals} posiciones con original; ${a.evidence.validated}/${a.evidence.events} eventos validados. KPIs y series son mediciones guardadas.`:''),cards:a.cards,facts:a.facts,charts:a.charts.filter(c=>c.kind!=="gauge").map(c=>chartView(c))};
   try{const form=new FormData();form.append("csrf_token",odoo.csrf_token);form.append("payload",JSON.stringify(payload));
-   const r=await fetch("/fleet_rutas/analisis/pdf",{method:"POST",body:form,credentials:"same-origin"});if(!r.ok||!(r.headers.get("content-type")||"").includes("application/pdf"))throw new Error();
+   const r=await fetch("/fleet_rutas/analisis/pdf",{method:"POST",body:form,credentials:"same-origin"});if(!r.ok||!(r.headers.get("content-type")||"").includes("application/pdf"))throw new Error("La respuesta no es un PDF.");
    const url=URL.createObjectURL(await r.blob()),link=document.createElement("a");link.href=url;link.download=`dashboard-${this.state.tab}.pdf`;link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
-  }catch(_){this.state.error="No se pudo descargar el PDF. Reintente con la sesión activa.";}finally{this.state.busy=false;}
+  }catch{this.state.error="No se pudo descargar el PDF. Reintente con la sesión activa.";}finally{this.state.busy=false;}
  }
 }
 FleetAnalytics.components={AnalysisChart};

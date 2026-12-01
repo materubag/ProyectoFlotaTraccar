@@ -9,6 +9,8 @@ from odoo.exceptions import AccessError, UserError
 from .fleet_alta import GRUPOS
 from .fleet_alta_reglas import CORREO, clave_temporal
 
+USUARIOS = 'res.users'
+
 ROLES = {'rider': ('rider',), 'driver': ('driver',), 'both': ('rider', 'driver')}
 
 
@@ -25,7 +27,7 @@ class FleetMobileAccounts(models.AbstractModel):
 
     def _cuenta(self, user_id):
         """La cuenta indicada, solo si es de la app (portal con un rol)."""
-        usuario = self.env['res.users'].sudo().with_context(active_test=False).browse(int(user_id)).exists()
+        usuario = self.env[USUARIOS].sudo().with_context(active_test=False).browse(int(user_id)).exists()
         grupos = self._grupos()
         if not usuario or not usuario.share or not any(g in usuario.groups_id for g in grupos.values()):
             raise UserError('La cuenta no pertenece a la aplicación.')
@@ -40,7 +42,7 @@ class FleetMobileAccounts(models.AbstractModel):
     def listar(self):
         self._exigir_administrador()
         grupos = self._grupos()
-        usuarios = self.env['res.users'].sudo().with_context(active_test=False).search(
+        usuarios = self.env[USUARIOS].sudo().with_context(active_test=False).search(
             [('share', '=', True), ('groups_id', 'in', [g.id for g in grupos.values()])], order='name')
         rutas = self.env['fleet.ruta'].sudo().search([('mobile_user_ids', 'in', usuarios.ids)])
         seguidas = {}
@@ -65,12 +67,12 @@ class FleetMobileAccounts(models.AbstractModel):
         if not CORREO.match(correo):
             raise UserError('El correo no es válido.')
         comandos = self._comandos_rol(rol)
-        Usuarios = self.env['res.users'].sudo().with_context(no_reset_password=True, active_test=False)
-        if Usuarios.search_count([('login', '=ilike', correo.replace('_', r'\_').replace('%', r'\%'))]):
+        usuarios = self.env[USUARIOS].sudo().with_context(no_reset_password=True, active_test=False)
+        if usuarios.search_count([('login', '=ilike', correo.replace('_', r'\_').replace('%', r'\%'))]):
             raise UserError('Ya existe una cuenta con ese correo.')
         clave = clave_temporal()
         grupos = [(4, self.env.ref('base.group_portal').id)] + [c for c in comandos if c[0] == 4]
-        usuario = Usuarios.create({
+        usuario = usuarios.create({
             'name': nombre, 'login': correo, 'email': correo, 'password': clave, 'tz': 'America/Guayaquil',
             'app_cambiar_clave': True, 'groups_id': [(6, 0, [g[1] for g in grupos])]})
         return {'id': usuario.id, 'login': correo, 'password': clave}

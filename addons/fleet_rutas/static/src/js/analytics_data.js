@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import {withoutFalseDelays, byRoute, incidentsByType, periodRange, resolveOrigin, selectTrips, summarize, toDate } from "@fleet_rutas/js/dashboard_metrics";
+import {withoutFalseDelays, byRoute, periodRange, resolveOrigin, selectTrips, summarize, toDate } from "@fleet_rutas/js/dashboard_metrics";
 import { buildQualityBoard } from "@fleet_rutas/js/quality_data";
 import { buildTransportBoard, buildIntegrationBoard } from "@fleet_rutas/js/transport_data";
 
@@ -27,14 +27,16 @@ export function localDay(value) {
 export function goalState(value, target, better) {
     if (value === null || value === undefined) return "unknown";
     if (better*value >= better*target) return "met";
-    const margin = better===1 ? 5 : Math.max(target*.25, target===0 ? 1 : 0);
+    const slack = target===0 ? 1 : 0;
+    const margin = better===1 ? 5 : Math.max(target*.25, slack);
     return better*(value-target) >= -margin ? "risk" : "missed";
 }
 export function normalizeGoals(goals={}) {
     if(!goals||typeof goals!=="object")goals={};
     return Object.fromEntries(METRIC_DEFS.map(d=>{
         const n=goals[d.field];
-        return [d.field,typeof n==="number" && Number.isFinite(n) && n>=0 && n<=(d.unit==="%"?100:100000) ? n : d.target];
+        const top=d.unit==="%"?100:100000;
+        return [d.field,typeof n==="number" && Number.isFinite(n) && n>=0 && n<=top ? n : d.target];
     }));
 }
 function metricValue(row, def) {
@@ -47,22 +49,30 @@ function nextBucket(key, grain) {
     if(grain==="year")date.setUTCFullYear(y+1);
     else if(grain==="month")date.setUTCMonth(m);
     else date.setUTCDate(d+1);
-    return date.toISOString().slice(0,grain==="year"?4:grain==="month"?7:10);
+    return date.toISOString().slice(0,KEY_LENGTH[grain]||10);
 }
 export function groupTrend(trips, metrics, incidents, grain="day") {
     const measured=new Set(metrics.map(m=>m.recorrido_id[0])); const groups=new Map();
     for(const t of trips) {
         if(!measured.has(t.id))continue;
-        const key=localDay(t.fecha_inicio).slice(0,grain==="year"?4:grain==="month"?7:10);
+        const key=localDay(t.fecha_inicio).slice(0,KEY_LENGTH[grain]||10);
         if(!groups.has(key))groups.set(key,[]);
         groups.get(key).push(t);
     }
-    return [...groups.keys()].sort((a,b)=>a.localeCompare(b)).map(key=>({key,label:grain==="day"?key.slice(8)+"/"+key.slice(5,7):grain==="month"?key.slice(5)+"/"+key.slice(0,4):key,...summarize(groups.get(key),metrics,incidents)}));
+    return [...groups.keys()].sort((a,b)=>a.localeCompare(b)).map(key=>({key,label:periodLabel(key,grain),...summarize(groups.get(key),metrics,incidents)}));
+}
+const KEY_LENGTH = {year:4, month:7, day:10};
+function periodLabel(key, grain) {
+    if(grain==="day")return key.slice(8)+"/"+key.slice(5,7);
+    return grain==="month"?key.slice(5)+"/"+key.slice(0,4):key;
 }
 /** Mediciones de cada recorrido calculadas solo con su visita a la parada indicada. */
 function atStop(data, stop) {
     const checks=(data.checks||[]).filter(c=>c.parada_id[0]===stop), byTrip=new Map();
-    for(const c of checks){if(!byTrip.has(c.recorrido_id[0]))byTrip.set(c.recorrido_id[0],[]);byTrip.get(c.recorrido_id[0]).push(c);}
+    for(const c of checks){
+        if(!byTrip.has(c.recorrido_id[0]))byTrip.set(c.recorrido_id[0],[]);
+        byTrip.get(c.recorrido_id[0]).push(c);
+    }
     const metrics=data.metrics.filter(m=>byTrip.has(m.recorrido_id[0])).map(m=>{
         const own=byTrip.get(m.recorrido_id[0]), visited=own.filter(c=>c.cumplida);
         const share=list=>list.length/own.length*100;
@@ -70,6 +80,75 @@ function atStop(data, stop) {
             retraso_promedio_min:visited.length?visited.reduce((sum,c)=>sum+Math.max(0,c.retraso_min),0)/visited.length:null};
     });
     return {...data,checks,metrics};
+}
+/** Cumple los filtros de calendario, vehículo y estado. */
+function matches(trip, filters) {
+    const key=localDay(trip.fecha_inicio);
+    const rules=[
+        [filters.year, ()=>key.slice(0,4)===String(filters.year)],
+        [filters.month, ()=>key.slice(5,7)===String(filters.month).padStart(2,"0")],
+        [filters.day, ()=>key===filters.day],
+        [filters.vehicle, ()=>trip.vehicle_id?.[0]===Number(filters.vehicle)],
+        [filters.from, ()=>key>=filters.from],
+        [filters.to, ()=>key<=filters.to],
+        [filters.tripState, ()=>trip.estado===filters.tripState],
+    ];
+    return rules.every(([active,test])=>!active||test());
+}
+/** Recorridos que entran en el análisis con todos los filtros aplicados. */
+function cohort(data, filters, {origin, goalDef, goals, now}) {
+    let trips=selectTrips(data.trips,{routeId:filters.route,origin,range:periodRange(filters.period,now).current}).filter(t=>matches(t,filters));
+    if(filters.trip)trips=trips.filter(t=>t.id===Number(filters.trip));
+    if(filters.incident){const ids=new Set(data.incidents.filter(i=>i.tipo===filters.incident).map(i=>i.recorrido_id[0]));trips=trips.filter(t=>ids.has(t.id));}
+    if(filters.goalFilter && filters.goalFilter!=="all") {
+        const rows=new Map(data.metrics.map(m=>[m.recorrido_id[0],m]));
+        trips=trips.filter(t=>goalState(metricValue(rows.get(t.id),goalDef),goals[goalDef.field],goalDef.better)===filters.goalFilter);
+    }
+    return trips;
+}
+function direction(delta) {
+    if(delta===null)return "none";
+    if(Math.abs(delta)<.05)return "flat";
+    return delta>0?"up":"down";
+}
+/** Cambio frente al período anterior, solo si ambos son consecutivos y tienen medición. */
+function evolution(def, trend, grain) {
+    const last=trend.at(-1), prev=trend.at(-2);
+    const comparable=last && prev && nextBucket(prev.key,grain)===last.key && last[def.field]!==null && prev[def.field]!==null;
+    const delta=comparable ? last[def.field]-prev[def.field] : null;
+    return {delta,unit:def.unit==="%"?"pp":def.unit,direction:direction(delta),
+        good:delta===null||Math.abs(delta)<.05?null:delta*def.better>0,
+        label:comparable?`${last.label} vs ${prev.label}`:"Sin períodos consecutivos comparables"};
+}
+function goalCard(def, index, {summary, goals, trend, grain}) {
+    const value=summary[def.field], target=goals[def.field], status=goalState(value,target,def.better);
+    return {...def,value,target,status,statusLabel:STATUS[status].label,color:PALETTE[index],
+        spark:trend.map(t=>t[def.field]),evolution:evolution(def,trend,grain)};
+}
+function countStates(trips) {
+    const states={programado:"Programado",en_curso:"En curso",completado:"Completado",con_incidencias:"Con incidencias",cancelado:"Cancelado"};
+    const colors={programado:"#12239e",en_curso:"#59b4d9",completado:"#118dff",con_incidencias:"#e66c37",cancelado:"#a19f9d"};
+    const rows=Object.entries(states).map(([key,label])=>({key,label,value:trips.filter(t=>t.estado===key).length,color:colors[key]}));
+    const unknown=trips.filter(t=>!states[t.estado]).length;
+    if(unknown)rows.push({key:"unknown",label:"Sin estado",value:unknown,color:"#6f6f6f"});
+    return rows;
+}
+/** Cifras de contexto cuando la sección no define las suyas. */
+function summaryFacts(summary, evidence) {
+    if(!evidence)return [
+        {label:"Recorridos",value:summary.trips,unit:""},{label:"Incidencias",value:summary.incidents,unit:""},
+        {label:"Duración media",value:summary.duracion_real_min,unit:"min"},{label:"Desviación GPS",value:summary.pct_desviacion_ruta,unit:"%"},
+    ];
+    return [
+        {label:"Medidos",value:summary.measured,unit:""},{label:"Posiciones GPS",value:evidence.loaded?evidence.positions:null,unit:""},
+        {label:"Con JSON original",value:evidence.loaded?evidence.originals:null,unit:""},
+        {label:"Eventos validados",value:evidence.validated,unit:"de "+evidence.events},
+    ];
+}
+function goalChart(def, goals, summary) {
+    const value=summary[def.field], target=goals[def.field];
+    return {id:"goal",title:`Meta · ${def.label}`,unit:def.unit,kind:"gauge",max:def.unit==="%"?100:Math.max(target*2,value||0,1),
+        target,better:def.better,rows:[{key:def.field,label:def.label,value,color:STATUS[goalState(value,target,def.better)].color}]};
 }
 /** Una cohorte alimenta todos los gráficos, metas y el PDF. No modifica métricas persistidas. */
 export function buildAnalysis(data, filters, now=Date.now()) {
@@ -79,17 +158,7 @@ export function buildAnalysis(data, filters, now=Date.now()) {
     const defs=METRIC_DEFS.filter(d=>d.group===(quality?"calidad":"rutas"));
     const goalDef=defs.find(d=>d.field===filters.goalMetric)||defs[quality?0:1];
     const origin=resolveOrigin(filters.origin,data.trips,data.metrics);
-    let trips=selectTrips(data.trips,{routeId:filters.route,origin,range:periodRange(filters.period,now).current}).filter(t=>{
-        const key=localDay(t.fecha_inicio);
-        return (!filters.year||key.slice(0,4)===String(filters.year)) && (!filters.month||key.slice(5,7)===String(filters.month).padStart(2,"0")) &&
-            (!filters.day||key===filters.day) && (!filters.vehicle||t.vehicle_id?.[0]===Number(filters.vehicle)) && (!filters.from||key>=filters.from) && (!filters.to||key<=filters.to) && (!filters.tripState||t.estado===filters.tripState);
-    });
-    if(filters.trip)trips=trips.filter(t=>t.id===Number(filters.trip));
-    if(filters.incident){const ids=new Set(data.incidents.filter(i=>i.tipo===filters.incident).map(i=>i.recorrido_id[0]));trips=trips.filter(t=>ids.has(t.id));}
-    if(filters.goalFilter && filters.goalFilter!=="all") {
-        const rows=new Map(data.metrics.map(m=>[m.recorrido_id[0],m]));
-        trips=trips.filter(t=>goalState(metricValue(rows.get(t.id),goalDef),goals[goalDef.field],goalDef.better)===filters.goalFilter);
-    }
+    let trips=cohort(data,filters,{origin,goalDef,goals,now});
     // La parada elegida limita el análisis a sus visitas; el gráfico de paradas conserva todas para poder cambiar.
     const stop=filters.tab==="paradas"?Number(filters.stop)||0:0, stopCohort=trips, allChecks=data.checks||[];
     if(stop){data=atStop(data,stop);const visited=new Set(data.checks.map(c=>c.recorrido_id[0]));trips=trips.filter(t=>visited.has(t.id));}
@@ -99,21 +168,8 @@ export function buildAnalysis(data, filters, now=Date.now()) {
     const routes=allRoutes.filter(r=>r.measured);
     const trend=groupTrend(trips,data.metrics,data.incidents,grain);
     const ids=new Set(trips.map(t=>t.id));const measured=data.metrics.filter(m=>ids.has(m.recorrido_id[0]));
-    const cards=defs.map((def,index)=>{
-        const value=summary[def.field], target=goals[def.field], status=goalState(value,target,def.better);
-        const last=trend.at(-1), prev=trend.at(-2);
-        const comparable=last && prev && nextBucket(prev.key,grain)===last.key && last[def.field]!==null && prev[def.field]!==null;
-        const delta=comparable ? last[def.field]-prev[def.field] : null;
-        return {...def,value,target,status,statusLabel:STATUS[status].label,color:PALETTE[index],
-            spark:trend.map(t=>t[def.field]),
-            evolution:{delta,unit:def.unit==="%"?"pp":def.unit,direction:delta===null?"none":Math.abs(delta)<.05?"flat":delta>0?"up":"down",
-                good:delta===null||Math.abs(delta)<.05?null:delta*def.better>0,
-                label:comparable?`${last.label} vs ${prev.label}`:"Sin períodos consecutivos comparables"}};
-    });
-    const states={programado:"Programado",en_curso:"En curso",completado:"Completado",con_incidencias:"Con incidencias",cancelado:"Cancelado"};
-    const stateColors={programado:"#12239e",en_curso:"#59b4d9",completado:"#118dff",con_incidencias:"#e66c37",cancelado:"#a19f9d"};
-    const stateRows=Object.entries(states).map(([key,label])=>({key,label,value:trips.filter(t=>t.estado===key).length,color:stateColors[key]}));
-    const unknown=trips.filter(t=>!states[t.estado]).length;if(unknown)stateRows.push({key:"unknown",label:"Sin estado",value:unknown,color:"#6f6f6f"});
+    const cards=defs.map((def,index)=>goalCard(def,index,{summary,goals,trend,grain}));
+    const stateRows=countStates(trips);
     const validated=measured.filter(m=>m.deteccion_validada).length;
     const synced=measured.filter(m=>m.calidad_sync_disponible).length;
     const qualityBoard=quality?buildQualityBoard({data,trips,measured,routes,trend,defs,goals,palette:PALETTE,status:STATUS,classify:goalState,grain}):null;
@@ -123,18 +179,8 @@ export function buildAnalysis(data, filters, now=Date.now()) {
     return {origin,summary,cards:transport.cards||cards,goalDef,goals,grain,
         evidence:qualityBoard?.evidence,
         samples:{sync:synced,validation:validated},
-        facts:transport.facts||(quality ? [
-            {label:"Medidos",value:summary.measured,unit:""},{label:"Posiciones GPS",value:qualityBoard.evidence.loaded?qualityBoard.evidence.positions:null,unit:""},
-            {label:"Con JSON original",value:qualityBoard.evidence.loaded?qualityBoard.evidence.originals:null,unit:""},
-            {label:"Eventos validados",value:qualityBoard.evidence.validated,unit:"de "+qualityBoard.evidence.events},
-        ] : [
-            {label:"Recorridos",value:summary.trips,unit:""},{label:"Incidencias",value:summary.incidents,unit:""},
-            {label:"Duración media",value:summary.duracion_real_min,unit:"min"},{label:"Desviación GPS",value:summary.pct_desviacion_ruta,unit:"%"},
-        ]),
+        facts:transport.facts||summaryFacts(summary,qualityBoard?.evidence),
         charts:[...(quality?[...qualityBoard.charts,integration.chart,...integration.extraCharts]:(transport.charts||[])),
-        ...(["rutas","calidad"].includes(filters.tab)?[
-        {id:"goal",title:`Meta · ${goalDef.label}`,unit:goalDef.unit,kind:"gauge",max:goalDef.unit==="%"?100:Math.max(goals[goalDef.field]*2,summary[goalDef.field]||0,1),
-            target:goals[goalDef.field],better:goalDef.better,rows:[{key:goalDef.field,label:goalDef.label,value:summary[goalDef.field],color:STATUS[goalState(summary[goalDef.field],goals[goalDef.field],goalDef.better)].color}]},
-        ]:[]),
+        ...(["rutas","calidad"].includes(filters.tab)?[goalChart(goalDef,goals,summary)]:[]),
         ]};
 }

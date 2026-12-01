@@ -577,19 +577,19 @@ class FleetRutasDashboard extends Component {
       form.append("csrf_token", odoo.csrf_token);
       form.append("payload", JSON.stringify(payload));
       const response = await fetch("/fleet_rutas/analisis/pdf", { method: "POST", body: form, credentials: "same-origin" });
-      if (!response.ok || !(response.headers.get("content-type") || "").includes("application/pdf")) throw new Error();
+      if (!response.ok || !(response.headers.get("content-type") || "").includes("application/pdf")) throw new Error("La respuesta no es un PDF.");
       const url = URL.createObjectURL(await response.blob()), link = document.createElement("a");
       link.href = url;
       link.download = "dashboard-resumen.pdf";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-    } catch (_) {
+    } catch {
       this.state.exportError = "No se pudo descargar el PDF. Reintente con la sesión activa.";
     } finally {
       this.state.exporting = false;
     }
   }
-  /** Todo lo que muestra el panel, calculado una vez por dibujo con los mismos filtros. */
+  /** Lo que muestra el panel, calculado una vez por dibujo con los mismos filtros. */
   get board() {
     const s = this.state;
     const origin = resolveOrigin(s.origin, s.trips, s.metrics);

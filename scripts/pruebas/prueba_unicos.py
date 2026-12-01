@@ -3,6 +3,7 @@
 import json
 
 from lxml import etree
+from psycopg2 import IntegrityError
 from odoo.exceptions import ValidationError
 from odoo.tests.common import Form
 
@@ -26,7 +27,7 @@ def rechaza(accion):
             accion()
             env.flush_all()
         return False
-    except ValidationError:
+    except (ValidationError, IntegrityError):
         return True
 
 
@@ -45,6 +46,12 @@ comprobar('U06', 'Un vehículo archivado también reserva su placa', True,
           rechaza(lambda: Vehiculo.create({'model_id': modelo.id, 'license_plate': 'UNI-9001'})))
 comprobar('U07', 'Guardar el propio registro no se considera repetido', False,
           rechaza(lambda: base.write({'license_plate': 'UNI-9001'})))
+
+sin_dispositivo = [{'model_id': modelo.id, 'license_plate': 'UNI-920%d' % i, 'traccar_device_id': 0} for i in (1, 2)]
+comprobar('U15', 'Dos vehículos sin dispositivo se pueden guardar', False,
+          rechaza(lambda: [Vehiculo.create(valores) for valores in sin_dispositivo]))
+comprobar('U16', 'Un dispositivo real no se repite', True, rechaza(lambda: Vehiculo.create(
+    [{'model_id': modelo.id, 'license_plate': 'UNI-930%d' % i, 'traccar_device_id': 990001} for i in (1, 2)])))
 
 ruta = Ruta.create({'name': 'Única Sur', 'code': 'UNQ-1', 'origen': 'A', 'destino': 'B'})
 comprobar('U08', 'Nombre de ruta repetido', True,

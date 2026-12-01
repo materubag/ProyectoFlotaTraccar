@@ -9,9 +9,10 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const salida = process.argv[2] || 'docs/pruebas';
-const PRUEBAS = ['analisis', 'asignaciones', 'dashboard', 'historial', 'monitor', 'movil'];
+const PRUEBAS = ['analisis', 'asignaciones', 'dashboard', 'historial', 'monitor', 'movil', 'placa', 'pantallas', 'panel',
+  'app_pantallas', 'mapas'];
 const CARPETAS = ['addons/fleet_rutas/static/src/js', 'addons/fleet_rutas/static/monitor',
-  'addons/fleet_rutas/static/mobile'];
+  'addons/fleet_rutas/static/mobile', 'addons/fleet_rutas/static/trazado', 'addons/fleet_reports/static/src/js'];
 const sinImportes = (texto) => texto.replace(/\r\n/g, '\n').split('\n')
   .filter((l) => !/^\s*import\b/.test(l) && !/from\s+["'](@|data:|\.)/.test(l)).join('\n');
 const fuentes = CARPETAS.flatMap((c) => readdirSync(c).filter((f) => f.endsWith('.js'))

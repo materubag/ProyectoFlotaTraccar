@@ -84,11 +84,16 @@
     return parts;
   }
 
+  function incidentState(incident) {
+    if (incident.resolved) return 'Resuelta';
+    return incident.discarded ? 'Descartada' : SEVERITY[incident.severity];
+  }
+
   function renderIncidents() {
     $('trip-incidents').replaceChildren(...(detail.incidents.length ? detail.incidents.map(i =>
       node('article', { class: 'card alert ' + i.severity, 'data-incident': i.id },
         node('span', { class: 'card-head' }, node('strong', {}, i.type),
-          node('span', { class: 'badge' }, i.resolved ? 'Resuelta' : i.discarded ? 'Descartada' : SEVERITY[i.severity])),
+          node('span', { class: 'badge' }, incidentState(i))),
         node('small', {}, L10.clock(i.at) + (i.stop ? ' · Parada ' + i.stop : '')),
         node('span', {}, i.description), ...justification(i)))
       : [node('p', { class: 'empty' }, 'Este recorrido no tiene incidencias.')]));

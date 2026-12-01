@@ -12,6 +12,8 @@ from odoo import api, fields, models
 
 from .fleet_algoritmos import haversine_distance_m
 
+INCIDENCIA = 'fleet.incidencia'
+
 _logger = logging.getLogger(__name__)
 
 ANTICIPO_INICIO_MIN = 5       # un inicio dentro de la tolerancia no cuenta como adelanto
@@ -52,7 +54,7 @@ class FleetRecorridoAutomatico(models.Model):
         """Alerta paradas omitidas o con retraso sin esperar al cierre del recorrido."""
         self.ensure_one()
         ahora = ahora or fields.Datetime.now()
-        incidencias = self.env['fleet.incidencia']
+        incidencias = self.env[INCIDENCIA]
         visitadas = self.cumplimiento_parada_ids.filtered('cumplida').mapped('parada_id')
         ultima = max(visitadas.mapped('secuencia'), default=None)
         for cumplimiento in self.cumplimiento_parada_ids.filtered(lambda c: not c.cumplida):
@@ -99,7 +101,7 @@ class FleetRecorridoAutomatico(models.Model):
         origen = self.ruta_id.parada_ids.sorted('secuencia')[:1]
         retraso = (ahora - self.fecha_inicio).total_seconds() / 60
         if origen and retraso > origen.tolerancia_min:
-            self.env['fleet.incidencia'].registrar_en_parada(self, origen, 'retraso', {
+            self.env[INCIDENCIA].registrar_en_parada(self, origen, 'retraso', {
                 'timestamp': ahora,
                 'descripcion': f'El recorrido no ha iniciado: {retraso:.0f} minutos después de lo programado.',
                 'valor_detectado': round(retraso, 2), 'valor_esperado': origen.tolerancia_min,

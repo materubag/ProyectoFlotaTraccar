@@ -71,10 +71,7 @@ button.card:hover{border-color:var(--blue)}
 .alert.alta,.alert.critica{border-left-color:#b42a2a}
 #more{width:100%;margin-top:14px}
 
-.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.bottom-nav button{flex:1;min-height:60px;border:0;border-radius:0;background:none;color:var(--muted);border-top:3px solid transparent;font-size:.82rem}
 .bottom-nav button[aria-current="page"]{color:var(--blue);border-top-color:var(--blue)}
-#alert-count{display:inline-block;min-width:20px;border-radius:2px;background:#b42a2a;color:#fff;font-size:.7rem;padding:1px 5px}
 
 .bus-marker{background:var(--blue) url(/fleet_rutas/static/mobile/bus.svg) center/70% no-repeat;border:2px solid #fff;border-radius:4px;box-shadow:0 3px 10px #0006}
 .stop-marker{border-radius:2px;background:#fff;border:3px solid var(--blue);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:750;font-size:12px}
@@ -143,14 +140,13 @@ button.big{min-height:56px;font-size:1.05rem}
 #live-actions ol{margin:4px 0 0;padding-left:20px;font-size:.85rem;line-height:1.7}
 .card,.summary,.next-panel,.notice-card{box-shadow:none}
 .leaflet-bar,.leaflet-bar a,.leaflet-popup-content-wrapper{border-radius:2px!important}
-.bottom-nav button{min-width:0;padding-left:2px;padding-right:2px}
 /* Iconos */
 button .fa,a .fa{margin-right:7px}
 .card small .fa,.what small .fa,.summary b .fa{margin-right:6px}
-.bottom-nav{overflow-x:auto}
-.bottom-nav button{display:flex;flex:1 0 62px;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;font-size:.7rem}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);overflow-x:auto}
+.bottom-nav button{min-height:60px;border:0;border-radius:0;background:none;color:var(--muted);border-top:3px solid transparent;min-width:0;padding-left:2px;padding-right:2px;display:flex;flex:1 0 62px;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;font-size:.7rem}
 .bottom-nav button .fa{margin:0;font-size:1.25rem}
-#alert-count{position:absolute;top:4px;left:calc(50% + 6px)}
+#alert-count{display:inline-block;min-width:20px;border-radius:2px;background:#b42a2a;color:#fff;font-size:.7rem;padding:1px 5px;position:absolute;top:4px;left:calc(50% + 6px)}
 /* Horario semanal */
 .report-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .report-actions a.button{margin:0;padding:0 14px}
@@ -206,3 +202,8 @@ a.button{display:flex;align-items:center;justify-content:center;min-height:44px;
 .slot.past{background:transparent}
 .slot.past .hour{border-right-color:#8a94a6}
 .req { color: #c9363f; font-weight: 600; }
+/* Avisos y grupos de botones: mismo aspecto que un párrafo y un contenedor. */
+:where(output){display:block;margin:1em 0;line-height:1.5}
+:where(#message){margin:0}
+.notice-card output{margin:0 0 10px}
+:where(fieldset){border:0;margin:0;padding:0;min-width:0}

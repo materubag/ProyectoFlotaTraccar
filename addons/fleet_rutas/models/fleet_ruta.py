@@ -9,6 +9,10 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError, UserError
 from .fleet_tiempo import zona_valida
 
+PARADA = 'fleet.parada'
+RECORRIDO = 'fleet.recorrido'
+CUMPLIMIENTO = 'fleet.cumplimiento.parada'
+
 _logger = logging.getLogger(__name__)
 
 
@@ -58,12 +62,12 @@ class FleetRuta(models.Model):
         default=0,
     )
     parada_ids = fields.One2many(
-        comodel_name='fleet.parada',
+        comodel_name=PARADA,
         inverse_name='ruta_id',
         string='Puntos de Control',
     )
     recorrido_ids = fields.One2many(
-        comodel_name='fleet.recorrido',
+        comodel_name=RECORRIDO,
         inverse_name='ruta_id',
         string='Recorridos',
     )
@@ -121,14 +125,14 @@ class FleetRuta(models.Model):
                 iguales.append((parada, valores))
             else:
                 por_crear.append(valores)
-        if (pendientes or por_crear) and self.env['fleet.recorrido'].search_count(
+        if (pendientes or por_crear) and self.env[RECORRIDO].search_count(
                 [('ruta_id', '=', self.id), ('estado', '=', 'en_curso')]):
             raise UserError('No se pueden cambiar las paradas mientras la ruta tiene un recorrido en curso.')
         for parada, valores in iguales:
             parada.write({'name': valores['name'], 'tipo': valores['tipo']})
-        self.env['fleet.parada'].browse([p.id for p in pendientes]).unlink()
+        self.env[PARADA].browse([p.id for p in pendientes]).unlink()
         for valores in por_crear:
-            self.env['fleet.parada'].create(dict(valores, ruta_id=self.id))
+            self.env[PARADA].create(dict(valores, ruta_id=self.id))
         self.invalidate_recordset(['parada_ids'])
 
     @api.depends('parada_ids', 'parada_ids.active')
@@ -170,6 +174,13 @@ class FleetRuta(models.Model):
             else:
                 result.append((ruta.id, ruta.name))
         return result
+
+
+def _distinto(actual, nuevo):
+    """Las coordenadas y otros decimales se comparan con tolerancia."""
+    if isinstance(actual, float):
+        return abs(actual - nuevo) > 1e-6
+    return actual != nuevo
 
 
 class FleetParada(models.Model):
@@ -249,7 +260,7 @@ class FleetParada(models.Model):
                 and self.tolerancia_min == valores['tolerancia_min'])
 
     def _con_historial(self):
-        grupos = self.env['fleet.cumplimiento.parada'].sudo().search([('parada_id', 'in', self.ids)])
+        grupos = self.env[CUMPLIMIENTO].sudo().search([('parada_id', 'in', self.ids)])
         return self.browse(grupos.mapped('parada_id').ids)
 
     def write(self, vals):
@@ -258,10 +269,7 @@ class FleetParada(models.Model):
             for parada in self._con_historial():
                 for campo in campos:
                     actual = parada[campo].id if campo == 'ruta_id' else parada[campo]
-                    nuevo = vals[campo]
-                    distinto = (abs(actual - nuevo) > 1e-6 if isinstance(actual, float)
-                                else actual != nuevo)
-                    if distinto:
+                    if _distinto(actual, vals[campo]):
                         raise UserError(
                             'La parada "%s" ya tiene recorridos registrados. Cámbiela desde el '
                             'editor de rutas, o elimínela y cree una nueva.' % parada.name)
@@ -374,7 +382,7 @@ class FleetRecorrido(models.Model):
         string='Incidencias',
     )
     cumplimiento_parada_ids = fields.One2many(
-        comodel_name='fleet.cumplimiento.parada',
+        comodel_name=CUMPLIMIENTO,
         inverse_name='recorrido_id',
         string='Cumplimiento de Paradas',
     )
@@ -654,7 +662,7 @@ class FleetRecorrido(models.Model):
                 'cumplida': False,
             })
         if vals_list:
-            self.env['fleet.cumplimiento.parada'].create(vals_list)
+            self.env[CUMPLIMIENTO].create(vals_list)
 
     def action_view_posiciones(self):
         """Abre las posiciones GPS del recorrido."""

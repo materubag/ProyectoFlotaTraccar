@@ -1,6 +1,6 @@
 
-id                   ok esperado obtenido                                            caso
---                   -- -------- --------                                            ----
+id                   ok esperado  obtenido                                            caso
+--                   -- --------  --------                                            ----
 puntual            True medición @{muestras=55; mae_antes_s=0; mae_ahora_s=0}        puntual
 lento_25           True medición @{muestras=70; mae_antes_s=80; mae_ahora_s=65.1}    lento_25
 lento_60           True medición @{muestras=93; mae_antes_s=187.7; mae_ahora_s=144}  lento_60

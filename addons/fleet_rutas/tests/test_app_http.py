@@ -61,8 +61,10 @@ def app(monkeypatch):
 
 def test_la_pagina_entrega_roles_y_token_sin_cache(app):
     respuesta = app.c.app()
-    assert 'TOKEN-CSRF' in respuesta.data and 'rider driver' in respuesta.data
-    assert respuesta.headers['Cache-Control'] == 'no-store' and respuesta.headers['X-Frame-Options'] == 'DENY'
+    assert 'TOKEN-CSRF' in respuesta.data
+    assert 'rider driver' in respuesta.data
+    assert respuesta.headers['Cache-Control'] == 'no-store'
+    assert respuesta.headers['X-Frame-Options'] == 'DENY'
 
 
 @pytest.mark.parametrize('grupos', [set(), {ADMIN}, {PASAJERO, 'base.group_user'}])
@@ -91,7 +93,7 @@ def test_cambio_de_clave_rechazado(app, error, mensaje):
 
 
 def test_archivos_publicos_de_la_aplicacion(app):
-    assert 'application/manifest+json' == app.c.manifest().headers['Content-Type']
+    assert app.c.manifest().headers['Content-Type'] == 'application/manifest+json'
     assert app.c.worker().headers['Service-Worker-Allowed'] == '/flota/'
 
 
@@ -187,17 +189,20 @@ def test_suscripciones_invalidas(app, valor):
 
 def test_alta_actualizacion_cambio_de_dueno_y_baja_de_dispositivo(app):
     yo, borrado = Registro(id=7), lambda r: getattr(r, 'borrado', False)
-    assert cuerpo(app.c.push(suscripcion()))['ok'] and len(app.push.registros) == 1
+    assert cuerpo(app.c.push(suscripcion()))['ok']
+    assert len(app.push.registros) == 1
     primero = app.push.registros[0]
     primero.user_id = yo
     app.c.push(suscripcion())
-    assert len(app.push.registros) == 1 and primero.active
+    assert len(app.push.registros) == 1
+    assert primero.active
     primero.user_id = Registro(id=99)
     app.c.push(suscripcion(), remove='1')
     assert not borrado(primero)
     # El mismo teléfono con otra cuenta: se retira el registro anterior y se crea otro.
     app.c.push(suscripcion())
-    assert borrado(primero) and len(app.push.registros) == 2
+    assert borrado(primero)
+    assert len(app.push.registros) == 2
     segundo = app.push.registros[1]
     segundo.user_id = yo
     app.c.push(suscripcion(), remove='1')
@@ -206,8 +211,9 @@ def test_alta_actualizacion_cambio_de_dueno_y_baja_de_dispositivo(app):
 
 def test_limite_de_diez_dispositivos(app):
     app.push.registros = [Registro(id=i, user_id=7, endpoint=PUSH + str(i)) for i in range(1, 11)]
+    entrada = suscripcion()
     with pytest.raises(BadRequest):
-        app.c.push(suscripcion())
+        app.c.push(entrada)
 
 
 @pytest.mark.parametrize('grupos,destino', [({PASAJERO}, '/flota/app'), ({ADMIN}, '/web')])
@@ -232,7 +238,8 @@ def test_panel_web_y_portada_segun_el_rol(app, monkeypatch):
     app.grupos.add(ADMIN)
     assert inicio.web_client() == 'panel'
     app.peticion.session.uid = None
-    assert inicio.web_client() == 'panel' and inicio.index() == 'portada'
+    assert inicio.web_client() == 'panel'
+    assert inicio.index() == 'portada'
 
 
 @pytest.mark.parametrize('llamada', [

@@ -19,7 +19,7 @@ def tabla_semana(semana):
     for columna, dia in enumerate(semana['days']):
         for recorrido in dia['trips']:
             celdas.setdefault((recorrido['start'], columna), []).append(recorrido)
-    return sorted({hora for hora, _columna in celdas}), celdas
+    return sorted({clave[0] for clave in celdas}), celdas
 
 
 def _fecha(texto):

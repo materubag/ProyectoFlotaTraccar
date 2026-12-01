@@ -1,7 +1,7 @@
 /** @odoo-module **/
 /** Máscara de la placa ecuatoriana ABC-1234, sin dependencias para poder probarla. */
 const letters = (text) => text.replace(/[^A-Z]/g, "");
-const digits = (text) => text.replace(/[^0-9]/g, "");
+const digits = (text) => text.replace(/\D/g, "");
 
 /**
  * Deja solo lo que cabe en cada posición: tres letras en mayúsculas, guion y cuatro números.

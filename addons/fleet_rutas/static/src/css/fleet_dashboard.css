@@ -1088,7 +1088,8 @@ body,
     border: 1px solid var(--bd, #e0e0e0) !important;
     border-radius: 0 !important;
     min-height: 36px !important;
-    padding: 2px 8px !important;
+    /* A la derecha queda sitio para la lupa. */
+    padding: 2px 32px 2px 8px !important;
     box-shadow: none !important;
     display: flex !important;
     align-items: center !important;
@@ -1102,10 +1103,6 @@ body,
 }
 
 /* Lupa centrada en vertical: Odoo la fija arriba y la barra del tema es más alta. */
-.o_searchview {
-    padding-right: 32px !important;
-}
-
 .o_searchview .o_searchview_icon {
     top: 50% !important;
     right: 10px !important;

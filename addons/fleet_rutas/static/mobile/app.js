@@ -4,8 +4,8 @@
   const L10 = window.AppLogic;
   const $ = id => document.getElementById(id);
   const VIEWS = ['account', 'shift', 'live', 'week', 'log', 'trip', 'home', 'explore', 'route', 'alerts', 'trips', 'reports'];
-  const roles = document.querySelector('meta[name="roles"]').content.split(' ');
-  const rider = roles.includes('rider'), driver = roles.includes('driver');
+  const roles = new Set(document.querySelector('meta[name="roles"]').content.split(' '));
+  const rider = roles.has('rider'), driver = roles.has('driver');
   const pending = document.querySelector('meta[name="password-pending"]').content === '1';
   const STATUS = { programado: 'Programada', en_curso: 'En recorrido', completado: 'Completada',
     con_incidencias: 'Con incidencias' };
@@ -14,7 +14,7 @@
   let installPrompt = null, sw = null, busy = false, historyBusy = false, historyOffset = 0;
   let seen = null;
 
-  // Todo texto entra como nodo de texto.
+  // Cualquier texto entra como nodo de texto.
   function node(tag, attrs, ...children) {
     const el = document.createElement(tag);
     Object.entries(attrs || {}).forEach(([name, value]) => el.setAttribute(name, value));
@@ -40,7 +40,7 @@
   }
   const post = (path, values) => api(path, { method: 'POST', body: new URLSearchParams({ csrf_token: csrf(), ...values }) });
 
-  const route = id => state && state.routes.find(r => r.id === id);
+  const route = id => state?.routes.find(r => r.id === id);
   const stopChoice = id => { const r = route(id); return r ? r.my_stop : undefined; };
 
   // ── Navegación ────────────────────────────────────────────────────────
@@ -49,8 +49,10 @@
     if (name !== 'route') { routeId = null; detail = null; track = null; }
     view = name;
     VIEWS.forEach(v => { $(v).hidden = v !== name; });
+    // El detalle de una ruta o de un recorrido deja marcada la pestaña desde la que se abrió.
+    const tabs = { route: previous, trip: 'log' };
+    const shown = tabs[name] || name;
     document.querySelectorAll('.bottom-nav button').forEach(b => {
-      const shown = name === 'route' ? previous : name === 'trip' ? 'log' : name;
       const active = b.dataset.view === shown;
       if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -72,10 +74,15 @@
   }
 
   // ── Tarjetas ──────────────────────────────────────────────────────────
+  function routeBadge(r) {
+    if (r.live) return node('span', { class: 'badge live' }, 'En recorrido');
+    return r.followed ? node('span', { class: 'badge' }, 'Siguiendo') : null;
+  }
+
   function routeCard(r, extra) {
     const card = node('button', { type: 'button', class: 'card', 'data-route': r.id },
       node('span', { class: 'card-head' }, node('strong', {}, r.name),
-        r.live ? node('span', { class: 'badge live' }, 'En recorrido') : r.followed ? node('span', { class: 'badge' }, 'Siguiendo') : null),
+        routeBadge(r)),
       node('small', {}, r.origin + ' → ' + r.destination),
       extra || node('small', {}, r.live ? 'Bus en camino' : L10.departureText(r.next, now()) + ' · ' + r.stops.length + ' paradas'));
     card.addEventListener('click', () => openRoute(r.id));
@@ -99,6 +106,11 @@
       routeCard(r, summaryBox(L10.routeSummary(r, state.vehicles, now(), stopChoice(r.id))))));
   }
 
+  function emptyNote() {
+    if (!state.routes.length) return 'La universidad aún no ha publicado rutas.';
+    return filter === 'live' ? 'No hay buses en recorrido ahora.' : 'Ninguna ruta coincide con la búsqueda.';
+  }
+
   function renderExplore() {
     const query = $('search').value;
     let note = '', items;
@@ -115,10 +127,7 @@
       items = L10.searchRoutes(state.routes, query, filter === 'live').map(r => routeCard(r));
     }
     $('catalog').replaceChildren(...items);
-    if (!items.length && !note) {
-      note = !state.routes.length ? 'La universidad aún no ha publicado rutas.'
-        : filter === 'live' ? 'No hay buses en recorrido ahora.' : 'Ninguna ruta coincide con la búsqueda.';
-    }
+    if (!items.length && !note) note = emptyNote();
     $('explore-note').textContent = note;
   }
 
@@ -151,36 +160,42 @@
     return true;
   }
 
+  function drawTrack() {
+    const line = track.points.map(p => [p.lat, p.lng]);
+    if (!line.length) return [];
+    L.polyline(line, { color: '#0057ff', weight: 5 }).addTo(layers);
+    L.circleMarker(line[0], { radius: 7, color: '#0e6027' }).bindPopup('Inicio').addTo(layers);
+    L.circleMarker(line.at(-1), { radius: 7, color: '#385072' }).bindPopup('Último punto').addTo(layers);
+    return line;
+  }
+
+  function drawBuses() {
+    return (detail?.vehicles || []).filter(v => v.position).map(v => {
+      L.marker([v.position.lat, v.position.lng], {
+        icon: L.divIcon({ className: 'bus-marker', html: '', iconSize: [36, 36] }), zIndexOffset: 800, title: v.name,
+      }).bindPopup(node('span', {}, v.name)).addTo(layers);
+      return [v.position.lat, v.position.lng];
+    });
+  }
+
+  function drawRoute(r) {
+    const stops = r.stops.map(p => [p.lat, p.lng]);
+    const path = detail && detail.path.length > 1 ? detail.path : stops;
+    // Discontinua: la ruta aún no tiene trazado por calles.
+    if (path.length > 1) L.polyline(path, { color: '#0057ff', weight: 4, dashArray: detail?.approximate ? '8 7' : null }).addTo(layers);
+    r.stops.forEach((p, i) => L.marker([p.lat, p.lng], {
+      icon: L.divIcon({ className: 'stop-marker', html: String(i + 1), iconSize: [26, 26] }), title: p.name,
+    }).bindPopup(node('span', {}, p.name)).addTo(layers));
+    return [...path, ...drawBuses()];
+  }
+
   function drawMap(r) {
     if (!initMap()) return;
     map.invalidateSize();
     layers.clearLayers();
-    const points = [];
-    if (track) {
-      const line = track.points.map(p => [p.lat, p.lng]);
-      if (line.length) {
-        L.polyline(line, { color: '#0057ff', weight: 5 }).addTo(layers);
-        L.circleMarker(line[0], { radius: 7, color: '#0e6027' }).bindPopup('Inicio').addTo(layers);
-        L.circleMarker(line[line.length - 1], { radius: 7, color: '#385072' }).bindPopup('Último punto').addTo(layers);
-        points.push(...line);
-      }
-    } else if (r) {
-      const stops = r.stops.map(p => [p.lat, p.lng]);
-      const path = detail && detail.path.length > 1 ? detail.path : stops;
-      // Discontinua: la ruta aún no tiene trazado por calles.
-      if (path.length > 1) L.polyline(path, { color: '#0057ff', weight: 4, dashArray: detail && detail.approximate ? '8 7' : null }).addTo(layers);
-      r.stops.forEach((p, i) => L.marker([p.lat, p.lng], {
-        icon: L.divIcon({ className: 'stop-marker', html: String(i + 1), iconSize: [26, 26] }), title: p.name,
-      }).bindPopup(node('span', {}, p.name)).addTo(layers));
-      points.push(...path);
-      (detail ? detail.vehicles : []).forEach(v => {
-        if (!v.position) return;
-        L.marker([v.position.lat, v.position.lng], {
-          icon: L.divIcon({ className: 'bus-marker', html: '', iconSize: [36, 36] }), zIndexOffset: 800, title: v.name,
-        }).bindPopup(node('span', {}, v.name)).addTo(layers);
-        points.push([v.position.lat, v.position.lng]);
-      });
-    }
+    let points = [];
+    if (track) points = drawTrack();
+    else if (r) points = drawRoute(r);
     if (!fitted && points.length) {
       map.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 16 });
       fitted = !!(detail || track);
@@ -189,7 +204,7 @@
 
   function stopRows(r, vehicle) {
     return r.stops.map((stop, i) => {
-      const live = vehicle && vehicle.eta.stops.find(s => s.id === stop.id);
+      const live = vehicle?.eta.stops.find(s => s.id === stop.id);
       let text = stop.offset ? 'A ' + stop.offset + ' min de la salida' : 'Salida', cls = '';
       if (live) {
         cls = live.state + (live.late ? ' late' : '');
@@ -267,8 +282,8 @@
       }
       return box;
     }));
-    $('map-note').textContent = detail && detail.approximate ? 'Recorrido aproximado: líneas rectas entre paradas.' : '';
-    $('schedule').replaceChildren(...(detail && detail.schedule.length ? detail.schedule.map(s => node('li', {},
+    $('map-note').textContent = detail?.approximate ? 'Recorrido aproximado: líneas rectas entre paradas.' : '';
+    $('schedule').replaceChildren(...(detail?.schedule.length ? detail.schedule.map(s => node('li', {},
       node('span', {}, node('b', {}, L10.clock(s.start)), ' · Bus ' + s.vehicle),
       node('span', { class: 'badge' + (s.status === 'en_curso' ? ' live' : '') }, STATUS[s.status] || s.status)))
       : [node('li', {}, detail ? 'No hay salidas programadas para hoy.' : 'Cargando salidas…')]));
@@ -320,7 +335,7 @@
       render();
       if (fresh.length) message(fresh[0].type + ' en ' + fresh[0].route + '. Revisa Avisos.');
       if (!state.push_key) $('push-status').textContent = 'Los avisos aparecen aquí. La universidad aún no activó las notificaciones.';
-    } catch (error) {
+    } catch {
       $('connection').textContent = 'Sin conexión. Los datos pueden estar desactualizados.';
       $('connection').classList.add('offline');
     } finally { busy = false; }
@@ -378,7 +393,7 @@
       if (!window.isSecureContext || !('PushManager' in window) || !('Notification' in window)) {
         throw new Error('Este navegador necesita HTTPS y soporte de notificaciones. En iPhone instala primero la app.');
       }
-      if (!state || !state.push_key) throw new Error('La universidad aún no activó las notificaciones.');
+      if (!state?.push_key) throw new Error('La universidad aún no activó las notificaciones.');
       if (await Notification.requestPermission() !== 'granted') throw new Error('Permiso no concedido. Puedes cambiarlo en los ajustes del navegador.');
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription() ||
@@ -425,7 +440,7 @@
   });
   ['notify', 'minutes'].forEach(id => $(id).addEventListener('change', () => {
     const r = route(routeId);
-    if (r && r.my_stop) saveStop(r, r.my_stop);
+    if (r?.my_stop) saveStop(r, r.my_stop);
   }));
   $('clear-stop').addEventListener('click', () => { const r = route(routeId); if (r) saveStop(r, null); });
   $('my-stop').addEventListener('submit', event => event.preventDefault());
@@ -465,7 +480,7 @@
       if (result.ok) location.replace('/flota/app'); else message(result.message);
     } catch (error) { message(error.message); } finally { $('save-password').disabled = false; }
   });
-  document.querySelectorAll('[data-role]').forEach(b => { b.hidden = !roles.includes(b.dataset.role); });
+  document.querySelectorAll('[data-role]').forEach(b => { b.hidden = !roles.has(b.dataset.role); });
   // Los módulos del conductor se cargan después: la primera lectura espera a que estén.
   document.addEventListener('DOMContentLoaded', () => {
     if (pending) {

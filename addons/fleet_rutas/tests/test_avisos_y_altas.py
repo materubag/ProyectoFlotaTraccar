@@ -89,32 +89,38 @@ def test_mensaje_de_incidencia_y_de_llegada(cola):
 
 
 def test_envio_correcto_y_descartado(cola):
-    assert cola.procesar(cola.aviso()).state == 'sent' and len(cola.enviados) == 1
+    assert cola.procesar(cola.aviso()).state == 'sent'
+    assert len(cola.enviados) == 1
     cola.inc.resuelta = True
     assert cola.procesar(cola.aviso()).state == 'discarded'
 
 
 def test_sin_claves_no_se_envia(cola):
     envio = cola.procesar(cola.aviso(), **{'fleet_rutas.vapid_subject': 'a@b.ec'})
-    assert envio.state == 'pending' and not cola.enviados
+    assert envio.state == 'pending'
+    assert not cola.enviados
 
 
 def test_reintentos_y_dispositivos_caducados(cola):
     cola.fallo.append(ErrorPush(500))
     envio = cola.procesar(cola.aviso())
-    assert envio.attempts == 1 and envio.next_try == AHORA + timedelta(minutes=2) and envio.state == 'pending'
+    assert envio.attempts == 1
+    assert envio.next_try == AHORA + timedelta(minutes=2)
+    assert envio.state == 'pending'
     assert cola.procesar(cola.aviso(attempts=4)).state == 'discarded'
     cola.fallo[0] = ErrorPush(410)
     envio = cola.procesar(cola.aviso())
-    assert envio.state == 'discarded' and envio.push_id.active is False
+    assert envio.state == 'discarded'
+    assert envio.push_id.active is False
     cola.fallo[0] = ValueError()
     assert cola.procesar(cola.aviso()).state == 'discarded'
 
 
 def test_solo_usuarios_de_la_app_siguen_rutas(cola):
     normal = Registro(id=1, has_group=lambda g: False)
+    entrada = [Registro(id=1, mobile_user_ids=[normal])]
     with pytest.raises(doble.ValidationError):
-        cola.m.FleetMobileRuta._check_mobile_assignees([Registro(id=1, mobile_user_ids=[normal])])
+        cola.m.FleetMobileRuta._check_mobile_assignees(entrada)
 
 
 def test_importar_cuentas_crea_solo_las_nuevas(importar):
@@ -131,8 +137,10 @@ def test_importar_cuentas_crea_solo_las_nuevas(importar):
     asistente.write = lambda valores: asistente.__dict__.update(valores)
     assert asistente.action_importar()['res_id'] == 1
     salida = base64.b64decode(asistente.resultado).decode('utf-8-sig')
-    assert asistente.resumen.startswith('1 cuentas creadas de 3') and 'no se modificó' in salida
-    assert len(usuarios.registros) == 2 and usuarios.registros[-1].app_cambiar_clave
+    assert asistente.resumen.startswith('1 cuentas creadas de 3')
+    assert 'no se modificó' in salida
+    assert len(usuarios.registros) == 2
+    assert usuarios.registros[-1].app_cambiar_clave
     for contenido, mensaje in ((False, 'Seleccione'), (base64.b64encode(b'x' * (1024 * 1024 + 1)), '1 MB'),
                                (base64.b64encode(b'otra,cosa\n'), None)):
         asistente.archivo = contenido
@@ -153,7 +161,8 @@ def test_cambio_de_clave_propia(importar):
         with pytest.raises(doble.UserError):
             cuenta._clave_propia('misma-clave-123', nueva)
     cuenta._clave_propia('misma-clave-123', 'otra-clave-456')
-    assert cambios and usuario.app_cambiar_clave is False
+    assert cambios
+    assert usuario.app_cambiar_clave is False
 
 
 def test_qr_de_configuracion(importar, monkeypatch):
@@ -164,7 +173,8 @@ def test_qr_de_configuracion(importar, monkeypatch):
     modelo_qr = type('Vehiculos', (m.FleetVehicleQr, list), {})([vehiculo])
     modelo_qr.env = Entorno({'ir.config_parameter': Parametros(fleet_rutas__gps_url='https://gps.ec')})
     modelo_qr._compute_traccar_qr()
-    assert 'abc' in vehiculo.traccar_config_url and base64.b64decode(vehiculo.traccar_qr) == b'png'
+    assert 'abc' in vehiculo.traccar_config_url
+    assert base64.b64decode(vehiculo.traccar_qr) == b'png'
     vehiculo.ensure_one = lambda: None
     env = Entorno(user=Registro(id=1, has_group=lambda g: True),
                   referencias={'fleet_rutas.fleet_vehicle_view_qr': Registro(id=33)})
@@ -196,7 +206,9 @@ def test_editor_de_trazado(importar, monkeypatch):
     env = Entorno({'fleet.ruta': Tabla([ruta])}, user=admin)
     monkeypatch.setattr(c, 'request', SimpleNamespace(env=env, not_found=lambda: 404))
     web = c.FleetTrazado()
-    assert web.accion(1, 'otra') == 404 and web.accion(2, 'quitar') == 404 and web.pagina(2) == 404
+    assert web.accion(1, 'otra') == 404
+    assert web.accion(2, 'quitar') == 404
+    assert web.pagina(2) == 404
     assert cuerpo(web.accion(1, 'quitar')) == {'status': 'ok'}
     assert cuerpo(web.accion(1, 'guardar', puntos='[[1,2]]', origen='gps')) == {'status': 'ok'}
     assert web.accion(1, 'guardar').status_code == 400

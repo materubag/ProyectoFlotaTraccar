@@ -12,7 +12,37 @@ from odoo.exceptions import ValidationError
 
 from .fleet_algoritmos import episodios_desvio
 
+INCIDENCIA = 'fleet.incidencia'
+
 _logger = logging.getLogger(__name__)
+
+
+def _severidad_desvio(distancia):
+    if distancia > 400:
+        return 'alta'
+    return 'media' if distancia > 200 else 'baja'
+
+
+def _referencias_paradas(linea, paradas):
+    """Dónde cae cada parada sobre el trazado, en el orden de la ruta."""
+    from .fleet_algoritmos import proyectar_en_polilinea
+    referencias, previo = {}, 0.0
+    for parada in paradas:
+        avance, separacion = proyectar_en_polilinea(parada.latitud, parada.longitud, linea, previo)
+        previo = previo if avance is None else avance
+        referencias[parada.id] = {'id': parada.id, 'avance': previo, 'separacion': separacion,
+                                  'radio': parada.radio_proximidad_m}
+    return referencias
+
+
+def _lectura_en_radio(parada, lecturas):
+    """(distancia, lectura) de la primera lectura dentro del radio de la parada, o None."""
+    from .fleet_algoritmos import haversine_distance_m
+    for lectura in lecturas:
+        distancia = haversine_distance_m(lectura.latitud, lectura.longitud, parada.latitud, parada.longitud)
+        if distancia <= parada.radio_proximidad_m:
+            return distancia, lectura
+    return None
 
 
 class FleetPosicionGps(models.Model):
@@ -251,7 +281,7 @@ class FleetPosicionGps(models.Model):
                 continue
             peor = max((f for f in tramo if f[2]), key=lambda f: f[3])
             distancia = peor[3]
-            severidad = 'alta' if distancia > 400 else ('media' if distancia > 200 else 'baja')
+            severidad = _severidad_desvio(distancia)
             valores = {
                 'severidad': severidad,
                 'latitud': peor[4],
@@ -259,11 +289,11 @@ class FleetPosicionGps(models.Model):
                 'descripcion': f'Desvío de la ruta: hasta {distancia:.0f} m del corredor.',
                 'valor_detectado': distancia,
             }
-            existente = self.env['fleet.incidencia'].search([
+            existente = self.env[INCIDENCIA].search([
                 ('recorrido_id', '=', recorrido.id), ('tipo', '=', 'desviacion'),
                 ('timestamp', '>=', tramo[0][1]), ('timestamp', '<=', tramo[-1][1])], limit=1)
             if not existente:
-                self.env['fleet.incidencia'].create(dict(
+                self.env[INCIDENCIA].create(dict(
                     valores, recorrido_id=recorrido.id, tipo='desviacion',
                     timestamp=tramo[0][1], valor_esperado=100.0, unidad='m'))
             elif distancia > existente.valor_detectado:
@@ -274,16 +304,9 @@ class FleetPosicionGps(models.Model):
         Marca las paradas por las que pasó el vehículo: las cruzadas entre esta
         lectura y sus vecinas (hora interpolada) y las que la tienen dentro de su radio.
         """
-        from .fleet_algoritmos import haversine_distance_m, proyectar_en_polilinea
-        from .fleet_paso import avance_en_ruta, compatible_con_avance, paradas_cruzadas
+        from .fleet_paso import avance_en_ruta
         linea = recorrido.ruta_id.puntos_referencia()
-        paradas = recorrido.paradas_del_recorrido()
-        referencias, previo = {}, 0.0
-        for parada in paradas:
-            avance, separacion = proyectar_en_polilinea(parada.latitud, parada.longitud, linea, previo)
-            previo = previo if avance is None else avance
-            referencias[parada.id] = {'id': parada.id, 'avance': previo, 'separacion': separacion,
-                                      'radio': parada.radio_proximidad_m}
+        referencias = _referencias_paradas(linea, recorrido.paradas_del_recorrido())
 
         vecina = [('recorrido_id', '=', recorrido.id), ('id', '!=', posicion.id)]
         anterior = self.search(vecina + [('timestamp', '<', posicion.timestamp)],
@@ -300,37 +323,44 @@ class FleetPosicionGps(models.Model):
         siguiente = self.search(vecina + [('timestamp', '>', posicion.timestamp)],
                                 order='timestamp, id', limit=1)
         for desde, hasta in ((anterior, posicion), (posicion, siguiente)):
-            if not desde or not hasta:
-                continue
-            tramo = [{'timestamp': p.timestamp, 'lat': p.latitud, 'lon': p.longitud,
-                      'avance': p.avance_m if p.avance_m >= 0 else None} for p in (desde, hasta)]
-            for parada_id, momento in paradas_cruzadas(tramo[0], tramo[1], list(referencias.values())):
-                cumplimiento = recorrido.cumplimiento_parada_ids.filtered(
-                    lambda c: c.parada_id.id == parada_id and not c.cumplida)
-                if not cumplimiento or recorrido._es_destino_sin_recorrer(cumplimiento.parada_id):
-                    continue
-                parada = cumplimiento.parada_id
-                # Si una de las dos lecturas ya está dentro del radio, la hora es medida.
-                cerca = [(haversine_distance_m(p.latitud, p.longitud, parada.latitud, parada.longitud), p)
-                         for p in (desde, hasta)]
-                dentro = [(d, p) for d, p in cerca if d <= parada.radio_proximidad_m]
-                if dentro:
-                    distancia, lectura = dentro[0]
-                    self._marcar_visita(recorrido, cumplimiento, lectura.timestamp, distancia, lectura, False)
-                else:
-                    self._marcar_visita(recorrido, cumplimiento, momento,
-                                        referencias[parada_id]['separacion'], hasta, True)
+            if desde and hasta:
+                self._marcar_cruzadas(recorrido, desde, hasta, referencias)
+        self._marcar_en_radio(recorrido, posicion, avance, referencias)
 
+    def _marcar_cruzadas(self, recorrido, desde, hasta, referencias):
+        """Paradas que quedaron entre dos lecturas seguidas."""
+        from .fleet_paso import paradas_cruzadas
+        tramo = [{'timestamp': p.timestamp, 'lat': p.latitud, 'lon': p.longitud,
+                  'avance': p.avance_m if p.avance_m >= 0 else None} for p in (desde, hasta)]
+        for parada_id, momento in paradas_cruzadas(tramo[0], tramo[1], list(referencias.values())):
+            cumplimiento = recorrido.cumplimiento_parada_ids.filtered(
+                lambda c, buscada=parada_id: c.parada_id.id == buscada and not c.cumplida)
+            if not cumplimiento or recorrido._es_destino_sin_recorrer(cumplimiento.parada_id):
+                continue
+            dentro = _lectura_en_radio(cumplimiento.parada_id, (desde, hasta))
+            # Si una de las dos lecturas ya está dentro del radio, la hora es medida.
+            if dentro:
+                distancia, lectura = dentro
+                self._marcar_visita(recorrido, cumplimiento, lectura.timestamp, distancia, lectura, False)
+            else:
+                self._marcar_visita(recorrido, cumplimiento, momento,
+                                    referencias[parada_id]['separacion'], hasta, True)
+
+    def _marcar_en_radio(self, recorrido, posicion, avance, referencias):
+        """Paradas pendientes que tienen la lectura actual dentro de su radio."""
+        from .fleet_algoritmos import haversine_distance_m
+        from .fleet_paso import compatible_con_avance
         for cumplimiento in recorrido.cumplimiento_parada_ids.filtered(lambda c: not c.cumplida):
             parada = cumplimiento.parada_id
             dist = haversine_distance_m(
                 posicion.latitud, posicion.longitud, parada.latitud, parada.longitud)
-            if (dist <= parada.radio_proximidad_m and parada.id in referencias
-                    and compatible_con_avance(avance, referencias[parada.id]['avance'],
-                                              parada.radio_proximidad_m)):
-                if recorrido._es_destino_sin_recorrer(parada):
-                    continue
-                self._marcar_visita(recorrido, cumplimiento, posicion.timestamp, dist, posicion, False)
+            if dist > parada.radio_proximidad_m or parada.id not in referencias:
+                continue
+            if not compatible_con_avance(avance, referencias[parada.id]['avance'], parada.radio_proximidad_m):
+                continue
+            if recorrido._es_destino_sin_recorrer(parada):
+                continue
+            self._marcar_visita(recorrido, cumplimiento, posicion.timestamp, dist, posicion, False)
 
     def _marcar_visita(self, recorrido, cumplimiento, momento, distancia, posicion, estimada):
         """Registra la llegada a una parada y actualiza sus incidencias."""
@@ -348,7 +378,7 @@ class FleetPosicionGps(models.Model):
             'retraso_min': retraso_min,
             'llegada_estimada': estimada,
         })
-        incidencias = self.env['fleet.incidencia']
+        incidencias = self.env[INCIDENCIA]
         previas = incidencias.search([('recorrido_id', '=', recorrido.id),
                                       ('parada_id', '=', parada.id), ('resuelta', '=', False)])
         if retraso_min > parada.tolerancia_min:

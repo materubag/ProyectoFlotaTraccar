@@ -29,9 +29,9 @@
     <a class="brand" href="/flota/app"><img src="/fleet_rutas/static/mobile/icon.svg?v=trazabus-3" alt="" width="36" height="36"><span>Traza bus<small id="greeting">Transporte universitario</small></span></a>
     <div class="header-actions"><button id="install" type="button" hidden><i class="fa fa-download" aria-hidden="true"></i>Instalar</button><a id="logout" href="/web/session/logout?redirect=/web/login"><i class="fa fa-sign-out" aria-hidden="true"></i>Salir</a></div>
   </header>
-  <p id="connection" class="connection" role="status">Conectando…</p>
+  <output id="connection" class="connection">Conectando…</output>
   <main>
-    <div id="message" class="message" role="status" hidden></div>
+    <output id="message" class="message" hidden></output>
 
     <section id="account" class="view" aria-labelledby="account-title" hidden>
       <h1 id="account-title">Crea tu contraseña</h1>
@@ -104,12 +104,12 @@
     <section id="explore" class="view" aria-labelledby="explore-title" hidden>
       <h1 id="explore-title">Explorar rutas</h1>
       <input id="search" type="search" placeholder="Busca por ruta, parada, origen o destino" aria-label="Buscar rutas">
-      <div class="chips" role="group" aria-label="Filtros">
+      <fieldset class="chips" aria-label="Filtros">
         <button type="button" data-filter="all" aria-pressed="true">Todas</button>
         <button type="button" data-filter="live" aria-pressed="false">En recorrido</button>
         <button type="button" data-filter="near" aria-pressed="false">Cerca de mí</button>
-      </div>
-      <p id="explore-note" class="muted" role="status"></p>
+      </fieldset>
+      <output id="explore-note" class="muted"></output>
       <div id="catalog" class="cards"></div>
     </section>
 
@@ -161,20 +161,20 @@
         <button id="reports-refresh" type="button" class="secondary"><i class="fa fa-refresh" aria-hidden="true"></i>Actualizar</button>
         <a id="reports-pdf" class="button" href="/flota/reportes.pdf" download><i class="fa fa-file-pdf-o" aria-hidden="true"></i>Descargar PDF</a>
       </div>
-      <p id="reports-status" role="status">Preparando reportes…</p>
+      <output id="reports-status">Preparando reportes…</output>
       <div id="reports-kpis" class="reports-kpis"></div>
       <h2>Ubicación e historial en el mapa</h2>
       <p class="muted">Tu teléfono y los buses son ubicaciones distintas. La ubicación del teléfono no se envía ni se guarda.</p>
       <div class="buttons"><button id="reports-locate" type="button" class="secondary">Mostrar mi ubicación</button><button id="reports-stop-location" type="button" class="secondary" hidden>Dejar de compartir en este mapa</button></div>
-      <p id="reports-location-note" class="muted" role="status">Puedes consultar los reportes sin activar tu ubicación.</p>
+      <output id="reports-location-note" class="muted">Puedes consultar los reportes sin activar tu ubicación.</output>
       <label for="reports-map-trip">Ver en el mapa</label>
       <select id="reports-map-trip"><option value="">Ubicaciones actuales</option></select>
       <div id="reports-map" class="driver-map" aria-label="Tu ubicación y buses autorizados"></div>
-      <p id="reports-map-note" class="muted" role="status"></p>
+      <output id="reports-map-note" class="muted"></output>
       <div id="reports-buses" class="cards"></div>
       <h2>Gráficos estadísticos</h2>
       <div id="reports-charts" class="reports-charts"></div>
-      <div class="notice-card"><h2>Métricas de Grafana</h2><p id="reports-grafana-status" role="status">Consultando…</p><div id="reports-grafana-kpis" class="reports-kpis"></div></div>
+      <div class="notice-card"><h2>Métricas de Grafana</h2><output id="reports-grafana-status">Consultando…</output><div id="reports-grafana-kpis" class="reports-kpis"></div></div>
       <h2>Historial de viajes</h2>
       <p class="muted">20 recorridos más recientes del período. Selecciona uno para ver su trazado GPS en el mapa.</p>
       <div id="reports-history" class="cards"></div>

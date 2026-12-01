@@ -81,7 +81,8 @@ export function compare(current, previous, better) {
   if (current === null || previous === null) return { text: "Sin período anterior comparable", tone: "" };
   const change = current - previous;
   if (Math.abs(change) < 0.05) return { text: "Igual que el período anterior", tone: "" };
-  const tone = !better ? "" : change * better > 0 ? "up" : "down";
+  const direction = change * better > 0 ? "up" : "down";
+  const tone = better ? direction : "";
   return {
     text: `${change > 0 ? "▲" : "▼"} ${Math.abs(change).toFixed(1)} frente al período anterior`,
     tone,

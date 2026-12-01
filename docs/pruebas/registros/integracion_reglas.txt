@@ -21,8 +21,8 @@ K3 True                  0                  0 Circular completa: sin "incompleto
 
 
 {
-  "ingesta_ms_max_10000_dentro": 275,
-  "ingesta_ms_max_10000_fuera": 282
+  "ingesta_ms_max_10000_dentro": 236,
+  "ingesta_ms_max_10000_fuera": 284
 }
 
 --- errores ---

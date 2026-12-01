@@ -62,8 +62,9 @@ class FleetVehicle(models.Model):
     ], string='Estado en Traccar', default='unknown', readonly=True)
 
     _sql_constraints = [
-        ('traccar_device_id_unique',
-         'unique(traccar_device_id)',
+        # Sin dispositivo el formulario guarda 0: la unicidad solo se exige a los ID reales.
+        ('traccar_dispositivo_unico',
+         'EXCLUDE (traccar_device_id WITH =) WHERE (traccar_device_id > 0)',
          'El ID de dispositivo Traccar debe ser único por vehículo.')
     ]
 

@@ -177,6 +177,7 @@ def rendimiento():
     resultado = {}
     carga = SALIDA / 'rendimiento' / 'carga.json'
     carga.parent.mkdir(parents=True, exist_ok=True)
+    carga.unlink(missing_ok=True)  # un resultado anterior no debe pasar por el de esta ejecución
     codigo, _, segundos = pwsh('rendimiento_carga', 'scripts/pruebas/prueba_carga.ps1', '-Salida', str(carga))
     casos = casos_de(carga)
     resultado['carga'] = {'ok': not codigo and all(c['ok'] for c in casos) and bool(casos), 'casos': casos,

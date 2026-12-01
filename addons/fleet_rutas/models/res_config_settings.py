@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
 
+PARAMETRO_BARRA = 'fleet_rutas.color_sidebar'
+PARAMETRO_TENUE = 'fleet_rutas.color_muted'
+
 PALETA_TRAZABUS = {
     'primary': '#0057ff',
     'primary_hover': '#0046cc',
@@ -67,13 +70,13 @@ class ResConfigSettings(models.TransientModel):
 
     fleet_color_sidebar = fields.Char(
         string='Color del Menú Lateral',
-        config_parameter='fleet_rutas.color_sidebar',
+        config_parameter=PARAMETRO_BARRA,
         default='#385072',
         help='Fondo del menú lateral y color de la marca en la cabecera.',
     )
     fleet_color_muted = fields.Char(
         string='Color de Texto Secundario',
-        config_parameter='fleet_rutas.color_muted',
+        config_parameter=PARAMETRO_TENUE,
         default='#6b6b6b',
         help='Etiquetas, textos de apoyo y detalles.',
     )
@@ -108,8 +111,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
-        ICP.set_param('fleet_rutas.color_sidebar', '#714b67')
-        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
+        ICP.set_param(PARAMETRO_BARRA, '#714b67')
+        ICP.set_param(PARAMETRO_TENUE, '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_ibm(self):
@@ -121,8 +124,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
-        ICP.set_param('fleet_rutas.color_sidebar', '#161616')
-        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
+        ICP.set_param(PARAMETRO_BARRA, '#161616')
+        ICP.set_param(PARAMETRO_TENUE, '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_transito(self):
@@ -134,8 +137,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
-        ICP.set_param('fleet_rutas.color_sidebar', '#09411a')
-        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
+        ICP.set_param(PARAMETRO_BARRA, '#09411a')
+        ICP.set_param(PARAMETRO_TENUE, '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_marino(self):
@@ -147,8 +150,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
-        ICP.set_param('fleet_rutas.color_sidebar', '#1e3a8a')
-        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
+        ICP.set_param(PARAMETRO_BARRA, '#1e3a8a')
+        ICP.set_param(PARAMETRO_TENUE, '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_apply_theme_carbon(self):
@@ -160,7 +163,7 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param('fleet_rutas.color_background', '#f4f4f4')
         ICP.set_param('fleet_rutas.color_card', '#ffffff')
         ICP.set_param('fleet_rutas.color_text', '#161616')
-        ICP.set_param('fleet_rutas.color_sidebar', '#262626')
-        ICP.set_param('fleet_rutas.color_muted', '#6b6b6b')
+        ICP.set_param(PARAMETRO_BARRA, '#262626')
+        ICP.set_param(PARAMETRO_TENUE, '#6b6b6b')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 

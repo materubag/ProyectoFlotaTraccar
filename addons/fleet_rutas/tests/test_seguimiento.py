@@ -137,7 +137,8 @@ def test_parada_alcanzada_tarde_genera_retraso(mundo):
     mundo.leer(viaje, 0, 0)
     mundo.leer(viaje, 600, 1000)
     segunda = viaje.cumplimiento_parada_ids[1]
-    assert segunda.cumplida and segunda.retraso_min == 6.0
+    assert segunda.cumplida
+    assert segunda.retraso_min == 6.0
     assert tipos(viaje) == ['retraso']
     assert 'P2' in viaje.incidencia_ids[0].descripcion
 
@@ -148,7 +149,9 @@ def test_desvio_confirmado_genera_una_sola_incidencia(mundo):
     for i, norte in enumerate((250, 300, 450, 300)):
         mundo.leer(viaje, 60 + i * 30, 400 + i * 50, norte=norte)
     desvios = [i for i in viaje.incidencia_ids if i.tipo == 'desviacion']
-    assert len(desvios) == 1 and desvios[0].severidad == 'alta' and desvios[0].valor_detectado > 400
+    assert len(desvios) == 1
+    assert desvios[0].severidad == 'alta'
+    assert desvios[0].valor_detectado > 400
 
 
 def test_alertas_en_curso_por_retraso_y_omision(mundo):
@@ -173,7 +176,9 @@ def test_inicio_automatico_cuando_el_bus_sale_del_origen(mundo):
     assert viaje._iniciar_si_salio(T0 + timedelta(minutes=1)) is False
     mundo.viajes.registros.pop()
     assert viaje._iniciar_si_salio(T0 + timedelta(minutes=1)) is True
-    assert viaje.estado == 'en_curso' and viaje.fecha_inicio_real == T0 and viaje.mensajes
+    assert viaje.estado == 'en_curso'
+    assert viaje.fecha_inicio_real == T0
+    assert viaje.mensajes
 
 
 def test_aviso_de_recorrido_sin_iniciar(mundo):
@@ -192,7 +197,8 @@ def test_cierre_por_llegada_y_por_tiempo_vencido(mundo):
         fila = viaje.cumplimiento_parada_ids[indice]
         fila.cumplida, fila.timestamp_llegada = True, T0 + timedelta(minutes=minuto)
     assert viaje._cerrar_si_corresponde(T0 + timedelta(minutes=13)) is True
-    assert viaje.fecha_fin_real == T0 + timedelta(minutes=12) and 'llegada' in viaje.mensajes[0]
+    assert viaje.fecha_fin_real == T0 + timedelta(minutes=12)
+    assert 'llegada' in viaje.mensajes[0]
     olvidado = mundo.nuevo(2)
     assert olvidado._cerrar_si_corresponde(T0 + timedelta(minutes=20)) is False
     assert olvidado._cerrar_si_corresponde(T0 + timedelta(hours=3)) is True
@@ -207,7 +213,8 @@ def test_estimacion_de_llegada_y_sus_limites(mundo):
     ahora = T0 + timedelta(seconds=125)
     resultado = viaje.estimar_llegadas(ahora=ahora)
     pendientes = [p for p in resultado['paradas'] if p['estimada']]
-    assert resultado['motivo'] is None and pendientes[0]['id'] == 2
+    assert resultado['motivo'] is None
+    assert pendientes[0]['id'] == 2
     assert 0 < pendientes[0]['minutos'] <= 5
     assert [p['estimada'] for p in pendientes] == sorted(p['estimada'] for p in pendientes)
     assert viaje.estimar_llegadas(ahora=T0 + timedelta(minutes=30))['motivo'] == 'Señal sin actualizar'
@@ -227,7 +234,8 @@ def test_calculos_derivados_del_recorrido(mundo):
                     '_compute_tiene_desviacion', '_compute_total_incidencias'):
         getattr(m, calculo)([viaje])
     assert (viaje.duracion_real_min, viaje.retraso_inicio_min) == (12, 2)
-    assert viaje.porcentaje_paradas_cumplidas == 25.0 and viaje.tiene_desviacion is False
+    assert viaje.porcentaje_paradas_cumplidas == 25.0
+    assert viaje.tiene_desviacion is False
     assert viaje.total_incidencias == 0
     assert m.action_view_posiciones(viaje)['res_model'] == 'fleet.posicion.gps'
     assert m.action_view_incidencias(viaje)['domain'] == [('recorrido_id', '=', 1)]
@@ -237,13 +245,15 @@ def test_calculos_derivados_del_recorrido(mundo):
 def test_severidad_del_exceso_de_velocidad(mundo, velocidad, severidad):
     tabla = mundo.incidencias
     creada = tabla.crear_incidencia_velocidad(1, velocidad, 50)
-    assert creada.severidad == severidad and creada.valor_detectado == velocidad
+    assert creada.severidad == severidad
+    assert creada.valor_detectado == velocidad
 
 
 @pytest.mark.parametrize('segundos,severidad', [(100, 'baja'), (150, 'media'), (400, 'alta'), (700, 'critica')])
 def test_severidad_de_la_perdida_de_senal(mundo, segundos, severidad):
     creada = mundo.incidencias.crear_incidencia_perdida_senal(1, segundos)
-    assert creada.severidad == severidad and creada.unidad == 'seg'
+    assert creada.severidad == severidad
+    assert creada.unidad == 'seg'
 
 
 def test_sin_exceso_no_hay_incidencia_y_se_puede_resolver_y_reabrir(mundo):
@@ -256,7 +266,8 @@ def test_sin_exceso_no_hay_incidencia_y_se_puede_resolver_y_reabrir(mundo):
     inc.action_resolver(evento)
     assert evento.resuelta
     inc.action_reabrir(evento)
-    assert not evento.resuelta and evento.notas_resolucion is False
+    assert not evento.resuelta
+    assert evento.notas_resolucion is False
     inc._compute_name([evento])
     assert evento.name == 'Retraso de Horario · ABC-123'
     evento.recorrido_id = False
@@ -274,9 +285,12 @@ def test_metricas_de_un_recorrido_terminado(mundo):
                      create=metricas.create, check_access_rights=lambda modo: True)
     mundo.env['fleet.recorrido'].browse = lambda i: viaje
     resultado = calculo.calcular_para_recorrido(viaje.id)
-    assert resultado.pct_paradas_cumplidas == 100 and resultado.pct_cumplimiento_ruta == 100
-    assert resultado.pct_desviacion_ruta == 0 and 2.9 < resultado.distancia_real_km < 3.1
-    assert resultado.calidad_sync_disponible is False and resultado.deteccion_validada is False
+    assert resultado.pct_paradas_cumplidas == 100
+    assert resultado.pct_cumplimiento_ruta == 100
+    assert resultado.pct_desviacion_ruta == 0
+    assert 2.9 < resultado.distancia_real_km < 3.1
+    assert resultado.calidad_sync_disponible is False
+    assert resultado.deteccion_validada is False
     mundo.incidencias.create({'recorrido_id': viaje, 'tipo': 'retraso', 'validacion': 'verdadero'})
     resultado.write = lambda valores: resultado.__dict__.update(valores)
     assert calculo.recalcular(viaje.id) == resultado.id
@@ -305,12 +319,16 @@ def test_la_app_del_estudiante_muestra_estado_y_detalle(mundo, monkeypatch):
     mundo.nuevo(2, estado='programado', salida=T0 + timedelta(hours=1))
     monkeypatch.setattr(app, '_seguidas', lambda u: mundo.env['fleet.ruta'].search([]))
     estado = app._estado(mundo.chofer)
-    assert estado['routes'][0]['live'] == 1 and estado['routes'][0]['next'].endswith('Z')
+    assert estado['routes'][0]['live'] == 1
+    assert estado['routes'][0]['next'].endswith('Z')
     bus = estado['vehicles'][0]
-    assert bus['name'] == 'TBA-1' and bus['position']['stale'] is False and bus['eta']['stops']
+    assert bus['name'] == 'TBA-1'
+    assert bus['position']['stale'] is False
+    assert bus['eta']['stops']
     assert 'conductor' not in str(bus).lower()
     detalle = app._detalle_ruta(mundo.chofer, 1)
-    assert detalle['approximate'] and len(detalle['schedule']) == 2
+    assert detalle['approximate']
+    assert len(detalle['schedule']) == 2
     assert app._detalle_ruta(mundo.chofer, 9) is False
 
 
@@ -336,10 +354,12 @@ def test_avisos_e_historial_del_estudiante(mundo):
     mundo.incidencias.registros[0].ruta_id = Registro(id=1, name='Norte')
     mundo.incidencias.search = lambda dominio, **k: Filas(mundo.incidencias.registros)
     avisos = app._avisos(mundo.env['fleet.ruta'].search([]), T0)
-    assert avisos[0]['type'] == 'Retraso de Horario' and avisos[0]['stop'] == 'P1'
+    assert avisos[0]['type'] == 'Retraso de Horario'
+    assert avisos[0]['stop'] == 'P1'
     app._seguidas = lambda u: mundo.env['fleet.ruta'].search([])
     historial = app._historial(mundo.chofer, 0)
-    assert historial['items'][0]['distance'] == 3.0 and historial['more'] is False
+    assert historial['items'][0]['distance'] == 3.0
+    assert historial['more'] is False
     mundo.env.cr.filas = [(LAT, LNG, T0)]
     assert app._traza(mundo.chofer, 1)['points'][0]['lat'] == LAT
     assert app._traza(mundo.chofer, 44) is False

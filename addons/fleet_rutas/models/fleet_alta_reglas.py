@@ -30,18 +30,31 @@ def _sin_tildes(texto):
                    if unicodedata.category(c) != 'Mn').strip().lower()
 
 
+def _decodificar(contenido):
+    for codificacion in ('utf-8-sig', 'cp1252'):  # cp1252: Excel en Windows
+        try:
+            return contenido.decode(codificacion)
+        except UnicodeDecodeError:
+            continue
+    raise ArchivoInvalido('El archivo debe ser un CSV de texto.')
+
+
+def _error_fila(nombre, correo, rol, vistos):
+    if not nombre or len(nombre) > 120:
+        return 'Falta el nombre o es demasiado largo'
+    if not CORREO.match(correo):
+        return 'Correo no válido'
+    if rol not in ROLES:
+        return 'Rol no válido (estudiante o conductor)'
+    return 'Correo repetido en el archivo' if correo in vistos else ''
+
+
 def leer_cuentas(contenido):
     """
     Lee un CSV con las columnas nombre, correo y rol (opcional). Devuelve filas
     {'linea', 'nombre', 'correo', 'rol', 'error'}; una fila con error no se crea.
     """
-    try:
-        texto = contenido.decode('utf-8-sig')
-    except UnicodeDecodeError:
-        try:
-            texto = contenido.decode('cp1252')  # Excel en Windows
-        except UnicodeDecodeError:
-            raise ArchivoInvalido('El archivo debe ser un CSV de texto.')
+    texto = _decodificar(contenido)
     lineas = texto.splitlines()
     if not lineas:
         raise ArchivoInvalido('El archivo está vacío.')
@@ -60,15 +73,7 @@ def leer_cuentas(contenido):
         nombre = ' '.join(dato.get('nombre', '').split())
         correo = dato.get('correo', '').lower()
         rol = _sin_tildes(dato.get('rol', '')) or 'estudiante'
-        error = ''
-        if not nombre or len(nombre) > 120:
-            error = 'Falta el nombre o es demasiado largo'
-        elif not CORREO.match(correo):
-            error = 'Correo no válido'
-        elif rol not in ROLES:
-            error = 'Rol no válido (estudiante o conductor)'
-        elif correo in vistos:
-            error = 'Correo repetido en el archivo'
+        error = _error_fila(nombre, correo, rol, vistos)
         vistos.add(correo)
         filas.append({'linea': numero, 'nombre': nombre, 'correo': correo, 'rol': ROLES.get(rol), 'error': error})
     if not filas:

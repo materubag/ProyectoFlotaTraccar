@@ -6,15 +6,15 @@ Generado por `scripts/linea_base/resumen.py`. Todos los escenarios y volúmenes 
 
 | ID | Escenario | Esperado | Obtenido | Antes del cierre | VP | FP | FN |
 |---|---|---|---|---|--:|--:|--:|
-| E01 | Puntual sobre vía recta | — | — | — | 0 | 0 | 0 |
-| E02 | Puntual sobre vía real curva (250 m de la recta) | — | — | — | 0 | 0 | 0 |
+| E01 | Puntual sobre v├¡a recta | — | — | — | 0 | 0 | 0 |
+| E02 | Puntual sobre v├¡a real curva (250 m de la recta) | — | — | — | 0 | 0 | 0 |
 | E03 | Llegada 8 min tarde a la parada 3 | retraso×1 | retraso×1 | retraso×1 | 1 | 0 | 0 |
 | E04 | Llegada 4 min tarde (dentro de tolerancia) | — | — | — | 0 | 0 | 0 |
 | E05 | Parada 3 omitida (pasa a 80 m) | parada_omitida×1 | parada_omitida×1 | parada_omitida×1 | 1 | 0 | 0 |
-| E06 | Un desvío real de 300 m | desviacion×1 | desviacion×1 | desviacion×1 | 1 | 0 | 0 |
-| E07 | Dos desvíos reales separados | desviacion×2 | desviacion×2 | desviacion×2 | 2 | 0 | 0 |
-| E08 | Un único punto GPS erróneo a 150 m | — | — | — | 0 | 0 | 0 |
-| E09 | Pérdida de señal de 240 s | senal_perdida×1 | senal_perdida×1 | senal_perdida×1 | 1 | 0 | 0 |
+| E06 | Un desv├¡o real de 300 m | desviacion×1 | desviacion×1 | desviacion×1 | 1 | 0 | 0 |
+| E07 | Dos desv├¡os reales separados | desviacion×2 | desviacion×2 | desviacion×2 | 2 | 0 | 0 |
+| E08 | Un ├║nico punto GPS err├│neo a 150 m | — | — | — | 0 | 0 | 0 |
+| E09 | P├⌐rdida de se├▒al de 240 s | senal_perdida×1 | senal_perdida×1 | senal_perdida×1 | 1 | 0 | 0 |
 | E10 | Recorrido termina en la parada 2 | incompleto×1, parada_omitida×2 | incompleto×1, parada_omitida×2 | — | 3 | 0 | 0 |
 | E11 | Detenido en curso, 9 min sin llegar a la parada 2 | retraso×1 | retraso×1 | retraso×1 | 1 | 0 | 0 |
 
@@ -61,22 +61,22 @@ Odoo temporal en el mismo equipo; no incluye red externa ni dibujo en el navegad
 
 | Operación | Posiciones | n | p50 | p95 |
 |---|--:|--:|--:|--:|
-| Consultas del dashboard | todas | 20 | 58 | 64 |
-| Calcular métricas (servidor) | 100 | 10 | 15 | 19 |
-| Ingerir 1 posición (servidor) | 100 | 20 | 13 | 16 |
-| Página de mapa | 100 | 20 | 16 | 17 |
+| Consultas del dashboard | todas | 20 | 58 | 62 |
+| Calcular métricas (servidor) | 100 | 10 | 27 | 34 |
+| Ingerir 1 posición (servidor) | 100 | 20 | 15 | 21 |
+| Página de mapa | 100 | 20 | 16 | 18 |
 | Datos de repetición | 100 | 20 | 17 | 17 |
-| Historial completo (RPC) | 100 | 20 | 11 | 11 |
-| Calcular métricas (servidor) | 1000 | 10 | 83 | 90 |
-| Ingerir 1 posición (servidor) | 1000 | 20 | 27 | 28 |
-| Página de mapa | 1000 | 20 | 32 | 35 |
-| Datos de repetición | 1000 | 20 | 39 | 43 |
-| Historial completo (RPC) | 1000 | 20 | 32 | 46 |
-| Calcular métricas (servidor) | 10000 | 10 | 835 | 1074 |
-| Ingerir 1 posición (servidor) | 10000 | 20 | 189 | 208 |
-| Página de mapa | 10000 | 20 | 244 | 287 |
-| Datos de repetición | 10000 | 20 | 270 | 305 |
-| Historial completo (RPC) | 10000 | 20 | 261 | 277 |
+| Historial completo (RPC) | 100 | 20 | 10 | 12 |
+| Calcular métricas (servidor) | 1000 | 10 | 84 | 91 |
+| Ingerir 1 posición (servidor) | 1000 | 20 | 25 | 28 |
+| Página de mapa | 1000 | 20 | 32 | 33 |
+| Datos de repetición | 1000 | 20 | 38 | 39 |
+| Historial completo (RPC) | 1000 | 20 | 30 | 33 |
+| Calcular métricas (servidor) | 10000 | 10 | 807 | 926 |
+| Ingerir 1 posición (servidor) | 10000 | 20 | 186 | 189 |
+| Página de mapa | 10000 | 20 | 252 | 283 |
+| Datos de repetición | 10000 | 20 | 273 | 339 |
+| Historial completo (RPC) | 10000 | 20 | 271 | 286 |
 
 ## Completitud Traccar → Odoo
 
@@ -88,11 +88,11 @@ Odoo temporal en el mismo equipo; no incluye red externa ni dibujo en el navegad
 {
  "modulos": {
   "portal": "installed 16.0.1.0",
-  "fleet_rutas": "installed 16.0.2.3.0",
-  "fleet_traccar": "installed 16.0.1.0.0",
+  "fleet_traccar": "installed 16.0.1.1.0",
+  "fleet_rutas": "installed 16.0.2.7.0",
   "fleet_reports": "installed 16.0.1.0.0"
  },
- "vehiculos": 8,
+ "vehiculos": 9,
  "rutas": 8,
  "paradas": 32,
  "recorridos": [
@@ -144,8 +144,8 @@ Odoo temporal en el mismo equipo; no incluye red externa ni dibujo en el navegad
  "ids_traccar_duplicados": 0,
  "incidencias": {
   "novedad": 1,
-  "incompleto": 5,
   "parada_omitida": 9,
+  "incompleto": 5,
   "desviacion": 7,
   "senal_perdida": 5,
   "retraso": 20
@@ -167,7 +167,7 @@ Odoo temporal en el mismo equipo; no incluye red externa ni dibujo en el navegad
   "con_deteccion": 0
  },
  "sync": {
-  "completado": 2330,
+  "completado": 2655,
   "error": 11
  }
 }
@@ -192,35 +192,29 @@ Falta la referencia vial (distancia real por calles): medirla en campo o con un 
 
 | Indicador | Valor |
 |---|---|
-| Pruebas aprobadas / fallidas / omitidas | 575 / 0 / 0 |
+| Pruebas aprobadas / fallidas / omitidas | 593 / 0 / 0 |
 | Archivos de prueba que no cargaron | ninguno |
-| Líneas Python (SLOC, sin pruebas) | 7388 |
-| Líneas no vacías JS / CSS / XML | 5997 / 3092 / 1968 |
-| Cobertura de líneas Python (aproximada, trazador propio) | 96.5 % (6324 de 6555) |
-| Funciones / complejidad ciclomática media | 334 / 6.15 |
-| Funciones con complejidad > 15 | 22 |
+| Líneas Python (SLOC, sin pruebas) | 7666 |
+| Líneas no vacías JS / CSS / XML | 6297 / 3326 / 2283 |
+| Cobertura de líneas Python (aproximada, trazador propio) | 96.3 % (6583 de 6839) |
+| Funciones / complejidad ciclomática media | 417 / 5.17 |
+| Funciones con complejidad > 15 | 16 |
 
 | Función compleja | Archivo | CC |
 |---|---|--:|
-| quality_drawing | `addons/fleet_rutas/controllers/quality_pdf.py:9` | 84 |
-| FleetMapa.importar_ruta | `addons/fleet_rutas/controllers/mapa.py:102` | 62 |
-| chart_drawing | `addons/fleet_rutas/controllers/analytics_pdf.py:49` | 43 |
-| FleetRecorridoAsignacion.programar_horario | `addons/fleet_rutas/models/fleet_asignacion.py:74` | 43 |
-| render_analysis | `addons/fleet_rutas/controllers/analytics_pdf.py:150` | 41 |
-| FleetRecorridoLlegadas.estimar_llegadas | `addons/fleet_rutas/models/fleet_eta.py:31` | 40 |
+| FleetMapa.importar_ruta | `addons/fleet_rutas/controllers/mapa.py:104` | 62 |
 | FleetMetricasRecorrido.calcular_para_recorrido | `addons/fleet_rutas/models/fleet_metricas.py:167` | 34 |
-| FleetMapa.crear_ruta | `addons/fleet_rutas/controllers/mapa.py:410` | 33 |
-| FleetTraccarSync.sincronizar_dispositivos | `addons/fleet_rutas/models/fleet_traccar_sync.py:700` | 29 |
-| TraccarWebhookController._process_single_position | `addons/fleet_rutas/controllers/traccar_webhook.py:225` | 25 |
-| FleetPosicionGps._verificar_paradas | `addons/fleet_rutas/models/fleet_posicion_gps.py:272` | 24 |
-| FleetMobileReports._report | `addons/fleet_rutas/models/fleet_mobile_reports.py:71` | 22 |
-| FleetTraccarSync.sincronizar_historial | `addons/fleet_rutas/models/fleet_traccar_sync.py:460` | 22 |
-| leer_cuentas | `addons/fleet_rutas/models/fleet_alta_reglas.py:33` | 20 |
-| calcular_metricas_recorrido | `addons/fleet_rutas/models/fleet_algoritmos.py:669` | 19 |
-| FleetTraccarSync._procesar_posicion_ultima | `addons/fleet_rutas/models/fleet_traccar_sync.py:370` | 19 |
-| FleetMapa.exportar_ruta | `addons/fleet_rutas/controllers/mapa.py:27` | 18 |
-| report_summary | `addons/fleet_rutas/models/fleet_mobile_reports.py:18` | 17 |
-| FleetTraccarSync.sincronizar_ultima_posicion | `addons/fleet_rutas/models/fleet_traccar_sync.py:228` | 17 |
-| reports_pdf | `addons/fleet_rutas/controllers/reports_pdf.py:119` | 16 |
-| TraccarWebhookController._process_positions | `addons/fleet_rutas/controllers/traccar_webhook.py:134` | 16 |
-| ajustar_paradas_a_calzada | `addons/fleet_rutas/models/fleet_trazado.py:34` | 16 |
+| FleetMapa.crear_ruta | `addons/fleet_rutas/controllers/mapa.py:412` | 33 |
+| FleetTraccarSync.sincronizar_dispositivos | `addons/fleet_rutas/models/fleet_traccar_sync.py:715` | 29 |
+| FleetRecorridoLlegadas.estimar_llegadas | `addons/fleet_rutas/models/fleet_eta.py:86` | 27 |
+| FleetRecorridoAsignacion._leer_horario | `addons/fleet_rutas/models/fleet_asignacion.py:91` | 22 |
+| FleetMobileReports._report | `addons/fleet_rutas/models/fleet_mobile_reports.py:73` | 22 |
+| FleetTraccarSync.sincronizar_historial | `addons/fleet_rutas/models/fleet_traccar_sync.py:484` | 22 |
+| calcular_metricas_recorrido | `addons/fleet_rutas/models/fleet_algoritmos.py:678` | 19 |
+| FleetMapa.exportar_ruta | `addons/fleet_rutas/controllers/mapa.py:29` | 18 |
+| report_summary | `addons/fleet_rutas/models/fleet_mobile_reports.py:20` | 17 |
+| FleetTraccarSync.sincronizar_ultima_posicion | `addons/fleet_rutas/models/fleet_traccar_sync.py:263` | 17 |
+| FleetTraccarSync._procesar_posicion_ultima | `addons/fleet_rutas/models/fleet_traccar_sync.py:405` | 17 |
+| TraccarWebhookController._process_positions | `addons/fleet_rutas/controllers/traccar_webhook.py:190` | 16 |
+| FleetRecorridoAsignacion.guardar_asignacion | `addons/fleet_rutas/models/fleet_asignacion.py:37` | 16 |
+| ajustar_paradas_a_calzada | `addons/fleet_rutas/models/fleet_trazado.py:36` | 16 |

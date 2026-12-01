@@ -21,6 +21,62 @@ from odoo.http import request, Response
 _logger = logging.getLogger(__name__)
 
 
+def _identificadores(pos):
+    """(id de la posición, id del dispositivo), o None si la posición no se puede atender."""
+    position_id = pos.get("id")
+    device_id = pos.get("deviceId")
+    # El reenvío puede llegar con id 0: significa "todavía sin ID", no un duplicado.
+    if isinstance(position_id, int) and position_id <= 0:
+        position_id = None
+    if position_id is not None and not isinstance(position_id, int):
+        return None
+    if not isinstance(device_id, int):
+        return None
+    return position_id, device_id
+
+
+def _valores_posicion(pos, vehicle, recorrido, timestamp):
+    attributes = pos.get("attributes", {})
+    speed_knots = pos.get("speed", 0.0)
+    return {
+        "payload_origen": json.dumps(pos),
+        "via": "reenvio",
+        "vehicle_id": vehicle.id,
+        "recorrido_id": recorrido.id if recorrido else False,
+        "latitud": float(pos.get("latitude")),
+        "longitud": float(pos.get("longitude")),
+        "altitud": float(pos.get("altitude", 0.0)),
+        # Velocidad: Traccar usa nudos; convertir a km/h
+        "velocidad": float(speed_knots) * 1.852 if speed_knots else 0.0,
+        "rumbo": float(pos.get("course", 0.0)),
+        "precision": float(pos.get("accuracy", 0.0)),
+        "timestamp": timestamp,
+        "atributos_raw": json.dumps(attributes) if attributes else "{}",
+    }
+
+
+def _actualizar_vehiculo(vehicle, posicion):
+    """Guarda la última posición en el vehículo, salvo que la lectura llegue atrasada."""
+    if not vehicle.traccar_last_update or posicion["timestamp"] >= vehicle.traccar_last_update:
+        vehicle.write({
+            "traccar_last_latitude": posicion["latitud"],
+            "traccar_last_longitude": posicion["longitud"],
+            "traccar_last_speed": posicion["velocidad"],
+            "traccar_last_update": posicion["timestamp"],
+        })
+
+
+def _detectar_desviacion(posicion):
+    try:
+        posicion.detectar_desviacion()
+    except Exception as exc:  # noqa: BLE001
+        _logger.warning(
+            "Webhook Traccar: error en detectar_desviacion para posicion id=%s — %s",
+            posicion.id,
+            exc,
+        )
+
+
 class TraccarWebhookController(http.Controller):
     """Controlador HTTP para el webhook de Traccar."""
 
@@ -236,19 +292,13 @@ class TraccarWebhookController(http.Controller):
 
         :returns: 1 si se creó el registro, 0 si era duplicado o no aplica.
         """
-        traccar_position_id = pos.get("id")
-        device_id = pos.get("deviceId")
-
-        # El reenvío puede llegar con id 0: significa "todavía sin ID", no un duplicado.
-        if isinstance(traccar_position_id, int) and traccar_position_id <= 0:
-            traccar_position_id = None
-
-        # Ignorar posiciones con id no numérico o sin device
-        if (traccar_position_id is not None and not isinstance(traccar_position_id, int))                 or not isinstance(device_id, int):
+        identificadores = _identificadores(pos)
+        if identificadores is None:
             _logger.debug(
                 "Webhook Traccar: posición ignorada (sin id o deviceId válido): %s", pos
             )
             return 0
+        traccar_position_id, device_id = identificadores
 
         # ── Duplicado ───────────────────────────────────────────────────
         if traccar_position_id in existing_pos_ids:
@@ -269,15 +319,6 @@ class TraccarWebhookController(http.Controller):
         # ── Extraer campos ──────────────────────────────────────────────
         latitude = pos.get("latitude")
         longitude = pos.get("longitude")
-        altitude = pos.get("altitude", 0.0)
-        speed_knots = pos.get("speed", 0.0)
-        course = pos.get("course", 0.0)
-        accuracy = pos.get("accuracy", 0.0)
-        attributes = pos.get("attributes", {})
-
-        # Velocidad: Traccar usa nudos; convertir a km/h
-        speed_kmh = float(speed_knots) * 1.852 if speed_knots else 0.0
-
         # Timestamp: preferir fixTime, luego deviceTime, luego serverTime
         timestamp_str = pos.get("fixTime") or pos.get("deviceTime") or pos.get("serverTime")
         timestamp = self._parse_iso_datetime(timestamp_str)
@@ -308,20 +349,7 @@ class TraccarWebhookController(http.Controller):
         )
 
         # ── Crear fleet.posicion.gps ────────────────────────────────────
-        vals_posicion = {
-            "payload_origen": json.dumps(pos),
-            "via": "reenvio",
-            "vehicle_id": vehicle.id,
-            "recorrido_id": recorrido.id if recorrido else False,
-            "latitud": float(latitude),
-            "longitud": float(longitude),
-            "altitud": float(altitude),
-            "velocidad": speed_kmh,
-            "rumbo": float(course),
-            "precision": float(accuracy),
-            "timestamp": timestamp,
-            "atributos_raw": json.dumps(attributes) if attributes else "{}",
-        }
+        vals_posicion = _valores_posicion(pos, vehicle, recorrido, timestamp)
         # Sin ID se omite el campo (queda NULL) para no chocar con la restricción única.
         if traccar_position_id:
             vals_posicion["traccar_position_id"] = traccar_position_id
@@ -329,27 +357,11 @@ class TraccarWebhookController(http.Controller):
         if traccar_position_id:
             existing_pos_ids.add(traccar_position_id)
 
-        # ── Actualizar última posición en fleet.vehicle ─────────────────
-        if not vehicle.traccar_last_update or timestamp >= vehicle.traccar_last_update:
-            vehicle.write(
-            {
-                "traccar_last_latitude": float(latitude),
-                "traccar_last_longitude": float(longitude),
-                "traccar_last_speed": speed_kmh,
-                "traccar_last_update": timestamp,
-            }
-        )
+        _actualizar_vehiculo(vehicle, vals_posicion)
 
         # ── Detección de desviación (si hay recorrido activo) ───────────
         if recorrido:
-            try:
-                new_pos.detectar_desviacion()
-            except Exception as exc:  # noqa: BLE001
-                _logger.warning(
-                    "Webhook Traccar: error en detectar_desviacion para posicion id=%s — %s",
-                    new_pos.id,
-                    exc,
-                )
+            _detectar_desviacion(new_pos)
 
         _logger.debug(
             "Webhook Traccar: posición id=%s procesada para vehículo id=%s.",

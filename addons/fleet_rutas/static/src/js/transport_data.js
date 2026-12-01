@@ -14,8 +14,12 @@ function transportBoard({data, trips, measured, routes, trend, stateRows, filter
     const vehicleMap = new Map((data.vehicles || []).map(v => [v.id, v.license_plate || v.display_name]));
     const events = data.incidents.filter(i => ids.has(i.recorrido_id[0]));
     const grain = ["day", "month", "year"].includes(filters.grain) ? filters.grain : "day";
-    const dateKey = value => localDay(value).slice(0, grain === "year" ? 4 : grain === "month" ? 7 : 10);
-    const dateLabel = key => grain === "day" ? key.slice(8) + "/" + key.slice(5, 7) : grain === "month" ? key.slice(5) + "/" + key.slice(0, 4) : key;
+    const lengths = { year: 4, month: 7, day: 10 };
+    const dateKey = value => localDay(value).slice(0, lengths[grain] || 10);
+    const dateLabel = key => {
+        if (grain === "day") return key.slice(8) + "/" + key.slice(5, 7);
+        return grain === "month" ? key.slice(5) + "/" + key.slice(0, 4) : key;
+    };
     const card = (label, value, unit = "", color = palette[0]) => ({field: label, label, value, unit, color});
     if (filters.tab === "rutas") {
         const durations = routes.map(route => {
@@ -75,7 +79,10 @@ function transportBoard({data, trips, measured, routes, trend, stateRows, filter
         const finalIds = new Set(trips.filter(t => ["completado", "con_incidencias"].includes(t.estado)).map(t => t.id));
         const checks = (data.checks || []).filter(c => finalIds.has(c.recorrido_id[0]));
         const grouped = new Map(), cohort = new Map(stopCohort.filter(t => ["completado", "con_incidencias"].includes(t.estado)).map(t => [t.id, t]));
-        for (const c of allChecks.filter(c => cohort.has(c.recorrido_id[0]))) {if (!grouped.has(c.parada_id[0])) grouped.set(c.parada_id[0], []); grouped.get(c.parada_id[0]).push(c);}
+        for (const c of allChecks.filter(c => cohort.has(c.recorrido_id[0]))) {
+            if (!grouped.has(c.parada_id[0])) grouped.set(c.parada_id[0], []);
+            grouped.get(c.parada_id[0]).push(c);
+        }
         const stopRows = [...grouped].map(([id, selected]) => {
             const visited = selected.filter(c => c.cumplida), delay = mean(visited.map(c => Math.max(0, c.retraso_min)));
             const trip = cohort.get(selected[0].recorrido_id[0]);
@@ -132,7 +139,7 @@ export function buildIntegrationBoard({logs = [], filters, palette, localDay, no
 
 /** Presentación gráfica: conserva denominadores y fechas del análisis original. */
 export function buildTransportBoard(args) {
-    const board=transportBoard(args), {filters,palette,trips,measured,localDay,stop}=args;
+    const board=transportBoard(args), {filters,palette,trips,measured,stop}=args;
     if(filters.tab==='incidencias') {
         const c=board.charts.find(c=>c.id==='incident_pending');
         c.kind='bar';c.title='Antigüedad de incidencias pendientes';c.unit='días';
@@ -147,7 +154,8 @@ export function buildTransportBoard(args) {
             const label=r.label+' · '+r.values[1], n=(seen.get(label)||0)+1;seen.set(label,n);
             return {...r,label:n>1?label+' ('+n+')':label};
         });
-        stops.rows=stops.rows.map(r=>({...r,value:r.delay,color:stop&&r.key!==String(stop)?'#c8cfdb':r.delay>3?'#d13438':palette[0]}));
+        const delayColor=r=>r.delay>3?'#d13438':palette[0];
+        stops.rows=stops.rows.map(r=>({...r,value:r.delay,color:stop&&r.key!==String(stop)?'#c8cfdb':delayColor(r)}));
         stops.note+=' Seleccione una parada para filtrar el tablero; otra vez para quitarla.';
         const routes=board.charts.find(c=>c.id==='route_comparison');
         const historicalTrips=new Map(trips.map(t=>[t.id,t]));

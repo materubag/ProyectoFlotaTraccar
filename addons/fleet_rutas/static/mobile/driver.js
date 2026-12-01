@@ -51,7 +51,10 @@
       const detail = await M.api('driver/trip/' + id);
       paths[id] = { path: detail.path, approximate: detail.approximate };
       render();
-    } catch (_) { delete paths[id]; }
+    } catch {
+      // El trazado es opcional: se vuelve a pedir en la siguiente lectura.
+      delete paths[id];
+    }
   }
 
   function action(label, handler, cls, symbol) {
@@ -81,15 +84,15 @@
 
   async function start(trip, force) {
     const result = await send('start', { trip_id: trip.id, force: force ? '1' : '0' });
-    forcing = result && result.needs_confirm ? trip.id : null;
-    if (result && result.ok) go('live', result);
+    forcing = result?.needs_confirm ? trip.id : null;
+    if (result?.ok) go('live', result);
     else render();
   }
 
   async function finish(trip) {
     confirming = null;
     const result = await send('finish', { trip_id: trip.id });
-    if (result && result.ok) go('shift', result);
+    if (result?.ok) go('shift', result);
   }
 
   // La novedad se reporta en el seguimiento: pertenece al recorrido en curso.
@@ -109,7 +112,7 @@
       node('div', { class: 'buttons' },
         action('Enviar', async () => {
           const result = await send('report', { trip_id: trip.id, category: draft.category, note: draft.note });
-          if (result && result.ok) { delete drafts[trip.id]; render(); }
+          if (result?.ok) { delete drafts[trip.id]; render(); }
         }, '', 'paper-plane'),
         action('Cancelar', () => { delete drafts[trip.id]; render(); }, 'secondary')));
   }
@@ -177,35 +180,46 @@
     ].map(item => item || null));
   }
 
+  function finishButtons(current) {
+    if (confirming !== current.id) {
+      return action('Finalizar recorrido', () => { confirming = current.id; render(); }, 'secondary', 'flag-checkered');
+    }
+    return node('div', { class: 'buttons' }, action('Confirmar: finalizar', () => finish(current), 'danger'),
+      action('Seguir en ruta', () => { confirming = null; render(); }, 'secondary'));
+  }
+
+  function renderActions(current, trip) {
+    const actions = $('live-actions');
+    // No se redibuja el formulario mientras la persona escribe.
+    if (actions.contains(document.activeElement) && document.activeElement.matches('input')) return;
+    const children = current
+      ? [gpsBox(current.gps), reportForm(current), finishButtons(current), stopList(current), detailLink(current)]
+      : [node('p', { class: 'empty' }, trip ? 'Aún no has iniciado este recorrido.' : 'No hay un recorrido que seguir.'),
+        action('Ir a Mi turno', () => M.show('shift'), trip ? '' : 'secondary')];
+    replace(actions, children);
+  }
+
+  function mapNote(trip, route) {
+    if (!route) return 'Cargando el trazado…';
+    if (route.approximate) return 'Recorrido aproximado: líneas rectas entre paradas.';
+    return trip.position ? '' : 'El bus aparecerá cuando llegue su señal GPS.';
+  }
+
+  function nextStopId(trip) {
+    if (trip.next) return trip.next.id;
+    return trip.status === 'programado' && trip.stops[0] ? trip.stops[0].id : null;
+  }
+
   function renderLive() {
     const current = ongoing(), trip = current || upcoming()[0];
     $('shift-next').replaceChildren(...(trip ? [nextPanel(trip)] : []));
     $('shift-map-box').hidden = !trip;
-    const actions = $('live-actions');
-    // No se redibuja el formulario mientras la persona escribe.
-    const typing = actions.contains(document.activeElement) && document.activeElement.matches('input');
-    if (!typing) {
-      let children;
-      if (current) {
-        const finishing = confirming === current.id
-          ? node('div', { class: 'buttons' }, action('Confirmar: finalizar', () => finish(current), 'danger'),
-            action('Seguir en ruta', () => { confirming = null; render(); }, 'secondary'))
-          : action('Finalizar recorrido', () => { confirming = current.id; render(); }, 'secondary', 'flag-checkered');
-        children = [gpsBox(current.gps), reportForm(current), finishing, stopList(current), detailLink(current)];
-      } else {
-        children = [node('p', { class: 'empty' }, trip ? 'Aún no has iniciado este recorrido.' : 'No hay un recorrido que seguir.'),
-          action('Ir a Mi turno', () => M.show('shift'), trip ? '' : 'secondary')];
-      }
-      replace(actions, children);
-    }
+    renderActions(current, trip);
     if (!trip) return;
     const route = paths[trip.id];
-    $('shift-map-note').textContent = !route ? 'Cargando el trazado…'
-      : route.approximate ? 'Recorrido aproximado: líneas rectas entre paradas.'
-        : trip.position ? '' : 'El bus aparecerá cuando llegue su señal GPS.';
+    $('shift-map-note').textContent = mapNote(trip, route);
     map.draw({ id: trip.id + (route ? ':ruta' : ''), stops: trip.stops, position: trip.position,
-      path: route && route.path, approximate: route && route.approximate,
-      nextId: trip.next ? trip.next.id : trip.status === 'programado' && trip.stops[0] ? trip.stops[0].id : null });
+      path: route?.path, approximate: route?.approximate, nextId: nextStopId(trip) });
     if (!route) loadPath(trip.id);
   }
 

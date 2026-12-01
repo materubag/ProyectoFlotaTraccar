@@ -52,8 +52,9 @@ def mundo(monkeypatch):
 
 def test_programar_exige_conductor_salvo_en_la_asignacion_rapida(mundo):
     mundo.p.env.context.clear()
+    entrada = datos()
     with pytest.raises(doble.UserError, match='conductor'):
-        mundo.p.guardar_asignacion(datos())
+        mundo.p.guardar_asignacion(entrada)
     with pytest.raises(doble.UserError, match='conductor'):
         mundo.p.programar_horario({'ruta_id': 1, 'desde': '2026-12-07', 'hasta': '2026-12-07', 'dias': [0],
                                    'salidas': [{'hora': '07:00', 'vehicle_id': 1}]})
@@ -69,34 +70,40 @@ def datos(**cambios):
 def test_crea_y_modifica_un_recorrido(mundo):
     creado = mundo.p.guardar_asignacion(datos(conductor_id=5))
     viaje = mundo.viajes.registros[0]
-    assert creado == viaje.id and viaje.fecha_fin_estimada - viaje.fecha_inicio == timedelta(minutes=30)
+    assert creado == viaje.id
+    assert viaje.fecha_fin_estimada - viaje.fecha_inicio == timedelta(minutes=30)
     nueva = AHORA + timedelta(days=2)
     viaje.write = lambda valores: viaje.__dict__.update(valores)
     assert mundo.p.guardar_asignacion(datos(vehicle_id=2, fecha_inicio=nueva), viaje.id) == viaje.id
-    assert viaje.fecha_inicio == nueva and viaje.vehicle_id == 2
+    assert viaje.fecha_inicio == nueva
+    assert viaje.vehicle_id == 2
 
 
 @pytest.mark.parametrize('cambios,mensaje', [
     ({'ruta_id': 0}, 'Indique'), ({'fecha_inicio': False}, 'Indique'), ({'vehicle_id': 3}, 'seguimiento'),
     ({'fecha_inicio': AHORA - timedelta(hours=1)}, 'pasado')])
 def test_rechaza_datos_invalidos(mundo, cambios, mensaje):
+    entrada = datos(**cambios)
     with pytest.raises(mundo.error, match=mensaje):
-        mundo.p.guardar_asignacion(datos(**cambios))
+        mundo.p.guardar_asignacion(entrada)
 
 
 def test_rechaza_ruta_inactiva_o_sin_paradas(mundo):
     mundo.ruta.estado = 'borrador'
+    entrada = datos()
     with pytest.raises(mundo.error, match='activa'):
-        mundo.p.guardar_asignacion(datos())
+        mundo.p.guardar_asignacion(entrada)
 
 
 def test_no_modifica_recorridos_iniciados_o_inexistentes(mundo):
     mundo.p.guardar_asignacion(datos())
     mundo.viajes.registros[0].estado = 'en_curso'
+    entrada = datos()
     with pytest.raises(mundo.error, match='programado'):
-        mundo.p.guardar_asignacion(datos(), mundo.viajes.registros[0].id)
+        mundo.p.guardar_asignacion(entrada, mundo.viajes.registros[0].id)
+    entrada = datos()
     with pytest.raises(mundo.error, match='no existe'):
-        mundo.p.guardar_asignacion(datos(), 999)
+        mundo.p.guardar_asignacion(entrada, 999)
 
 
 def test_el_cruce_describe_el_horario_ocupado(mundo):
@@ -106,7 +113,9 @@ def test_el_cruce_describe_el_horario_ocupado(mundo):
         mundo.p.guardar_asignacion(choque)
     mensaje = str(fallo.value)
     assert mensaje.startswith('El vehículo ya está asignado: 30/11/2026 de 10:00 a 10:30')
-    assert 'ruta "Norte"' in mensaje and 'bus TBA-1' in mensaje and 'conductor Luis' in mensaje
+    assert 'ruta "Norte"' in mensaje
+    assert 'bus TBA-1' in mensaje
+    assert 'conductor Luis' in mensaje
     with pytest.raises(mundo.error, match='El conductor ya está asignado'):
         mundo.p.guardar_asignacion(dict(choque, vehicle_id=2, conductor_id=5))
     # Salir justo al terminar el anterior es válido.
@@ -121,8 +130,9 @@ def test_la_restriccion_del_modelo_ignora_simulados_y_vencidos(mundo):
                         conductor_id=Registro(id=0))
     for cambios in ({'simulado': True}, {'estado': 'cancelado'}, {'fecha_inicio': AHORA - timedelta(days=1)}):
         mundo.m.FleetRecorridoAsignacion._check_horario_libre(Mismo(mundo.p, [Registro(**dict(repetido.__dict__, **cambios))]))
+    entrada = Mismo(mundo.p, [repetido])
     with pytest.raises(mundo.error, match='ya está asignado'):
-        mundo.m.FleetRecorridoAsignacion._check_horario_libre(Mismo(mundo.p, [repetido]))
+        mundo.m.FleetRecorridoAsignacion._check_horario_libre(entrada)
 
 
 class Mismo(list):
@@ -143,17 +153,22 @@ def horario(**cambios):
 
 def test_horario_revisa_sin_crear_y_crea_en_hora_local(mundo):
     plan = mundo.p.programar_horario(horario(), True)
-    assert plan['crear'] == 4 and not plan['serie'] and not mundo.viajes.registros
+    assert plan['crear'] == 4
+    assert not plan['serie']
+    assert not mundo.viajes.registros
     assert plan['recorridos'][1] == {'fecha': '2026-12-07', 'hora': '09:00', 'vehiculo': 'TBA-1', 'conductor': 'Luis'}
     hecho = mundo.p.programar_horario(horario(), False)
-    assert len(mundo.viajes.registros) == 4 and len({v.serie for v in mundo.viajes.registros}) == 1
-    assert hecho['serie'] and mundo.viajes.registros[0].fecha_inicio.hour == 12
+    assert len(mundo.viajes.registros) == 4
+    assert len({v.serie for v in mundo.viajes.registros}) == 1
+    assert hecho['serie']
+    assert mundo.viajes.registros[0].fecha_inicio.hour == 12
 
 
 def test_horario_marca_los_cruces_y_no_crea_sin_confirmacion(mundo):
     seguidas = horario(salidas=[{'hora': '07:00', 'vehicle_id': 1}, {'hora': '07:10', 'vehicle_id': 1}])
     plan = mundo.p.programar_horario(seguidas, True)
-    assert plan['crear'] == 2 and [o['ocupado'] for o in plan['omitidos']] == [True, True]
+    assert plan['crear'] == 2
+    assert [o['ocupado'] for o in plan['omitidos']] == [True, True]
     assert 'las 07:00' in plan['omitidos'][0]['motivo']
     with pytest.raises(mundo.error, match='horarios ocupados'):
         mundo.p.programar_horario(seguidas, False)
@@ -166,7 +181,8 @@ def test_horario_marca_los_cruces_y_no_crea_sin_confirmacion(mundo):
 
 def test_horario_informa_las_salidas_pasadas_sin_marcarlas_como_ocupadas(mundo):
     plan = mundo.p.programar_horario(horario(desde='2026-11-02', hasta='2026-11-04', excluir=[]), True)
-    assert plan['crear'] == 0 and not any(o['ocupado'] for o in plan['omitidos'])
+    assert plan['crear'] == 0
+    assert not any(o['ocupado'] for o in plan['omitidos'])
 
 
 @pytest.mark.parametrize('cambios,mensaje', [
@@ -177,8 +193,9 @@ def test_horario_informa_las_salidas_pasadas_sin_marcarlas_como_ocupadas(mundo):
     ({'hasta': '2027-05-30', 'dias': list(range(7)),
       'salidas': [{'hora': '07:00', 'vehicle_id': 1}, {'hora': '09:00', 'vehicle_id': 1}]}, 'acorte')])
 def test_horario_valida_los_limites(mundo, cambios, mensaje):
+    entrada = horario(**cambios)
     with pytest.raises(mundo.error, match=mensaje):
-        mundo.p.programar_horario(horario(**cambios), True)
+        mundo.p.programar_horario(entrada, True)
 
 
 def test_anular_serie_afecta_a_este_y_los_siguientes(mundo):

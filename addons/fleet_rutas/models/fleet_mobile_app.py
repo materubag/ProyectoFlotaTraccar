@@ -11,6 +11,10 @@ from odoo.exceptions import UserError
 
 from .fleet_tiempo import a_local, a_utc
 
+RUTA = 'fleet.ruta'
+RECORRIDO = 'fleet.recorrido'
+SIN_PLACA = 'Vehículo'
+
 HISTORIAL_DIAS = 30
 AVISOS_HORAS = 24
 
@@ -26,14 +30,14 @@ class FleetMobileApp(models.AbstractModel):
     # ── Alcance ──────────────────────────────────────────────────────────
 
     def _publicadas(self):
-        return self.env['fleet.ruta'].sudo().search([('publicada_app', '=', True)], order='name')
+        return self.env[RUTA].sudo().search([('publicada_app', '=', True)], order='name')
 
     def _ruta_publicada(self, route_id):
-        return self.env['fleet.ruta'].sudo().search(
+        return self.env[RUTA].sudo().search(
             [('id', '=', int(route_id)), ('publicada_app', '=', True)], limit=1)
 
     def _seguidas(self, user):
-        return self.env['fleet.ruta'].sudo().search(
+        return self.env[RUTA].sudo().search(
             [('publicada_app', '=', True), ('mobile_user_ids', 'in', [user.id])], order='name')
 
     def _seguir(self, user, route_id, seguir):
@@ -88,16 +92,16 @@ class FleetMobileApp(models.AbstractModel):
 
     def _en_vivo(self, rutas, ahora):
         """Posición y estimación solo de recorridos en curso; nunca datos del conductor."""
-        recorridos = self.env['fleet.recorrido'].sudo().search(
+        recorridos = self.env[RECORRIDO].sudo().search(
             [('ruta_id', 'in', rutas.ids), ('estado', '=', 'en_curso')],
             order='fecha_inicio desc', limit=100)
-        Posicion = self.env['fleet.posicion.gps'].sudo()
+        posiciones = self.env['fleet.posicion.gps'].sudo()
         vehiculos = []
         for recorrido in recorridos:
-            p = Posicion.search([('recorrido_id', '=', recorrido.id)], order='timestamp desc, id desc', limit=1)
+            p = posiciones.search([('recorrido_id', '=', recorrido.id)], order='timestamp desc, id desc', limit=1)
             vehiculos.append({
                 'id': recorrido.id, 'route_id': recorrido.ruta_id.id,
-                'name': recorrido.vehicle_id.license_plate or 'Vehículo',
+                'name': recorrido.vehicle_id.license_plate or SIN_PLACA,
                 'simulated': recorrido.simulado,
                 'position': {'lat': p.latitud, 'lng': p.longitud, 'speed': p.velocidad_kmh,
                              'at': iso(p.timestamp),
@@ -108,7 +112,7 @@ class FleetMobileApp(models.AbstractModel):
     # ── Pantallas ────────────────────────────────────────────────────────
 
     def _proximas_salidas(self, rutas, ahora):
-        recorridos = self.env['fleet.recorrido'].sudo().search(
+        recorridos = self.env[RECORRIDO].sudo().search(
             [('ruta_id', 'in', rutas.ids), ('estado', '=', 'programado'),
              ('fecha_inicio', '>=', ahora - timedelta(minutes=5))], order='fecha_inicio')
         proximas = {}
@@ -123,7 +127,7 @@ class FleetMobileApp(models.AbstractModel):
         proximas = self._proximas_salidas(rutas, ahora)
         elegidas = {e.ruta_id.id: e for e in self._elecciones(user)}
         en_curso = {}
-        for r in self.env['fleet.recorrido'].sudo().search(
+        for r in self.env[RECORRIDO].sudo().search(
                 [('ruta_id', 'in', rutas.ids), ('estado', '=', 'en_curso')]):
             en_curso[r.ruta_id.id] = en_curso.get(r.ruta_id.id, 0) + 1
         return {
@@ -160,14 +164,14 @@ class FleetMobileApp(models.AbstractModel):
         """Salidas del día local de la ruta, más las que sigan en curso."""
         hoy = a_local(ahora, ruta.zona_horaria).date()
         desde = a_utc(datetime.combine(hoy, time.min), ruta.zona_horaria)
-        recorridos = self.env['fleet.recorrido'].sudo().search([
+        recorridos = self.env[RECORRIDO].sudo().search([
             ('ruta_id', '=', ruta.id), ('estado', '!=', 'cancelado'),
             '|', ('estado', '=', 'en_curso'),
             '&', ('fecha_inicio', '>=', desde), ('fecha_inicio', '<', desde + timedelta(days=1))],
             order='fecha_inicio', limit=60)
         return [{
             'id': r.id, 'start': iso(r.fecha_inicio), 'status': r.estado,
-            'vehicle': r.vehicle_id.license_plate or 'Vehículo', 'simulated': r.simulado,
+            'vehicle': r.vehicle_id.license_plate or SIN_PLACA, 'simulated': r.simulado,
         } for r in recorridos]
 
     def _detalle_ruta(self, user, route_id):
@@ -189,18 +193,18 @@ class FleetMobileApp(models.AbstractModel):
                 ('fecha_inicio', '>=', fields.Datetime.now() - timedelta(days=HISTORIAL_DIAS))]
 
     def _historial(self, user, offset):
-        recorridos = self.env['fleet.recorrido'].sudo().search(
+        recorridos = self.env[RECORRIDO].sudo().search(
             self._dominio_historial(user), order='fecha_inicio desc, id desc', limit=21, offset=offset)
         return {'more': len(recorridos) > 20, 'items': [{
             'id': r.id, 'route_id': r.ruta_id.id, 'route': r.ruta_id.name,
-            'vehicle': r.vehicle_id.license_plate or 'Vehículo', 'status': r.estado,
+            'vehicle': r.vehicle_id.license_plate or SIN_PLACA, 'status': r.estado,
             'date': iso(r.fecha_inicio),
             # La distancia se calcula al cerrar: en curso no hay un valor que mostrar.
             'distance': None if r.estado == 'en_curso' else r.distancia_real_km,
             'incidents': r.total_incidencias} for r in recorridos[:20]]}
 
     def _traza(self, user, trip_id):
-        recorrido = self.env['fleet.recorrido'].sudo().search(
+        recorrido = self.env[RECORRIDO].sudo().search(
             self._dominio_historial(user) + [('id', '=', int(trip_id))], limit=1)
         if not recorrido:
             return False

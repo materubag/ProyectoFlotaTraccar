@@ -48,7 +48,8 @@ def test_espanol_se_activa_una_sola_vez(importar):
         'ir.default': Tabla(set=lambda *a: hechos.append(a))})
     idioma = modelo(m.FleetIdioma, env, _activate_lang=hechos.append)
     idioma._fleet_activar_espanol()
-    assert contactos.lang == 'es_EC' and len(hechos) == 3
+    assert contactos.lang == 'es_EC'
+    assert len(hechos) == 3
     idioma._fleet_activar_espanol()
     assert len(hechos) == 3
 
@@ -81,7 +82,8 @@ def test_configuracion_de_grafana(importar, monkeypatch):
         httprequest=SimpleNamespace(host_url='http://10.0.0.5:8069/')))
     monkeypatch.delenv('GRAFANA_PORT', raising=False)
     config = panel.get_grafana_config()
-    assert config['base_url'] == 'http://10.0.0.5:3000' and config['refresh_interval'] == 5
+    assert config['base_url'] == 'http://10.0.0.5:3000'
+    assert config['refresh_interval'] == 5
     assert 'fleet-traccar-main' in config['embed_url']
     parametros.valores['fleet_reports.grafana_refresh_interval'] = 'x'
     assert panel.get_grafana_config()['refresh_interval'] == 30

@@ -32,8 +32,18 @@ def method(file, name):
     sys.modules['audit_models.fleet_algoritmos'] = fleet_algoritmos
     import fleet_paso
     sys.modules['audit_models.fleet_paso'] = fleet_paso
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), str(MODELS / file), 'exec'), namespace)
+    # Las funciones auxiliares y las constantes de texto del módulo.
+    propios = [n for n in tree.body if isinstance(n, ast.FunctionDef)
+               or (isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant))] + [node]
+    exec(compile(ast.fix_missing_locations(ast.Module(body=propios, type_ignores=[])), str(MODELS / file), 'exec'), namespace)
     return namespace[name]
+
+
+def con_metodos(obj, file, *nombres):
+    """Añade al doble los métodos auxiliares que usa el método probado."""
+    for nombre in nombres:
+        setattr(obj, nombre, MethodType(method(file, nombre), obj))
+    return obj
 
 
 def test_history_preserves_different_ids_at_same_time():
@@ -61,7 +71,7 @@ def test_bulk_bad_number_does_not_discard_good_position():
     env.__getitem__.return_value = model
     env.cr.savepoint.side_effect = nullcontext
     parser = method('fleet_traccar_sync.py', '_parse_iso_datetime')
-    obj = SimpleNamespace(env=env, _parse_iso_datetime=parser)
+    obj = con_metodos(SimpleNamespace(env=env, _parse_iso_datetime=parser), 'fleet_traccar_sync.py', '_importar_posicion')
     points = [dict(id=i, deviceId=1, latitude=-1, longitude=-78,
                    fixTime='2026-11-04T13:00:00Z', speed=s) for i, s in [(1, 'bad'), (2, 10)]]
     stats = {'errores': 0, 'nuevos': 0}
@@ -81,7 +91,8 @@ def test_signal_loss_returns_number_of_created_tail_incidents():
     models['fleet.recorrido'].browse.return_value = rec
     models['fleet.posicion.gps'].search.return_value = []
     models['fleet.incidencia'].search_count.return_value = 0
-    obj = SimpleNamespace(env=models, _check_sync_access=lambda: None)
+    obj = con_metodos(SimpleNamespace(env=models, _check_sync_access=lambda: None), 'fleet_traccar_sync.py',
+                      '_brecha_final', '_registrar_brecha')
     assert method('fleet_traccar_sync.py', 'verificar_perdida_senal')(obj, 1) == 1
 
 
@@ -150,6 +161,7 @@ def test_stop_schedule_follows_assigned_shift():
     pos = SimpleNamespace(id=1, latitud=-1, longitud=-78, timestamp=datetime(2026, 11, 4, 19, 23))
     modelo = SimpleNamespace(env=MagicMock(), search=lambda *a, **k: None)
     modelo._marcar_visita = MethodType(method('fleet_posicion_gps.py', '_marcar_visita'), modelo)
+    con_metodos(modelo, 'fleet_posicion_gps.py', '_marcar_cruzadas', '_marcar_en_radio')
     method('fleet_posicion_gps.py', '_verificar_paradas')(modelo, rec, pos)
     assert compliance.retraso_min == 8
 

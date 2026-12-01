@@ -15,7 +15,8 @@ def p(x, y=0):
 
 def test_punto_junto_a_la_linea():
     avance, separacion = proyectar_en_polilinea(*p(400, 30), [p(0), p(1000)])
-    assert avance == pytest.approx(400, abs=1) and separacion == pytest.approx(30, abs=1)
+    assert avance == pytest.approx(400, abs=1)
+    assert separacion == pytest.approx(30, abs=1)
 
 
 def test_antes_y_despues_de_los_extremos():

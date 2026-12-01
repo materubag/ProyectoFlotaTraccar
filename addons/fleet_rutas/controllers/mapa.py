@@ -14,6 +14,8 @@ from ..models.fleet_algoritmos import longitud_polilinea_m
 from ..models.fleet_unicos import clave, nombre_libre
 from .tema import con_tema
 
+HTML = 'text/html; charset=utf-8'
+
 MONITOR = Path(__file__).resolve().parents[1] / 'static' / 'monitor'
 
 
@@ -403,7 +405,7 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
                     clave(r.name) for r in request.env['fleet.ruta'].sudo().with_context(active_test=False).search(
                         [('id', '!=', route_id)])]).replace('</', '<\\/'))
                 .replace('__ROUTE_POINTS__', json.dumps(route_data['points']).replace('</', '<\\/')))
-        return Response(con_tema(html), content_type='text/html; charset=utf-8',
+        return Response(con_tema(html), content_type=HTML,
                         headers={'Cache-Control': 'no-store'})
 
     @http.route('/fleet_rutas/rutas/crear', auth='user', type='http', methods=['POST'])
@@ -468,7 +470,7 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
                 'tolerancia_min': int(point['tolerance'] if point.get('tolerance') is not None else 5),
                 'tipo': 'origen' if index == 1 else ('destino' if index == len(points) else 'intermedia'),
             } for index, point in enumerate(points, start=1)]
-            # Todo o nada: si las paradas no se aceptan, la ruta tampoco cambia.
+            # O se guarda completo o nada: si las paradas no se aceptan, la ruta tampoco cambia.
             with request.env.cr.savepoint():
                 if ruta:
                     ruta.write(route_values)
@@ -624,7 +626,7 @@ if(editingRouteId && points.length){setTimeout(()=>redraw(true),100)}
         datos = json.dumps({'rutas': datos_rutas, 'csrf': request.csrf_token()}).replace('<', '\\u003c')
         html = con_tema((MONITOR / 'index.html').read_text(encoding='utf-8'))
         html = html.replace('__VERSION__', str(version)).replace('__DATOS__', datos)
-        return Response(html, content_type='text/html; charset=utf-8',
+        return Response(html, content_type=HTML,
                         headers={'Cache-Control': 'no-store'})
 
     @staticmethod
@@ -797,7 +799,7 @@ loadTrack();
         html = (html.replace('__START__', escape(start_value))
                     .replace('__END__', escape(end_value))
                     .replace('__RECORRIDO_ID__', str(recorrido_id)))
-        return Response(con_tema(html), content_type='text/html; charset=utf-8',
+        return Response(con_tema(html), content_type=HTML,
                         headers={'Cache-Control': 'no-store'})
 
     @http.route('/fleet_rutas/mapa/<int:recorrido_id>', auth='user', type='http')
@@ -961,4 +963,4 @@ if (typeof L === 'undefined') {
         html = html.replace('__LAST__', escape(last))
         html = html.replace('__SOURCE__', 'SIMULADO' if rec.simulado else 'Datos registrados Traccar')
         html = html.replace('__DATA__', payload)
-        return Response(con_tema(html), content_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-store'})
+        return Response(con_tema(html), content_type=HTML, headers={'Cache-Control': 'no-store'})

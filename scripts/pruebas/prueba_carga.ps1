@@ -7,7 +7,7 @@ Stop-ServidorTemporal   # por si una ejecución anterior se interrumpió
 $db = 'prueba_carga'
 $existe = docker exec flota-db psql -U postgres -At -c "select 1 from pg_database where datname='$db'"
 if ($existe) { throw "Ya existe la base '$db'. Revísela y elimínela antes de repetir." }
-# Contraseña aleatoria de un solo uso para los dos usuarios de la copia.
+# Contraseña aleatoria de un solo uso para los usuarios de la copia.
 $env:CARGA_CLAVE = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
 try {
     docker exec flota-db sh -c "createdb -U postgres -O odoo $db && pg_dump -U postgres odoo_flota | psql -U postgres -q -v ON_ERROR_STOP=1 -d $db >/dev/null && psql -U postgres -q -d $db -c 'update ir_cron set active=false'"
@@ -23,11 +23,16 @@ admin = Usuarios.create({'name': 'Carga admin', 'login': 'carga_admin', 'passwor
     env.ref('base.group_user').id, env.ref('fleet_rutas.group_fleet_admin').id])]})
 rider = Usuarios.create({'name': 'Carga pasajero', 'login': 'carga_pasajero', 'password': clave, 'groups_id': [(6, 0, [
     env.ref('base.group_portal').id, env.ref('fleet_rutas.group_mobile_user').id])]})
+# Reportes es solo del conductor: en la copia recibe los recorridos reales.
+driver = Usuarios.create({'name': 'Carga conductor', 'login': 'carga_conductor', 'password': clave, 'groups_id': [(6, 0, [
+    env.ref('base.group_portal').id, env.ref('fleet_rutas.group_mobile_driver').id])]})
+env.cr.execute('UPDATE fleet_recorrido SET conductor_id = %s WHERE simulado IS NOT TRUE', [driver.id])
 rutas = env['fleet.ruta'].search([])
 rutas.write({'publicada_app': True, 'mobile_user_ids': [(4, rider.id)]})
 env.cr.commit()
 with open('/tmp/carga_cred.json', 'w') as f:
-    json.dump({'db': env.cr.dbname, 'admin': 'carga_admin', 'rider': 'carga_pasajero', 'password': clave}, f)
+    json.dump({'db': env.cr.dbname, 'admin': 'carga_admin', 'rider': 'carga_pasajero', 'driver': 'carga_conductor',
+               'password': clave}, f)
 '@ | docker exec -i -e CARGA_CLAVE flota-odoo /entrypoint.sh odoo shell -d $db --no-http --max-cron-threads=0 --log-level=error
     if ($LASTEXITCODE) { throw 'Falló la creación de usuarios' }
     docker exec -d flota-odoo /entrypoint.sh odoo -d $db "--db-filter=^$db`$" --http-port=8079 --longpolling-port=8078 --max-cron-threads=0 --log-level=critical

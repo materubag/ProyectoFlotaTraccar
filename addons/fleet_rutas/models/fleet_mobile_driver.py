@@ -15,6 +15,11 @@ from .fleet_mobile_app import HISTORIAL_DIAS, iso
 from .fleet_paso import estado_gps
 from .fleet_tiempo import a_local, a_utc
 
+RECORRIDO = 'fleet.recorrido'
+POSICION = 'fleet.posicion.gps'
+RECIENTES = 'timestamp desc, id desc'
+SIN_PLACA = 'Vehículo'
+
 # Se puede iniciar desde poco antes de la salida y hasta un tiempo después.
 INICIO_ANTES_MIN = 30
 INICIO_DESPUES_MIN = 120
@@ -49,53 +54,67 @@ class FleetMobileDriver(models.AbstractModel):
     _description = 'Turno del conductor en la aplicación'
 
     def _propio(self, user, trip_id):
-        recorrido = self.env['fleet.recorrido'].sudo().search(
+        recorrido = self.env[RECORRIDO].sudo().search(
             [('id', '=', int(trip_id)), ('conductor_id', '=', user.id)], limit=1)
         if not recorrido:
             raise UserError('El recorrido no está asignado a tu usuario.')
         return recorrido
 
     def _gps(self, vehiculo, ahora):
-        posiciones = self.env['fleet.posicion.gps'].sudo().search(
+        posiciones = self.env[POSICION].sudo().search(
             [('vehicle_id', '=', vehiculo.id), ('timestamp', '>=', ahora - timedelta(minutes=10)),
-             ('timestamp', '<=', ahora + timedelta(minutes=1))], order='timestamp desc, id desc', limit=20)
-        ultima = posiciones[:1] or self.env['fleet.posicion.gps'].sudo().search(
-            [('vehicle_id', '=', vehiculo.id)], order='timestamp desc, id desc', limit=1)
+             ('timestamp', '<=', ahora + timedelta(minutes=1))], order=RECIENTES, limit=20)
+        ultima = posiciones[:1] or self.env[POSICION].sudo().search(
+            [('vehicle_id', '=', vehiculo.id)], order=RECIENTES, limit=1)
         resultado = estado_gps([(p.timestamp, p.velocidad_kmh) for p in posiciones],
                                ultima.timestamp if ultima else None, ahora)
         resultado['accuracy'] = round(ultima.precision_m) if ultima and ultima.precision_m else None
         return resultado
 
+    def _paradas_en_curso(self, recorrido, registradas, ahora):
+        """Paradas con su estimación, la siguiente pendiente y el motivo si no se puede estimar."""
+        paradas, siguiente = [], None
+        estimacion = recorrido.estimar_llegadas(ahora=ahora)
+        lugares = {p.id: p for p in registradas}
+        for f in estimacion['paradas']:
+            parada = lugares[f['id']]
+            paradas.append(self._parada(parada, f['estado'], f['programada'], f['llegada']))
+            if siguiente is None and f['estado'] == 'pendiente':
+                siguiente = self._siguiente(recorrido, parada, f, ahora)
+        return paradas, siguiente, estimacion['motivo']
+
+    def _siguiente(self, recorrido, parada, fila, ahora):
+        atraso = fila['retraso_min']
+        if atraso is None:
+            atraso = round((ahora - fila['programada']).total_seconds() / 60, 1)
+        return {'id': parada.id, 'name': fila['nombre'], 'scheduled': iso(fila['programada']),
+                'estimated': iso(fila['estimada']), 'minutes': fila['minutos'], 'delay': atraso,
+                'tolerance': fila['tolerancia_min'], 'metres': self._distancia(recorrido, parada, ahora)}
+
+    def _paradas_registradas(self, recorrido, registradas):
+        hechas = {c.parada_id.id: c for c in recorrido.cumplimiento_parada_ids if c.cumplida}
+        terminado = recorrido.estado != 'programado'
+        paradas = []
+        for p in registradas:
+            hecha = hechas.get(p.id)
+            estado = 'visitada'
+            if not hecha:
+                estado = 'omitida' if terminado else 'pendiente'
+            paradas.append(self._parada(p, estado, recorrido.hora_programada(p),
+                                        hecha.timestamp_llegada if hecha else None))
+        return paradas
+
     def _datos(self, recorrido, ahora):
-        paradas, siguiente, motivo = [], None, None
+        siguiente, motivo = None, None
         registradas = recorrido.paradas_del_recorrido()
         if recorrido.estado == 'en_curso':
-            estimacion = recorrido.estimar_llegadas(ahora=ahora)
-            motivo = estimacion['motivo']
-            lugares = {p.id: p for p in registradas}
-            for f in estimacion['paradas']:
-                parada = lugares[f['id']]
-                paradas.append(self._parada(parada, f['estado'], f['programada'], f['llegada']))
-                if siguiente is None and f['estado'] == 'pendiente':
-                    atraso = f['retraso_min']
-                    if atraso is None:
-                        atraso = round((ahora - f['programada']).total_seconds() / 60, 1)
-                    siguiente = {'id': parada.id, 'name': f['nombre'], 'scheduled': iso(f['programada']),
-                                 'estimated': iso(f['estimada']), 'minutes': f['minutos'], 'delay': atraso,
-                                 'tolerance': f['tolerancia_min'],
-                                 'metres': self._distancia(recorrido, parada, ahora)}
+            paradas, siguiente, motivo = self._paradas_en_curso(recorrido, registradas, ahora)
         else:
-            hechas = {c.parada_id.id: c for c in recorrido.cumplimiento_parada_ids if c.cumplida}
-            terminado = recorrido.estado != 'programado'
-            for p in registradas:
-                hecha = hechas.get(p.id)
-                estado = 'visitada' if hecha else ('omitida' if terminado else 'pendiente')
-                paradas.append(self._parada(p, estado, recorrido.hora_programada(p),
-                                            hecha.timestamp_llegada if hecha else None))
+            paradas = self._paradas_registradas(recorrido, registradas)
         return {
             'id': recorrido.id, 'route': recorrido.ruta_id.name, 'status': recorrido.estado,
             'start': iso(recorrido.fecha_inicio),
-            'vehicle': recorrido.vehicle_id.license_plate or 'Vehículo',
+            'vehicle': recorrido.vehicle_id.license_plate or SIN_PLACA,
             'can_start': recorrido.estado == 'programado' and self._en_hora(recorrido, ahora),
             'gps': self._gps(recorrido.vehicle_id, ahora), 'stops': paradas, 'next': siguiente,
             'reason': motivo, 'position': self._posicion(recorrido, ahora),
@@ -118,9 +137,9 @@ class FleetMobileDriver(models.AbstractModel):
                        ('timestamp', '>=', ahora - timedelta(minutes=10))]
         else:
             return None
-        p = self.env['fleet.posicion.gps'].sudo().search(
+        p = self.env[POSICION].sudo().search(
             dominio + [('timestamp', '<=', ahora + timedelta(minutes=1))],
-            order='timestamp desc, id desc', limit=1)
+            order=RECIENTES, limit=1)
         if not p:
             return None
         return {'lat': p.latitud, 'lng': p.longitud, 'at': iso(p.timestamp),
@@ -129,10 +148,10 @@ class FleetMobileDriver(models.AbstractModel):
 
     def _distancia(self, recorrido, parada, ahora):
         """Metros por la ruta hasta la parada; sin señal vigente o fuera de ruta, ninguno."""
-        p = self.env['fleet.posicion.gps'].sudo().search(
+        p = self.env[POSICION].sudo().search(
             [('recorrido_id', '=', recorrido.id), ('timestamp', '<=', ahora),
              ('timestamp', '>=', ahora - timedelta(seconds=SENAL_VIGENTE_S))],
-            order='timestamp desc, id desc', limit=1)
+            order=RECIENTES, limit=1)
         linea = recorrido.ruta_id.puntos_referencia()
         if not p or len(linea) < 2:
             return None
@@ -161,7 +180,7 @@ class FleetMobileDriver(models.AbstractModel):
         lunes = hoy - timedelta(days=hoy.weekday()) + timedelta(weeks=desplazamiento)
         desde, hasta = (a_utc(datetime.combine(d, time.min), user.tz)
                         for d in (lunes, lunes + timedelta(days=7)))
-        recorridos = self.env['fleet.recorrido'].sudo().search([
+        recorridos = self.env[RECORRIDO].sudo().search([
             ('conductor_id', '=', user.id), ('estado', '!=', 'cancelado'),
             ('fecha_inicio', '>=', desde), ('fecha_inicio', '<', hasta)], order='fecha_inicio, id')
         dias = [{'date': str(lunes + timedelta(days=i)), 'trips': []} for i in range(7)]
@@ -171,7 +190,7 @@ class FleetMobileDriver(models.AbstractModel):
             dias[(inicio.date() - lunes).days]['trips'].append({
                 'id': r.id, 'start': inicio.strftime('%H:%M'), 'end': local(self._fin_previsto(r)).strftime('%H:%M'),
                 'route': r.ruta_id.name, 'status': r.estado,
-                'vehicle': r.vehicle_id.license_plate or 'Vehículo',
+                'vehicle': r.vehicle_id.license_plate or SIN_PLACA,
                 'origin': paradas[:1].name or '', 'destination': paradas[-1:].name or ''})
         return {'offset': desplazamiento, 'from': str(lunes), 'to': str(lunes + timedelta(days=6)),
                 'today': str(hoy), 'driver': user.name, 'days': dias, 'total': len(recorridos),
@@ -200,7 +219,7 @@ class FleetMobileDriver(models.AbstractModel):
 
     def _historial(self, user, offset=0):
         """Recorridos propios iniciados en el último mes."""
-        recorridos = self.env['fleet.recorrido'].sudo().search([
+        recorridos = self.env[RECORRIDO].sudo().search([
             ('conductor_id', '=', user.id),
             ('estado', 'in', ['en_curso', 'completado', 'con_incidencias']),
             ('fecha_inicio', '>=', fields.Datetime.now() - timedelta(days=HISTORIAL_DIAS))],
@@ -212,7 +231,7 @@ class FleetMobileDriver(models.AbstractModel):
                 lambda i: not i.justificacion and self._justificable(i))
             filas.append({
                 'id': r.id, 'route': r.ruta_id.name, 'status': r.estado, 'date': iso(r.fecha_inicio),
-                'vehicle': r.vehicle_id.license_plate or 'Vehículo',
+                'vehicle': r.vehicle_id.license_plate or SIN_PLACA,
                 'stops_done': len(paradas.filtered('cumplida')), 'stops_total': len(paradas),
                 'incidents': len(r.incidencia_ids), 'pending': len(pendientes)})
         return {'items': filas, 'more': len(recorridos) > HISTORIAL_PAGINA}
@@ -251,7 +270,7 @@ class FleetMobileDriver(models.AbstractModel):
         ahora = ahora or fields.Datetime.now()
         hoy = a_local(ahora, user.tz).date()
         desde = a_utc(datetime.combine(hoy, time.min), user.tz)
-        recorridos = self.env['fleet.recorrido'].sudo().search([
+        recorridos = self.env[RECORRIDO].sudo().search([
             ('conductor_id', '=', user.id), ('estado', '!=', 'cancelado'),
             '|', ('estado', '=', 'en_curso'),
             '&', ('fecha_inicio', '>=', desde), ('fecha_inicio', '<', desde + timedelta(days=1))],
@@ -289,16 +308,16 @@ class FleetMobileDriver(models.AbstractModel):
         if categoria not in NOVEDADES:
             raise UserError('Elige el tipo de novedad.')
         nombre, severidad = NOVEDADES[categoria]
-        Incidencia = self.env['fleet.incidencia'].sudo()
-        if Incidencia.search_count([
+        incidencias = self.env['fleet.incidencia'].sudo()
+        if incidencias.search_count([
                 ('recorrido_id', '=', recorrido.id), ('tipo', '=', 'novedad'),
                 ('descripcion', '=like', nombre + '%'),
                 ('timestamp', '>', ahora - timedelta(minutes=REPETIR_NOVEDAD_MIN))]):
             raise UserError('Ya reportaste esta novedad hace poco.')
         nota = ' '.join((nota or '').split())[:200]
-        ultima = self.env['fleet.posicion.gps'].sudo().search(
-            [('recorrido_id', '=', recorrido.id)], order='timestamp desc, id desc', limit=1)
-        Incidencia.create({
+        ultima = self.env[POSICION].sudo().search(
+            [('recorrido_id', '=', recorrido.id)], order=RECIENTES, limit=1)
+        incidencias.create({
             'recorrido_id': recorrido.id, 'tipo': 'novedad', 'severidad': severidad, 'timestamp': ahora,
             'descripcion': nombre + (': ' + nota if nota else ''),
             'latitud': ultima.latitud if ultima else 0, 'longitud': ultima.longitud if ultima else 0})

@@ -25,6 +25,61 @@ SIN_CONFIRMAR_S = 30
 MARGEN_PASADA_M = 100.0
 
 
+def _fila(parada, indice, ultima, visitadas, programada):
+    estado = 'visitada'
+    if parada.id not in visitadas:
+        estado = 'omitida' if indice < ultima else 'pendiente'
+    return {
+        'id': parada.id, 'nombre': parada.name, 'secuencia': parada.secuencia, 'estado': estado,
+        'programada': programada, 'llegada': visitadas.get(parada.id),
+        'estimada': None, 'minutos': None, 'retraso_min': None, 'tolerancia_min': parada.tolerancia_min,
+        'por_confirmar': False,
+    }
+
+
+def _velocidad_medida(reciente, actual, linea, desde, lugar):
+    """Velocidad real sobre el trazado en la ventana reciente, si es fiable."""
+    segundos = (actual.timestamp - reciente.timestamp).total_seconds()
+    if segundos < VENTANA_MINIMA_S:
+        return None
+    antes, lejos = proyectar_en_polilinea(reciente.latitud, reciente.longitud, linea, desde)
+    if antes is None or lejos > FUERA_DE_RUTA_M:
+        return None
+    medida = (lugar - antes) / segundos
+    return medida if VELOCIDAD_MIN_MS <= medida <= VELOCIDAD_MAX_MS else None
+
+
+def _tramo_actual(filas, avance, siguiente):
+    """Metros y segundos programados entre la parada anterior y la siguiente."""
+    if siguiente <= 0:
+        return 0, 0
+    previstos = (filas[siguiente]['programada'] - filas[siguiente - 1]['programada']).total_seconds()
+    return avance[siguiente] - avance[siguiente - 1], previstos
+
+
+def _velocidad_por_horario(metros, previstos):
+    if metros <= 0 or previstos <= 0:
+        return None
+    return min(max(metros / previstos, VELOCIDAD_MIN_MS / 2), VELOCIDAD_MAX_MS)
+
+
+def _proyectar_llegadas(filas, siguiente, llegada, factor, ahora):
+    """Completa las paradas pendientes a partir de la llegada estimada a la siguiente."""
+    intervalos = [max((filas[i]['programada'] - filas[i - 1]['programada']).total_seconds(), 0)
+                  for i in range(siguiente + 1, len(filas))]
+    acumulados = [0.0]
+    for segundos_tramo in proyectar_intervalos(intervalos, factor):
+        acumulados.append(acumulados[-1] + segundos_tramo)
+    for i in range(siguiente, len(filas)):
+        estimada = llegada + timedelta(seconds=round(acumulados[i - siguiente]))
+        estimada = max(estimada, llegada).replace(microsecond=0)
+        filas[i].update({
+            'estimada': estimada,
+            'minutos': max(0, round((estimada - ahora).total_seconds() / 60)),
+            'retraso_min': round((estimada - filas[i]['programada']).total_seconds() / 60, 1),
+        })
+
+
 class FleetRecorridoLlegadas(models.Model):
     _inherit = 'fleet.recorrido'
 
@@ -43,21 +98,15 @@ class FleetRecorridoLlegadas(models.Model):
             c.parada_id.id: c.timestamp_llegada for c in self.cumplimiento_parada_ids
             if c.cumplida and c.timestamp_llegada and c.timestamp_llegada <= ahora}
         ultima = max((i for i, p in enumerate(paradas) if p.id in visitadas), default=-1)
-        filas = [{
-            'id': p.id, 'nombre': p.name, 'secuencia': p.secuencia,
-            'estado': 'visitada' if p.id in visitadas else ('omitida' if i < ultima else 'pendiente'),
-            'programada': self.hora_programada(p), 'llegada': visitadas.get(p.id),
-            'estimada': None, 'minutos': None, 'retraso_min': None, 'tolerancia_min': p.tolerancia_min,
-            'por_confirmar': False,
-        } for i, p in enumerate(paradas)]
+        filas = [_fila(p, i, ultima, visitadas, self.hora_programada(p)) for i, p in enumerate(paradas)]
 
         def sin_estimacion(motivo):
             return {'motivo': motivo, 'paradas': filas}
 
         if ultima == len(paradas) - 1:
             return sin_estimacion('El vehículo ya llegó al destino')
-        Posicion = self.env['fleet.posicion.gps']
-        actual = Posicion.search([('recorrido_id', '=', self.id), ('timestamp', '<=', ahora)],
+        posiciones = self.env['fleet.posicion.gps']
+        actual = posiciones.search([('recorrido_id', '=', self.id), ('timestamp', '<=', ahora)],
                                  order='timestamp desc, id desc', limit=1)
         if not actual:
             return sin_estimacion('Sin posiciones todavía')
@@ -78,49 +127,20 @@ class FleetRecorridoLlegadas(models.Model):
         for i in range(ultima + 1, siguiente):
             filas[i]['estado'] = 'omitida'
 
-        velocidad = None
-        reciente = Posicion.search([
+        reciente = posiciones.search([
             ('recorrido_id', '=', self.id), ('timestamp', '<=', actual.timestamp),
             ('timestamp', '>=', actual.timestamp - timedelta(seconds=VENTANA_VELOCIDAD_S))],
             order='timestamp, id', limit=1)
-        segundos = (actual.timestamp - reciente.timestamp).total_seconds()
-        if segundos >= VENTANA_MINIMA_S:
-            antes, lejos = proyectar_en_polilinea(reciente.latitud, reciente.longitud, linea, desde)
-            if antes is not None and lejos <= FUERA_DE_RUTA_M:
-                medida = (lugar - antes) / segundos
-                if VELOCIDAD_MIN_MS <= medida <= VELOCIDAD_MAX_MS:
-                    velocidad = medida
-        medida_valida = velocidad
-        if velocidad is None and siguiente > 0:
-            tramo = avance[siguiente] - avance[siguiente - 1]
-            previsto = (filas[siguiente]['programada'] - filas[siguiente - 1]['programada']).total_seconds()
-            if tramo > 0 and previsto > 0:
-                velocidad = min(max(tramo / previsto, VELOCIDAD_MIN_MS / 2), VELOCIDAD_MAX_MS)
-        velocidad = velocidad or VELOCIDAD_POR_DEFECTO_MS
+        medida = _velocidad_medida(reciente, actual, linea, desde, lugar)
+        metros, previstos = _tramo_actual(filas, avance, siguiente)
+        velocidad = medida or _velocidad_por_horario(metros, previstos) or VELOCIDAD_POR_DEFECTO_MS
 
         llegada = actual.timestamp + timedelta(seconds=max(avance[siguiente] - lugar, 0) / velocidad)
         # Según la última señal ya debería haber llegado: no se presenta como un dato seguro.
         filas[siguiente]['por_confirmar'] = (ahora - llegada).total_seconds() > SIN_CONFIRMAR_S
-        llegada = max(llegada, ahora)
         # Ritmo observado frente al que exige el horario en el tramo actual.
-        prevista = None
-        if medida_valida and siguiente > 0:
-            tramo = avance[siguiente] - avance[siguiente - 1]
-            segundos_tramo = (filas[siguiente]['programada'] - filas[siguiente - 1]['programada']).total_seconds()
-            prevista = tramo / segundos_tramo if tramo > 0 and segundos_tramo > 0 else None
-        intervalos = [max((filas[i]['programada'] - filas[i - 1]['programada']).total_seconds(), 0)
-                      for i in range(siguiente + 1, len(paradas))]
-        acumulados = [0.0]
-        for segundos_tramo in proyectar_intervalos(intervalos, factor_de_ritmo(medida_valida, prevista)):
-            acumulados.append(acumulados[-1] + segundos_tramo)
-        for i in range(siguiente, len(paradas)):
-            estimada = llegada + timedelta(seconds=round(acumulados[i - siguiente]))
-            estimada = max(estimada, llegada).replace(microsecond=0)
-            filas[i].update({
-                'estimada': estimada,
-                'minutos': max(0, round((estimada - ahora).total_seconds() / 60)),
-                'retraso_min': round((estimada - filas[i]['programada']).total_seconds() / 60, 1),
-            })
+        prevista = metros / previstos if medida and metros > 0 and previstos > 0 else None
+        _proyectar_llegadas(filas, siguiente, max(llegada, ahora), factor_de_ritmo(medida, prevista), ahora)
         return {'motivo': None, 'paradas': filas,
                 'senal_s': int((ahora - actual.timestamp).total_seconds())}
 

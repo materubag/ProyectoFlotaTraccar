@@ -43,8 +43,9 @@ def registro(tabla, propio, **datos):
 
 def test_guardar_un_dato_repetido_se_rechaza(unicos):
     tabla = rutas('Huachi')
+    entrada = [registro(tabla, 2, name='HUACHI', code=False)]
     with pytest.raises(doble.ValidationError, match='Ya existe el nombre de ruta'):
-        unicos.FleetRutaUnica._check_ruta_unica([registro(tabla, 2, name='HUACHI', code=False)])
+        unicos.FleetRutaUnica._check_ruta_unica(entrada)
     unicos.FleetRutaUnica._check_ruta_unica([registro(tabla, 1, name='Huachi', code=False)])
 
 
@@ -60,6 +61,7 @@ def test_el_conductor_no_se_guarda_en_el_vehiculo(unicos, monkeypatch):
     monkeypatch.setattr(base, 'write', lambda self, vals: vals, raising=False)
     monkeypatch.setattr(base, 'create', lambda self, lista: lista, raising=False)
     vehiculo = unicos.FleetVehicleUnico.__new__(unicos.FleetVehicleUnico)
+    vehiculo.env = Entorno()
     datos = {'license_plate': 'PBA-1', 'driver_id': 7, 'future_driver_id': 8}
     assert vehiculo.write(datos) == {'license_plate': 'PBA-1'}
     assert vehiculo.create([datos]) == [{'license_plate': 'PBA-1'}]
@@ -79,8 +81,9 @@ def test_placa_en_formato_ecuatoriano(unicos, placa, valida):
     if valida:
         vehiculo._check_formato_placa(Vehiculos(registros))
     else:
+        entrada = Vehiculos(registros)
         with pytest.raises(doble.ValidationError, match='ABC-1234'):
-            vehiculo._check_formato_placa(Vehiculos(registros))
+            vehiculo._check_formato_placa(entrada)
 
 
 def test_los_procesos_internos_conservan_su_identificador(unicos):
@@ -94,3 +97,13 @@ def test_los_procesos_internos_conservan_su_identificador(unicos):
 def test_la_placa_se_pasa_a_mayusculas(unicos):
     assert unicos.mayusculas({'license_plate': ' abc-1234 '}) == {'license_plate': 'ABC-1234'}
     assert unicos.mayusculas({'license_plate': False}) == {'license_plate': False}
+
+
+def test_solo_lo_que_escribe_una_persona_pasa_a_mayusculas(unicos):
+    vehiculo = unicos.FleetVehicleUnico
+    persona, proceso = type('V', (), {'env': Entorno()})(), type('V', (), {'env': Entorno()})()
+    proceso.env.su = True
+    datos = {'license_plate': 'bus de prueba', 'driver_id': 7}
+    assert vehiculo._valores_vehiculo(persona, datos) == {'license_plate': 'BUS DE PRUEBA'}
+    assert vehiculo._valores_vehiculo(proceso, datos) == {'license_plate': 'bus de prueba'}
+

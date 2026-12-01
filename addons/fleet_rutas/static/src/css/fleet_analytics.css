@@ -38,7 +38,7 @@
 .o_fleet_rutas_dashboard .analytics_bi .analytics_chart header { display:flex; gap:8px; align-items:center; margin-bottom:10px; padding-bottom:9px; border-bottom:1px solid var(--bd); }
 .o_fleet_rutas_dashboard .analytics_bi .analytics_chart h3 { font-size:14px; font-weight:600; line-height:1.4; margin:0; color:var(--tx); }
 .o_fleet_rutas_dashboard .analytics_bi .analytics_chart h3 small { font-size:12px; font-weight:400; color:var(--mu); }
-.o_fleet_rutas_dashboard .analytics_bi .analytics_zoom { margin-left:auto; border:0; width:28px; height:28px; flex:none; color:#64748b; background:#edf4ff; cursor:pointer; border-radius:0 !important; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_zoom { margin-left:auto; border:0; width:28px; height:28px; flex:none; color:#475569; background:#edf4ff; cursor:pointer; border-radius:0 !important; }
 .o_fleet_rutas_dashboard .analytics_bi .quality_visual { min-width:0; display:flex; flex-direction:column; flex:1; overflow:auto; max-height:440px; }
 .o_fleet_rutas_dashboard .analytics_bi .quality_cartesian { width:100%; height:auto; max-height:310px; display:block; flex:1 0 auto; }
 .o_fleet_rutas_dashboard .analytics_bi svg text { font-family:inherit; fill:var(--mu); font-size:12px; }
@@ -76,7 +76,7 @@
 .o_fleet_rutas_dashboard .analytics_bi .quality_cell.met { background:#dcf7ed; color:#107c41; }
 .o_fleet_rutas_dashboard .analytics_bi .quality_cell.risk { background:#fff4ce; color:#806300; }
 .o_fleet_rutas_dashboard .analytics_bi .quality_cell.missed { background:#ffe2e5; color:#a2191f; }
-.o_fleet_rutas_dashboard .analytics_bi .quality_cell.unknown { background:#edf1f5; color:#64748b; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell.unknown { background:#edf1f5; color:#475569; }
 .o_fleet_rutas_dashboard .analytics_bi .quality_cell.unknown b { font-size:10px; }
 .o_fleet_rutas_dashboard .analytics_bi .quality_stack_scale { font-size:11px; color:var(--mu); text-align:right; }
 .o_fleet_rutas_dashboard .analytics_bi .quality_stack_row { display:grid; grid-template-columns:minmax(80px,28%) minmax(0,1fr) 30px; gap:9px; align-items:center; width:100%; border:0; background:none; padding:9px 0; text-align:left; color:var(--tx); font-size:12px; }

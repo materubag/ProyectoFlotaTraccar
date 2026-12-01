@@ -45,7 +45,7 @@ OPERACIONES = {
         'recorrido_id', 'pct_puntualidad', 'pct_cumplimiento_ruta', 'retraso_promedio_min']), 3000),
     'Monitoreo: vehículos en vivo': ('admin', lambda s: get(s, '/fleet_rutas/vehiculos_vivos', 'json'), 3000),
     'App: estado del pasajero': ('rider', lambda s: get(s, '/flota/api/state', 'json'), 3000),
-    'App: reportes personales': ('rider', lambda s: get(s, '/flota/api/reports', 'json'), 4000),
+    'App: reportes del conductor': ('driver', lambda s: get(s, '/flota/api/reports', 'json'), 4000),
 }
 
 

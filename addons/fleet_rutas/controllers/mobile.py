@@ -13,6 +13,11 @@ from ..models.fleet_mobile import valid_push_endpoint
 from .horario_pdf import horario_pdf
 from .reports_pdf import reports_pdf
 
+GRUPO_PASAJERO = 'fleet_rutas.group_mobile_user'
+GRUPO_CONDUCTOR = 'fleet_rutas.group_mobile_driver'
+REPORTES = 'fleet.mobile.reports'
+CONDUCTOR = 'fleet.mobile.driver'
+
 STATIC = Path(__file__).resolve().parents[1] / 'static' / 'mobile'
 
 
@@ -28,24 +33,24 @@ def _role(*groups, pending=False):
 
 
 def mobile_user():
-    return _role('fleet_rutas.group_mobile_user')
+    return _role(GRUPO_PASAJERO)
 
 
 def driver_user():
-    return _role('fleet_rutas.group_mobile_driver')
+    return _role(GRUPO_CONDUCTOR)
 
 
 def app_user():
-    return _role('fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver')
+    return _role(GRUPO_PASAJERO, GRUPO_CONDUCTOR)
 
 
 def account_user():
-    return _role('fleet_rutas.group_mobile_user', 'fleet_rutas.group_mobile_driver', pending=True)
+    return _role(GRUPO_PASAJERO, GRUPO_CONDUCTOR, pending=True)
 
 
 def uses_app(user):
-    return (user.has_group('fleet_rutas.group_mobile_user')
-            or user.has_group('fleet_rutas.group_mobile_driver'))
+    return (user.has_group(GRUPO_PASAJERO)
+            or user.has_group(GRUPO_CONDUCTOR))
 
 
 def private_response(body, content_type='application/json; charset=utf-8'):
@@ -119,23 +124,23 @@ class FleetMobile(http.Controller):
     @http.route('/flota/api/reports', auth='user', type='http', methods=['GET'])
     def reports(self, **kw):
         user = driver_user()
-        return json_response(request.env['fleet.mobile.reports'].sudo()._report(user))
+        return json_response(request.env[REPORTES].sudo()._report(user))
 
     @http.route('/flota/api/reports/grafana', auth='user', type='http', methods=['GET'])
     def reports_grafana(self, **kw):
         user = driver_user()
-        return json_response(request.env['fleet.mobile.reports'].sudo()._grafana(user))
+        return json_response(request.env[REPORTES].sudo()._grafana(user))
 
     @http.route('/flota/api/reports/trip/<int:trip_id>', auth='user', type='http', methods=['GET'])
     def reports_trip(self, trip_id, **kw):
         user = driver_user()
-        data = request.env['fleet.mobile.reports'].sudo()._trip(user, trip_id)
+        data = request.env[REPORTES].sudo()._trip(user, trip_id)
         return json_response(data) if data else request.not_found()
 
     @http.route('/flota/reportes.pdf', auth='user', type='http', methods=['GET'])
     def reports_download(self, trip_id=None, **kw):
         user = driver_user()
-        reports = request.env['fleet.mobile.reports'].sudo()
+        reports = request.env[REPORTES].sudo()
         data = reports._report(user)
         selected = data['history'][0]['id'] if data['history'] else None
         if trip_id is not None:
@@ -203,7 +208,7 @@ class FleetMobile(http.Controller):
         """Ejecuta una acción del conductor; un rechazo vuelve como mensaje, sin cambios."""
         try:
             with request.env.cr.savepoint():
-                return json_response(action(request.env['fleet.mobile.driver'].sudo()))
+                return json_response(action(request.env[CONDUCTOR].sudo()))
         except (UserError, ValidationError) as exc:
             return json_response({'ok': False, 'message': exc.args[0]})
         except (TypeError, ValueError):
@@ -212,7 +217,7 @@ class FleetMobile(http.Controller):
     @http.route('/flota/api/driver', auth='user', type='http', methods=['GET'])
     def driver_shift(self, **kw):
         user = driver_user()
-        return json_response(request.env['fleet.mobile.driver'].sudo()._turno(user))
+        return json_response(request.env[CONDUCTOR].sudo()._turno(user))
 
     @http.route('/flota/api/driver/start', auth='user', type='http', methods=['POST'])
     def driver_start(self, trip_id=None, force=None, **kw):
@@ -236,13 +241,13 @@ class FleetMobile(http.Controller):
             offset = max(0, min(int(kw.get('offset', 0)), 100000))
         except (ValueError, TypeError):
             raise BadRequest('Página inválida')
-        return json_response(request.env['fleet.mobile.driver'].sudo()._historial(user, offset))
+        return json_response(request.env[CONDUCTOR].sudo()._historial(user, offset))
 
     @http.route('/flota/api/driver/trip/<int:trip_id>', auth='user', type='http', methods=['GET'])
     def driver_trip(self, trip_id, **kw):
         user = driver_user()
         try:
-            return json_response(request.env['fleet.mobile.driver'].sudo()._detalle(user, trip_id))
+            return json_response(request.env[CONDUCTOR].sudo()._detalle(user, trip_id))
         except UserError:
             return request.not_found()
 
@@ -251,7 +256,7 @@ class FleetMobile(http.Controller):
             offset = int(offset or 0)
         except (ValueError, TypeError):
             raise BadRequest('Semana inválida')
-        return request.env['fleet.mobile.driver'].sudo()._semana(user, offset)
+        return request.env[CONDUCTOR].sudo()._semana(user, offset)
 
     @http.route('/flota/api/driver/week', auth='user', type='http', methods=['GET'])
     def driver_week(self, offset=0, **kw):

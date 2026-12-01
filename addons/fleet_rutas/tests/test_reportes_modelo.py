@@ -94,13 +94,19 @@ def test_solo_viajes_reales_propios_de_los_ultimos_30_dias(mundo):
 def test_el_informe_resume_sin_incidencias_falsas_ni_datos_privados(mundo):
     preparar(mundo)
     datos = mundo.r._report(mundo.usuario)
-    assert datos['scope'] == 'driver' and datos['timezone'] == 'America/Guayaquil' and not datos['truncated']
-    assert datos['kpis']['completed'] == 2 and datos['kpis']['live'] == 1
-    assert datos['kpis']['punctuality_pct'] == 100.0 and datos['kpis']['incidents'] == 1
+    assert datos['scope'] == 'driver'
+    assert datos['timezone'] == 'America/Guayaquil'
+    assert not datos['truncated']
+    assert datos['kpis']['completed'] == 2
+    assert datos['kpis']['live'] == 1
+    assert datos['kpis']['punctuality_pct'] == 100.0
+    assert datos['kpis']['incidents'] == 1
     assert datos['incident_types'] == [{'name': 'Retraso', 'count': 1}]
-    assert datos['positions'][0]['position']['stale'] is True and datos['positions'][0]['vehicle'] == 'Vehículo'
+    assert datos['positions'][0]['position']['stale'] is True
+    assert datos['positions'][0]['vehicle'] == 'Vehículo'
     assert [d['duration'] for d in datos['durations']] == [30.0, 30.0]
-    assert sum(d['count'] for d in datos['daily']) == 3 and len(datos['daily']) == 7
+    assert sum(d['count'] for d in datos['daily']) == 3
+    assert len(datos['daily']) == 7
     assert 'conductor_id' not in str(datos)
 
 
@@ -108,7 +114,9 @@ def test_traza_solo_de_un_viaje_dentro_del_alcance(mundo):
     preparar(mundo)
     assert mundo.r._trip(mundo.usuario, 6) is False
     traza = mundo.r._trip(mundo.usuario, 1)
-    assert traza['route'] == 'Norte' and traza['points'] and traza['sampled']
+    assert traza['route'] == 'Norte'
+    assert traza['points']
+    assert traza['sampled']
 
 
 def grafana(mundo, respuesta=None, error=None):
@@ -135,18 +143,26 @@ def test_grafana_consulta_solo_los_viajes_del_usuario(mundo, variable):
     mundo.monkeypatch.delenv('GRAFANA_REPORTS_TOKEN', raising=False)
     mundo.monkeypatch.delenv('GRAFANA_REPORTS_PASSWORD', raising=False)
     mundo.monkeypatch.setenv(variable, 'valor-de-prueba')
+    mundo.monkeypatch.setenv('GRAFANA_INTERNAL_URL', 'http://grafana:3000')
     llamadas = grafana(mundo, marco([2, 8.0, 30.0]))
     datos = mundo.r._grafana(mundo.usuario)
-    assert datos['available'] and datos['kpis'] == {'completed': 2, 'distance_km': 8.0, 'duration_min': 30.0}
+    assert datos['available']
+    assert datos['kpis'] == {'completed': 2, 'distance_km': 8.0, 'duration_min': 30.0}
     sql = llamadas[0][1]['json']['queries'][0]['rawSql']
-    assert 'IN (' in sql and '99' not in sql and llamadas[0][1]['allow_redirects'] is False
+    assert 'IN (' in sql
+    assert '99' not in sql
+    assert llamadas[0][1]['allow_redirects'] is False
 
 
 def test_grafana_sin_viajes_sin_configurar_o_caido(mundo):
     mundo.monkeypatch.delenv('GRAFANA_REPORTS_TOKEN', raising=False)
     mundo.monkeypatch.delenv('GRAFANA_REPORTS_PASSWORD', raising=False)
+    mundo.monkeypatch.delenv('GRAFANA_INTERNAL_URL', raising=False)
     assert mundo.r._grafana(mundo.usuario) == {'available': False, 'reason': 'unconfigured'}
     mundo.monkeypatch.setenv('GRAFANA_REPORTS_TOKEN', 'x')
+    # Sin la dirección interna tampoco se consulta.
+    assert mundo.r._grafana(mundo.usuario) == {'available': False, 'reason': 'unconfigured'}
+    mundo.monkeypatch.setenv('GRAFANA_INTERNAL_URL', 'http://grafana:3000')
     grafana(mundo, error=requests.ConnectionError())
     assert mundo.r._grafana(mundo.usuario)['reason'] == 'unavailable'
     mundo.tabla.registros.clear()

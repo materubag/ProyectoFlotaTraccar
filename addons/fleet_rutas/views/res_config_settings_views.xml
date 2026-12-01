@@ -130,7 +130,7 @@
                                             <field name="mobile_vapid_subject" placeholder="mailto:soporte@universidad.edu.ec" />
                                             <field name="mobile_vapid_public" readonly="1" />
                                         </group>
-                                        <field name="mobile_vapid_private" invisible="1" password="True" />
+                                        <field name="mobile_vapid_private" invisible="1" />
                                         <button name="action_generate_mobile_keys" type="object" string="Generar claves de notificaciones"
                                                 class="btn btn-secondary" attrs="{'invisible': [('mobile_vapid_public', '!=', False)]}" />
                                     </div>

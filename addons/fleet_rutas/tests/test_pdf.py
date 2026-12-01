@@ -16,7 +16,8 @@ def importar(monkeypatch):
 
 
 def paginas(pdf):
-    assert pdf.startswith(b'%PDF') and pdf.rstrip().endswith(b'%%EOF')
+    assert pdf.startswith(b'%PDF')
+    assert pdf.rstrip().endswith(b'%%EOF')
     return pdf.count(b'/Type /Page\n')
 
 
@@ -105,19 +106,22 @@ def test_el_resumen_admite_varias_filas_de_tarjetas(importar, tarjetas):
 ])
 def test_instantaneas_invalidas_se_rechazan(importar, cambios):
     m = importar('controllers.analytics_pdf')
+    entrada = dict(instantanea(otros_graficos()[:1]), **cambios)
     with pytest.raises((ValueError, TypeError, KeyError)):
-        m.render_analysis(dict(instantanea(otros_graficos()[:1]), **cambios))
+        m.render_analysis(entrada)
 
 
 def test_una_instantanea_que_no_es_objeto_se_rechaza(importar):
+    sujeto = importar('controllers.analytics_pdf')
     with pytest.raises(ValueError):
-        importar('controllers.analytics_pdf').render_analysis([])
+        sujeto.render_analysis([])
 
 
 @pytest.mark.parametrize('valor', [True, '3', float('inf')])
 def test_numeros_no_validos(importar, valor):
+    sujeto = importar('controllers.analytics_pdf')
     with pytest.raises(ValueError):
-        importar('controllers.analytics_pdf').number(valor)
+        sujeto.number(valor)
 
 
 @pytest.fixture
@@ -159,7 +163,8 @@ def test_horario_semanal_con_y_sin_recorridos(importar):
     viaje = {'start': '07:00', 'end': '07:30', 'route': 'Norte & Sur', 'vehicle': None,
              'origin': 'A', 'destination': 'B'}
     horas, celdas = m.tabla_semana(semana([viaje, dict(viaje, start='06:00'), viaje]))
-    assert horas == ['06:00', '07:00'] and len(celdas[('07:00', 0)]) == 2
+    assert horas == ['06:00', '07:00']
+    assert len(celdas[('07:00', 0)]) == 2
     assert paginas(m.horario_pdf(semana([viaje]))) == 1
     assert paginas(m.horario_pdf(semana([]))) == 1
 

@@ -19,7 +19,7 @@ G6 True             True             True Rechaza un recorrido de otra ruta
 
 
 {
-  "metricas_ms_1000_posiciones_500_vertices": 570
+  "metricas_ms_1000_posiciones_500_vertices": 585
 }
 
 --- errores ---

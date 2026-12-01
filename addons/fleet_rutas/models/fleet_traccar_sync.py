@@ -42,6 +42,41 @@ def traccar_browser_url(configured_url, browser_url, port):
     return urlunsplit((browser.scheme, f"{host}:{published}", "", "", ""))
 
 
+def _actualizar_vehiculo(vehicle, momento, latitud, longitud, velocidad):
+    """Guarda la última posición en el vehículo, salvo que la lectura llegue atrasada."""
+    if not vehicle.traccar_last_update or momento >= vehicle.traccar_last_update:
+        vehicle.sudo().write({
+            "traccar_last_latitude": latitud,
+            "traccar_last_longitude": longitud,
+            "traccar_last_speed": velocidad,
+            "traccar_last_update": momento,
+        })
+
+
+def _valores_historial(pos, timestamp, recorrido, vehicle):
+    """Valida una posición del historial y la convierte en valores del registro."""
+    if timestamp is None or pos.get('valid') is False:
+        raise ValueError('Timestamp o fix GPS inválido')
+    if type(pos.get('id')) is not int or pos['id'] <= 0:
+        raise ValueError('ID de posición Traccar inválido')
+    attributes = pos.get('attributes', {})
+    return {
+        "payload_origen": json.dumps(pos),
+        "via": "historial",
+        "traccar_position_id": pos.get("id"),
+        "vehicle_id": vehicle.id,
+        "recorrido_id": recorrido.id,
+        "latitud": float(pos['latitude']),
+        "longitud": float(pos['longitude']),
+        "altitud": float(pos.get("altitude", 0.0)),
+        "velocidad": float(pos.get('speed', 0.0)) * 1.852,
+        "rumbo": float(pos.get("course", 0.0)),
+        "precision": float(pos.get("accuracy", 0.0)),
+        "timestamp": timestamp,
+        "atributos_raw": json.dumps(attributes) if attributes else "{}",
+    }
+
+
 class FleetTraccarSync(models.Model):
     _name = "fleet.traccar.sync"
     _description = "Sincronización Traccar-Odoo"
@@ -390,12 +425,9 @@ class FleetTraccarSync(models.Model):
             return None
 
         vehicle = device_vehicle_map.get(device_id)
-        if not vehicle:
-            return None
-
         latitude = pos.get("latitude")
         longitude = pos.get("longitude")
-        if latitude is None or longitude is None:
+        if not vehicle or latitude is None or longitude is None:
             return None
 
         altitude = float(pos.get("altitude", 0.0))
@@ -440,15 +472,7 @@ class FleetTraccarSync(models.Model):
         stats["nuevos"] += 1
 
         # Actualizar fleet.vehicle
-        if not vehicle.traccar_last_update or timestamp >= vehicle.traccar_last_update:
-            vehicle.sudo().write(
-            {
-                "traccar_last_latitude": float(latitude),
-                "traccar_last_longitude": float(longitude),
-                "traccar_last_speed": speed_kmh,
-                "traccar_last_update": timestamp,
-            }
-        )
+        _actualizar_vehiculo(vehicle, timestamp, float(latitude), float(longitude), speed_kmh)
 
         return pos_record, recorrido
 
@@ -617,6 +641,27 @@ class FleetTraccarSync(models.Model):
             filtered.append(pos)
         return filtered
 
+    def _importar_posicion(self, pos, timestamp, recorrido, vehicle, stats):
+        """
+        Guarda una posición del historial. Devuelve el registro que falta evaluar (nuevo, o
+        uno que todavía no pertenecía a un recorrido) y None si ya estaba atendido.
+        """
+        vals = _valores_historial(pos, timestamp, recorrido, vehicle)
+        with self.env.cr.savepoint():
+            posiciones = self.env["fleet.posicion.gps"].sudo()
+            previa = posiciones.buscar_equivalente(
+                vehicle.id, timestamp, vals["latitud"], vals["longitud"], pos["id"])
+            if not previa:
+                record = posiciones.create(vals)
+            else:
+                stats["duplicados"] = stats.get("duplicados", 0) + 1
+                if previa.recorrido_id:
+                    return None
+                previa.write({"recorrido_id": recorrido.id})
+                return previa  # falta evaluar desvío y paradas
+        stats["nuevos"] += 1
+        return record
+
     def _insertar_posiciones_bulk(
         self,
         positions: List[Dict],
@@ -632,39 +677,9 @@ class FleetTraccarSync(models.Model):
         for pos in positions:
             try:
                 timestamp = self._parse_iso_datetime(pos.get('fixTime') or pos.get('deviceTime') or pos.get('serverTime'))
-                if timestamp is None or pos.get('valid') is False:
-                    raise ValueError('Timestamp o fix GPS inválido')
-                if type(pos.get('id')) is not int or pos['id'] <= 0:
-                    raise ValueError('ID de posición Traccar inválido')
-                attributes = pos.get('attributes', {})
-                vals = {
-                    "payload_origen": json.dumps(pos),
-                    "via": "historial",
-                    "traccar_position_id": pos.get("id"),
-                    "vehicle_id": vehicle.id,
-                    "recorrido_id": recorrido.id,
-                    "latitud": float(pos['latitude']),
-                    "longitud": float(pos['longitude']),
-                    "altitud": float(pos.get("altitude", 0.0)),
-                    "velocidad": float(pos.get('speed', 0.0)) * 1.852,
-                    "rumbo": float(pos.get("course", 0.0)),
-                    "precision": float(pos.get("accuracy", 0.0)),
-                    "timestamp": timestamp,
-                    "atributos_raw": json.dumps(attributes) if attributes else "{}",
-                }
-                with self.env.cr.savepoint():
-                    Posicion = self.env["fleet.posicion.gps"].sudo()
-                    previa = Posicion.buscar_equivalente(
-                        vehicle.id, timestamp, vals["latitud"], vals["longitud"], pos["id"])
-                    if previa:
-                        stats["duplicados"] = stats.get("duplicados", 0) + 1
-                        if not previa.recorrido_id:
-                            previa.write({"recorrido_id": recorrido.id})
-                            records.append(previa)  # falta evaluar desvío y paradas
-                        continue
-                    record = Posicion.create(vals)
-                records.append(record)
-                stats["nuevos"] += 1
+                record = self._importar_posicion(pos, timestamp, recorrido, vehicle, stats)
+                if record is not None:
+                    records.append(record)
             except Exception:
                 stats["errores"] += 1
                 _logger.exception('No se pudo importar la posición Traccar %s', pos.get('id'))
@@ -722,7 +737,7 @@ class FleetTraccarSync(models.Model):
                 return stats
 
             # Incluye archivados: de lo contrario se intentaría crear un duplicado.
-            Vehicle = self.env["fleet.vehicle"].sudo().with_context(active_test=False)
+            vehiculos = self.env["fleet.vehicle"].sudo().with_context(active_test=False)
             created = 0
             updated = 0
 
@@ -735,9 +750,9 @@ class FleetTraccarSync(models.Model):
                     stats["errores"] += 1
                     continue
 
-                vehicle = Vehicle.search([("traccar_device_id", "=", d_id)], limit=1)
+                vehicle = vehiculos.search([("traccar_device_id", "=", d_id)], limit=1)
                 if not vehicle and unique_id:
-                    vehicle = Vehicle.search([("traccar_unique_id", "=", unique_id)], limit=1)
+                    vehicle = vehiculos.search([("traccar_unique_id", "=", unique_id)], limit=1)
 
                 try:
                     if not vehicle:
@@ -757,9 +772,9 @@ class FleetTraccarSync(models.Model):
                                 "vehicle_type": "car",
                             })
                         placa = name or unique_id or f"TR-{d_id}"
-                        if repetido(Vehicle, "license_plate", placa, identificador=True):
+                        if repetido(vehiculos, "license_plate", placa, identificador=True):
                             placa = f"{placa} (TR-{d_id})"
-                        vehicle = Vehicle.create({
+                        vehicle = vehiculos.create({
                             "model_id": model.id,
                             "license_plate": placa,
                             "traccar_device_name": name or False,
@@ -804,7 +819,7 @@ class FleetTraccarSync(models.Model):
             # Se señalan, sin borrarlos, los vehículos cuyo dispositivo ya no aparece.
             # Una lista vacía sale antes: sin datos no se marca nada.
             presentes = [d["id"] for d in devices if isinstance(d.get("id"), int)]
-            ausentes = Vehicle.search([
+            ausentes = vehiculos.search([
                 ("traccar_tracking_enabled", "=", True),
                 ("traccar_device_id", ">", 0),
                 ("traccar_device_id", "not in", presentes),
@@ -880,59 +895,55 @@ class FleetTraccarSync(models.Model):
         )
 
         if recorrido.fecha_inicio_real:
-            end = recorrido.fecha_fin_real or ahora or fields.Datetime.now()
-            last = positions[-1].timestamp if positions else recorrido.fecha_inicio_real
-            if (end - last).total_seconds() > 120:
-                incidence = self.env['fleet.incidencia'].sudo()
-                if not incidence.search_count([('recorrido_id', '=', recorrido_id), ('tipo', '=', 'senal_perdida'), ('timestamp', '=', last)]):
-                    incidence.crear_incidencia_perdida_senal(recorrido_id, (end - last).total_seconds(), last)
-                    incidencias_creadas += 1
+            incidencias_creadas += self._brecha_final(recorrido_id, recorrido, positions, ahora)
         if len(positions) < 2:
             return incidencias_creadas
 
-        Incidencia = self.env["fleet.incidencia"].sudo()
-
         prev = positions[0]
         for curr in positions[1:]:
-            if not prev.timestamp or not curr.timestamp:
-                prev = curr
-                continue
-
-            gap_seconds = (curr.timestamp - prev.timestamp).total_seconds()
-            gap_minutes = gap_seconds / 60.0
-
-            if gap_minutes > GAP_THRESHOLD_MINUTES:
-                # Verificar que no existe ya una incidencia para este gap
-                existing = Incidencia.search(
-                    [
-                        ("recorrido_id", "=", recorrido_id),
-                        ("tipo", "=", "senal_perdida"),
-                        ("timestamp", "=", prev.timestamp),
-                    ],
-                    limit=1,
-                )
-                if not existing:
-                    try:
-                        Incidencia.crear_incidencia_perdida_senal(
-                            recorrido_id=recorrido_id,
-                            duracion_seg=gap_seconds,
-                            timestamp_inicio=prev.timestamp,
-                        )
-                        incidencias_creadas += 1
-                        _logger.info(
-                            "verificar_perdida_senal: brecha de %.1f min detectada "
-                            "en recorrido id=%d.",
-                            gap_minutes,
-                            recorrido_id,
-                        )
-                    except Exception as exc:  # noqa: BLE001
-                        _logger.error(
-                            "verificar_perdida_senal: error creando incidencia — %s", exc
-                        )
-
+            if prev.timestamp and curr.timestamp:
+                gap_seconds = (curr.timestamp - prev.timestamp).total_seconds()
+                if gap_seconds / 60.0 > GAP_THRESHOLD_MINUTES:
+                    incidencias_creadas += self._registrar_brecha(recorrido_id, prev.timestamp, gap_seconds)
             prev = curr
 
         return incidencias_creadas
+
+    def _brecha_final(self, recorrido_id, recorrido, positions, ahora):
+        """Silencio entre la última lectura y el fin del recorrido (o ahora)."""
+        end = recorrido.fecha_fin_real or ahora or fields.Datetime.now()
+        last = positions[-1].timestamp if positions else recorrido.fecha_inicio_real
+        if (end - last).total_seconds() <= 120:
+            return 0
+        incidence = self.env['fleet.incidencia'].sudo()
+        if incidence.search_count([('recorrido_id', '=', recorrido_id), ('tipo', '=', 'senal_perdida'), ('timestamp', '=', last)]):
+            return 0
+        incidence.crear_incidencia_perdida_senal(recorrido_id, (end - last).total_seconds(), last)
+        return 1
+
+    def _registrar_brecha(self, recorrido_id, inicio, segundos):
+        """Crea la incidencia de una brecha si no existe; devuelve cuántas creó."""
+        incidencias = self.env["fleet.incidencia"].sudo()
+        existing = incidencias.search(
+            [
+                ("recorrido_id", "=", recorrido_id),
+                ("tipo", "=", "senal_perdida"),
+                ("timestamp", "=", inicio),
+            ],
+            limit=1,
+        )
+        if existing:
+            return 0
+        try:
+            incidencias.crear_incidencia_perdida_senal(
+                recorrido_id=recorrido_id, duracion_seg=segundos, timestamp_inicio=inicio)
+        except Exception:  # noqa: BLE001
+            _logger.exception("verificar_perdida_senal: error creando incidencia")
+            return 0
+        _logger.info(
+            "verificar_perdida_senal: brecha de %.1f min detectada en recorrido id=%d.",
+            segundos / 60.0, recorrido_id)
+        return 1
 
     @api.model
     def monitorear_perdida_senal_activos(self) -> int:

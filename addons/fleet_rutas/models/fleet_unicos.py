@@ -25,7 +25,7 @@ UNICOS_RUTA = {
 # El conductor se elige en cada recorrido, no en la ficha del vehículo.
 CONDUCTOR_VEHICULO = ('driver_id', 'future_driver_id', 'next_assignation_date')
 # Placa ecuatoriana: tres letras, guion y cuatro números.
-PLACA_ECUADOR = re.compile(r'[A-Z]{3}-[0-9]{4}')
+PLACA_ECUADOR = re.compile(r'[A-Z]{3}-\d{4}', re.ASCII)
 FORMATO_PLACA = 'La placa debe tener tres letras mayúsculas, un guion y cuatro números (ABC-1234).'
 
 
@@ -111,14 +111,17 @@ class FleetVehicleUnico(models.Model):
     def _onchange_dispositivo(self):
         return _avisar(self, {c: UNICOS_VEHICULO[c] for c in ('traccar_unique_id', 'traccar_device_id')})
 
+    def _valores_vehiculo(self, valores):
+        propios = {k: v for k, v in valores.items() if k not in CONDUCTOR_VEHICULO}
+        # Los procesos internos conservan el identificador tal como llega (nombre en Traccar).
+        return propios if self.env.su else mayusculas(propios)
+
     @api.model_create_multi
     def create(self, vals_list):
-        return super().create([
-            mayusculas({k: v for k, v in valores.items() if k not in CONDUCTOR_VEHICULO})
-            for valores in vals_list])
+        return super().create([self._valores_vehiculo(valores) for valores in vals_list])
 
     def write(self, vals):
-        return super().write(mayusculas({k: v for k, v in vals.items() if k not in CONDUCTOR_VEHICULO}))
+        return super().write(self._valores_vehiculo(vals))
 
     def copy(self, default=None):
         # La copia nace sin los datos que identifican al vehículo original.

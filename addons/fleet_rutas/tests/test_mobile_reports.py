@@ -98,7 +98,7 @@ def test_grafana_outage_falls_back_without_propagating_credentials():
     obj._trips = lambda user: Trips([1, 2])
     fake_requests = SimpleNamespace(post=request, RequestException=requests.RequestException)
     scope = {'requests': fake_requests, 'MAX_TRIPS': 1000,
-             'os': SimpleNamespace(getenv=lambda key, default='': {'GRAFANA_REPORTS_PASSWORD': 'secret'}.get(key, default)),
+             'os': SimpleNamespace(getenv=lambda key, default='': {'GRAFANA_REPORTS_PASSWORD': 'secret', 'GRAFANA_INTERNAL_URL': 'http://grafana:3000'}.get(key, default)),
              '_logger': MagicMock()}
     result = load('_grafana', scope)(obj, object())
     assert result == {'available': False, 'reason': 'unavailable'}

@@ -12,6 +12,8 @@ from .fleet_algoritmos import (elegir_secuencia_minima, limpiar_posiciones_gps,
                                longitud_polilinea_m, min_distance_to_polyline_m,
                                simplificar_polilinea)
 
+RECORRIDO = 'fleet.recorrido'
+
 _logger = logging.getLogger(__name__)
 
 OSRM_URL = 'https://router.project-osrm.org'
@@ -74,7 +76,7 @@ class FleetRutaTrazado(models.Model):
         [('osrm', 'Automático (OSRM)'), ('gps', 'Recorrido GPS')],
         string='Origen del trazado', readonly=True, copy=False)
     trazado_recorrido_id = fields.Many2one(
-        'fleet.recorrido', string='Recorrido usado como referencia', readonly=True,
+        RECORRIDO, string='Recorrido usado como referencia', readonly=True,
         copy=False, ondelete='set null')
     trazado_fecha = fields.Datetime(string='Fecha del trazado', readonly=True, copy=False)
     trazado_firma = fields.Char(readonly=True, copy=False)
@@ -150,7 +152,7 @@ class FleetRutaTrazado(models.Model):
         """Construye el trazado con las posiciones de un recorrido de esta ruta."""
         self.ensure_one()
         self.check_access_rights('write')
-        recorrido = self.env['fleet.recorrido'].browse(int(recorrido_id)).exists()
+        recorrido = self.env[RECORRIDO].browse(int(recorrido_id)).exists()
         if not recorrido or recorrido.ruta_id != self:
             raise UserError('El recorrido no pertenece a esta ruta.')
         puntos = limpiar_posiciones_gps([
@@ -177,7 +179,7 @@ class FleetRutaTrazado(models.Model):
                 math.isfinite(a) and math.isfinite(b) and -90 <= a <= 90 and -180 <= b <= 180
                 for a, b in puntos):
             raise UserError('El trazado no es válido.')
-        recorrido = self.env['fleet.recorrido'].browse(int(recorrido_id or 0)).exists()
+        recorrido = self.env[RECORRIDO].browse(int(recorrido_id or 0)).exists()
         if recorrido and recorrido.ruta_id != self:
             raise UserError('El recorrido no pertenece a esta ruta.')
         self.write({

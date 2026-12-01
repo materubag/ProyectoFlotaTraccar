@@ -36,7 +36,6 @@
   "11_tablero_calidad_final",
   "11b_tablero_zoom",
   "11c_tablero_filtros",
-  "11d_tablero_registros",
   "11e_menu_contraido",
   "11f_tablero_movil",
   "11g_resumen",
@@ -47,14 +46,12 @@
   "06e_ruta_creada",
   "11_lista_recorridos",
   "12_lista_incidencias",
-  "13_lista_metricas",
   "14_panel_movil",
   "14d_monitoreo_movil",
   "14e_asignaciones_movil",
   "14b_historial_movil",
   "14c_historial_movil_detalle",
   "15_app_inicio",
-  "15a_app_reportes",
   "15b_app_explorar",
   "15c_app_cerca",
   "16_app_ruta",
@@ -82,7 +79,7 @@
 }
 
 --- errores ---
-time="2026-11-30T18:36:15-05:00" level=warning msg="Found orphan containers ([proyectoflotatraccar-tunnel-gps-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+time="2026-11-30T23:10:01-05:00" level=warning msg="Found orphan containers ([proyectoflotatraccar-tunnel-gps-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
  Container flota-db  Running
-time="2026-11-30T18:36:34-05:00" level=warning msg="Found orphan containers ([proyectoflotatraccar-tunnel-gps-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+time="2026-11-30T23:10:17-05:00" level=warning msg="Found orphan containers ([proyectoflotatraccar-tunnel-gps-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
  Container flota-db  Running

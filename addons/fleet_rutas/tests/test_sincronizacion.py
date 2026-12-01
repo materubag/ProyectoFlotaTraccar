@@ -75,9 +75,12 @@ def test_ultima_posicion_guarda_actualiza_y_evalua(mundo):
     stats = mundo.sync.sincronizar_ultima_posicion([1])
     assert stats == {'procesados': 5, 'nuevos': 1, 'duplicados': 0, 'errores': 1}
     guardada = mundo.posiciones[0]
-    assert guardada.recorrido_id == 5 and guardada.velocidad == pytest.approx(18.52)
-    assert mundo.vehiculo.traccar_last_latitude == -1.25 and mundo.evaluadas == [guardada.id]
-    assert mundo.logs[0].estado == 'error' and mundo.avisos[0]['nuevas'] == 1
+    assert guardada.recorrido_id == 5
+    assert guardada.velocidad == pytest.approx(18.52)
+    assert mundo.vehiculo.traccar_last_latitude == -1.25
+    assert mundo.evaluadas == [guardada.id]
+    assert mundo.logs[0].estado == 'error'
+    assert mundo.avisos[0]['nuevas'] == 1
     mundo.servicio.posiciones = [lectura(1)]
     assert mundo.sync.sincronizar_ultima_posicion()['duplicados'] == 1
     assert mundo.logs[-1].estado == 'completado'
@@ -86,13 +89,15 @@ def test_ultima_posicion_guarda_actualiza_y_evalua(mundo):
 def test_ultima_posicion_anterior_al_inicio_no_se_asigna(mundo):
     mundo.servicio.posiciones = [lectura(1, minutos=-120)]
     mundo.sync.sincronizar_ultima_posicion()
-    assert mundo.posiciones[0].recorrido_id is False and not mundo.evaluadas
+    assert mundo.posiciones[0].recorrido_id is False
+    assert not mundo.evaluadas
 
 
 def test_ultima_posicion_equivalente_cuenta_como_duplicada(mundo):
     mundo.env['fleet.posicion.gps'].buscar_equivalente = lambda *a: Registro(id=3)
     mundo.servicio.posiciones = [lectura(1)]
-    assert mundo.sync.sincronizar_ultima_posicion()['duplicados'] == 1 and not mundo.posiciones
+    assert mundo.sync.sincronizar_ultima_posicion()['duplicados'] == 1
+    assert not mundo.posiciones
 
 
 def test_sin_posiciones_o_sin_vehiculos_termina_completado(mundo):
@@ -108,7 +113,8 @@ def test_los_fallos_quedan_registrados(mundo, metodo):
     for fallo, mensaje in ((mundo.ApiError('sin conexión'), 'API Traccar'), (KeyError('x'), 'inesperado')):
         mundo.servicio.fallo = fallo
         assert getattr(mundo.sync, metodo)()['errores'] == 1
-        assert mundo.logs[-1].estado == 'error' and mensaje in mundo.logs[-1].error_mensaje
+        assert mundo.logs[-1].estado == 'error'
+        assert mensaje in mundo.logs[-1].error_mensaje
 
 
 def test_historial_importa_asigna_previas_y_calcula_distancia(mundo):
@@ -123,7 +129,8 @@ def test_historial_importa_asigna_previas_y_calcula_distancia(mundo):
                                  lectura(-1)]
     stats = mundo.sync.sincronizar_historial(5)
     assert stats == {'procesados': 5, 'nuevos': 1, 'duplicados': 1, 'errores': 2}
-    assert previa.recorrido_id == 5 and 50 in mundo.evaluadas
+    assert previa.recorrido_id == 5
+    assert 50 in mundo.evaluadas
     assert mundo.viaje.distancia_real_km > 0
 
 
@@ -158,11 +165,15 @@ def test_dispositivos_crea_actualiza_y_senala_ausentes(mundo):
         {'id': 10, 'uniqueId': 'abc', 'name': 'Renombrado', 'status': 'OFFLINE'},
         {'id': 11, 'uniqueId': 'nuevo', 'name': '', 'status': None}, {'id': 'malo'}]
     stats = mundo.sync.sincronizar_dispositivos()
-    assert stats['nuevos'] == 1 and stats['errores'] == 1 and stats['procesados'] == 3
+    assert stats['nuevos'] == 1
+    assert stats['errores'] == 1
+    assert stats['procesados'] == 3
     assert mundo.vehiculo.traccar_device_name == 'Renombrado'
-    assert mundo.vehiculo.traccar_device_status == 'offline' and ausente.traccar_device_status == 'removed'
+    assert mundo.vehiculo.traccar_device_status == 'offline'
+    assert ausente.traccar_device_status == 'removed'
     creado = mundo.env['fleet.vehicle'].registros[-1]
-    assert creado.license_plate == 'nuevo' and creado.traccar_device_status == 'unknown'
+    assert creado.license_plate == 'nuevo'
+    assert creado.traccar_device_status == 'unknown'
     assert mundo.env['fleet.vehicle.model.brand'].registros[0].name == 'Traccar'
     mundo.servicio.dispositivos = []
     assert mundo.sync.sincronizar_dispositivos()['procesados'] == 0
@@ -206,12 +217,14 @@ def test_nombre_duracion_y_fechas(mundo):
                         fecha_fin=AHORA + timedelta(seconds=3))
     m._compute_name([registro])
     m._compute_duracion([registro])
-    assert registro.name.startswith('Historial') and registro.duracion_segundos == 3
+    assert registro.name.startswith('Historial')
+    assert registro.duracion_segundos == 3
     registro.fecha_fin = False
     m._compute_duracion([registro])
     assert registro.duracion_segundos == 0
     assert m._parse_iso_datetime('2026-11-29T10:00:00.000-05:00').hour == 15
-    assert m._parse_iso_datetime('ayer') is None and m._parse_iso_datetime('') is None
+    assert m._parse_iso_datetime('ayer') is None
+    assert m._parse_iso_datetime('') is None
 
 
 @pytest.mark.parametrize('configurada,navegador,esperada', [

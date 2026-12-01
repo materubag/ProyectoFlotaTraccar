@@ -9,6 +9,13 @@ from .fleet_tiempo import a_local
 MINUTOS_AVISO = (3, 5, 10, 15)
 
 
+def _toca_avisar(fila, minutos):
+    """La parada sigue pendiente, la estimación es fiable y falta el tiempo elegido o menos."""
+    if not fila or fila['estado'] != 'pendiente' or not fila['estimada']:
+        return False
+    return not fila['por_confirmar'] and fila['minutos'] <= minutos
+
+
 class FleetMobileParada(models.Model):
     _name = 'fleet.mobile.parada'
     _description = 'Parada elegida en la aplicación'
@@ -20,37 +27,45 @@ class FleetMobileParada(models.Model):
     minutos = fields.Integer(string='Minutos de anticipación', default=5)
     _sql_constraints = [('usuario_ruta_unica', 'unique(user_id, ruta_id)', 'Ya hay una parada elegida en la ruta.')]
 
+    def _elecciones_con_aviso(self, ruta):
+        elegidas = self.sudo().search([('ruta_id', '=', ruta.id), ('avisar', '=', True)])
+        usuarios = ruta.mobile_user_ids
+        return elegidas.filtered(lambda e: e.user_id.active and e.user_id in usuarios)
+
+    def _crear_entregas(self, recorrido, eleccion, fila):
+        """Un aviso pendiente por cada dispositivo que todavía no lo tenga; devuelve cuántos."""
+        ruta = recorrido.ruta_id
+        entregas = self.env['fleet.mobile.delivery'].sudo()
+        hora = a_local(fila['estimada'], ruta.zona_horaria).strftime('%H:%M')
+        cuando = 'está llegando' if not fila['minutos'] else 'llega en unos %d min' % fila['minutos']
+        texto = '%s: tu bus %s a %s (%s).' % (ruta.name, cuando, eleccion.parada_id.name, hora)
+        creadas = 0
+        for push in self.env['fleet.mobile.push'].sudo().search([('user_id', '=', eleccion.user_id.id)]):
+            clave = [('push_id', '=', push.id), ('recorrido_id', '=', recorrido.id),
+                     ('parada_id', '=', eleccion.parada_id.id)]
+            if not entregas.search_count(clave):
+                entregas.create({'push_id': push.id, 'recorrido_id': recorrido.id,
+                                 'parada_id': eleccion.parada_id.id, 'texto': texto})
+                creadas += 1
+        return creadas
+
     @api.model
     def _encolar_llegadas(self, ahora=None):
         """Un aviso por dispositivo, recorrido y parada cuando faltan los minutos elegidos."""
         ahora = ahora or fields.Datetime.now()
-        Entrega = self.env['fleet.mobile.delivery'].sudo()
         recorridos = self.env['fleet.recorrido'].sudo().search(
             [('estado', '=', 'en_curso'), ('simulado', '=', False), ('ruta_id.publicada_app', '=', True)])
         creadas = 0
         for recorrido in recorridos:
-            ruta = recorrido.ruta_id
-            elegidas = self.sudo().search([('ruta_id', '=', ruta.id), ('avisar', '=', True)])
-            elegidas = elegidas.filtered(lambda e: e.user_id.active and e.user_id in ruta.mobile_user_ids)
+            elegidas = self._elecciones_con_aviso(recorrido.ruta_id)
             if not elegidas:
                 continue
             resultado = recorrido.estimar_llegadas(ahora=ahora)
             filas = {f['id']: f for f in resultado['paradas']}
             for eleccion in elegidas:
                 fila = filas.get(eleccion.parada_id.id)
-                if (not fila or fila['estado'] != 'pendiente' or not fila['estimada']
-                        or fila['por_confirmar'] or fila['minutos'] > eleccion.minutos):
-                    continue
-                hora = a_local(fila['estimada'], ruta.zona_horaria).strftime('%H:%M')
-                cuando = 'está llegando' if not fila['minutos'] else 'llega en unos %d min' % fila['minutos']
-                texto = '%s: tu bus %s a %s (%s).' % (ruta.name, cuando, eleccion.parada_id.name, hora)
-                for push in self.env['fleet.mobile.push'].sudo().search([('user_id', '=', eleccion.user_id.id)]):
-                    clave = [('push_id', '=', push.id), ('recorrido_id', '=', recorrido.id),
-                             ('parada_id', '=', eleccion.parada_id.id)]
-                    if not Entrega.search_count(clave):
-                        Entrega.create({'push_id': push.id, 'recorrido_id': recorrido.id,
-                                        'parada_id': eleccion.parada_id.id, 'texto': texto})
-                        creadas += 1
+                if _toca_avisar(fila, eleccion.minutos):
+                    creadas += self._crear_entregas(recorrido, eleccion, fila)
         return creadas
 
     def _vigente(self, entrega, ahora):

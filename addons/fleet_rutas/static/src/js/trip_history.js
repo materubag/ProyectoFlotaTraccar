@@ -56,7 +56,7 @@ export class TripHistory extends Component {
       });
       if (request !== this.request) return;
       Object.assign(this.state, { checks, checksFor: trip.id, error: "" });
-    } catch (e) {
+    } catch {
       if (request === this.request) this.state.error = "No se pudieron cargar las paradas del recorrido.";
     }
   }

@@ -20,6 +20,7 @@ button.sec { background: #e9ecf1; color: #1a2230; }
 button:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }
 #navegacion { display: flex; gap: 6px; }
+:where(output) { display: block; margin: 1em 0; }
 .nota { color: #566174; font-size: 12px; }
 .aviso { background: #fdebc8; padding: 8px; }
 .error { background: #fbe1e1; padding: 8px; }
@@ -48,7 +49,7 @@ button:disabled { opacity: .5; cursor: default; }
   <select id="recorrido"></select>
   <button id="gps">Usar este recorrido</button>
   <h2>Revisión</h2>
-  <p id="mensaje" role="status"></p>
+  <output id="mensaje"></output>
   <button id="guardar" disabled>Guardar propuesta</button>
   <button id="descartar" class="sec" disabled>Descartar</button>
   <button id="quitar" class="sec">Quitar trazado guardado</button>

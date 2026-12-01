@@ -41,8 +41,9 @@ def test_validaciones_de_ruta_y_parada(modulos):
     buena = Registro(id=1, zona_horaria='America/Guayaquil', distancia_estimada_km=1, duracion_estimada_min=10)
     m.FleetRuta._check_ruta([buena])
     for cambios in ({'zona_horaria': 'Marte/Base'}, {'distancia_estimada_km': -1}, {'duracion_estimada_min': -5}):
+        entrada = [Registro(**dict(buena.__dict__, **cambios))]
         with pytest.raises(doble.ValidationError):
-            m.FleetRuta._check_ruta([Registro(**dict(buena.__dict__, **cambios))])
+            m.FleetRuta._check_ruta(entrada)
     correcta = parada(Registro, 1, -78.62)
     m.FleetParada._check_coordenadas([correcta])
     m.FleetParada._check_parametros([correcta])
@@ -50,8 +51,10 @@ def test_validaciones_de_ruta_y_parada(modulos):
                            ({'minutos_desde_salida': 1440}, '_check_parametros'),
                            ({'radio_proximidad_m': 0}, '_check_parametros'),
                            ({'tolerancia_min': -1}, '_check_parametros')):
+        accion = getattr(m.FleetParada, regla)
+        entrada = [parada(Registro, 1, -78.62, **cambios)]
         with pytest.raises(doble.ValidationError):
-            getattr(m.FleetParada, regla)([parada(Registro, 1, -78.62, **cambios)])
+            accion(entrada)
 
 
 def test_calculos_derivados_de_la_ruta(modulos):
@@ -60,7 +63,8 @@ def test_calculos_derivados_de_la_ruta(modulos):
                     parada_ids=Filas([Registro(id=1, active=True), Registro(id=2, active=False)]))
     m.FleetRuta._compute_total_paradas([ruta])
     m.FleetRuta._compute_velocidad_promedio([ruta])
-    assert ruta.total_paradas == 1 and ruta.velocidad_promedio_kmh == 20
+    assert ruta.total_paradas == 1
+    assert ruta.velocidad_promedio_kmh == 20
     ruta.duracion_estimada_min = 0
     m.FleetRuta._compute_velocidad_promedio([ruta])
     assert ruta.velocidad_promedio_kmh == 0
@@ -89,8 +93,10 @@ def test_reemplazar_paradas_conserva_las_iguales(modulos):
         m.FleetRuta.reemplazar_paradas(ruta, [igual, cambiada])
     en_curso.registros.clear()
     m.FleetRuta.reemplazar_paradas(ruta, [igual, cambiada])
-    assert anteriores[0].name == 'Renombrada' and anteriores[1].borrado
-    assert tabla.registros[-1].name == 'Nueva' and tabla.registros[-1].ruta_id == 1
+    assert anteriores[0].name == 'Renombrada'
+    assert anteriores[1].borrado
+    assert tabla.registros[-1].name == 'Nueva'
+    assert tabla.registros[-1].ruta_id == 1
 
 
 def test_referencia_usa_rectas_sin_trazado_vigente(modulos):
@@ -99,7 +105,8 @@ def test_referencia_usa_rectas_sin_trazado_vigente(modulos):
     ruta.trazado = json.dumps([[-1.25, -78.62], [-1.251, -78.615], [-1.25, -78.61]])
     ruta.trazado_firma = ruta._firma_paradas()
     modulos.trazado.FleetRutaTrazado._compute_trazado_vigente([ruta])
-    assert ruta.trazado_vigente and len(ruta.puntos_referencia()) == 3
+    assert ruta.trazado_vigente
+    assert len(ruta.puntos_referencia()) == 3
     ruta.parada_ids[0].latitud = -1.26
     modulos.trazado.FleetRutaTrazado._compute_trazado_vigente([ruta])
     assert ruta.trazado_vigente is False
@@ -110,7 +117,8 @@ def test_guardar_y_quitar_trazado(modulos):
     ruta.env = Entorno({'fleet.recorrido': Tabla()})
     puntos = [[-1.25, -78.62], [-1.25, -78.61]]
     ruta.guardar_trazado(puntos, 'osrm')
-    assert ruta.trazado_origen == 'osrm' and 1.0 < ruta.distancia_estimada_km < 1.2
+    assert ruta.trazado_origen == 'osrm'
+    assert 1.0 < ruta.distancia_estimada_km < 1.2
     for malos, origen in ((puntos, 'otro'), ([['a', 'b']], 'osrm'), (puntos[:1], 'osrm'),
                           ([[95, 0], [0, 0]], 'gps')):
         with pytest.raises(doble.UserError):
@@ -142,7 +150,9 @@ def test_propuesta_con_osrm(modulos):
 
     modulos.monkeypatch.setattr(t.requests, 'get', consultar)
     propuesta = ruta.generar_trazado_osrm()
-    assert propuesta['origen'] == 'osrm' and propuesta['paradas_lejanas'] == [] and not propuesta['simulado']
+    assert propuesta['origen'] == 'osrm'
+    assert propuesta['paradas_lejanas'] == []
+    assert not propuesta['simulado']
     modulos.monkeypatch.setattr(t.requests, 'get', lambda *a, **k: respuesta({'code': 'NoRoute'}))
     with pytest.raises(doble.UserError, match='OSRM'):
         ruta.generar_trazado_osrm()
@@ -184,7 +194,9 @@ def test_trazado_desde_recorrido(modulos):
     viaje = Registro(id=3, ruta_id=ruta, posicion_ids=lecturas, simulado=True)
     ruta.env = Entorno({'fleet.recorrido': Tabla([viaje])})
     propuesta = ruta.trazado_desde_recorrido(3)
-    assert propuesta['origen'] == 'gps' and propuesta['simulado'] and propuesta['recorrido_id'] == 3
+    assert propuesta['origen'] == 'gps'
+    assert propuesta['simulado']
+    assert propuesta['recorrido_id'] == 3
     viaje.posicion_ids = Filas(lecturas[:5])
     with pytest.raises(doble.UserError, match='no pasa cerca'):
         ruta.trazado_desde_recorrido(3)

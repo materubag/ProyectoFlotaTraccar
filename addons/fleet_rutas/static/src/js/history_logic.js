@@ -80,6 +80,11 @@ export function compareTrip(trip, route, metric) {
 const DELAY_TOLERANCE = 5; // minutos, la misma del retraso de inicio y llegada
 const DISTANCE_TOLERANCE = 0.1; // diez por ciento de la distancia programada
 
+function distanceTone(ratio) {
+  if (ratio < -DISTANCE_TOLERANCE) return "rd";
+  return ratio > DISTANCE_TOLERANCE ? "am" : "";
+}
+
 /**
  * Gravedad de cada diferencia: "" dentro de lo aceptable, "am" fuera de tolerancia y
  * "rd" si se recorrió bastante menos de lo previsto (recorrido a medias).
@@ -92,7 +97,7 @@ export function differenceTones(c, tolerance = DELAY_TOLERANCE) {
     start: outside(c.start.diff),
     end: outside(c.end.diff),
     duration: outside(planned === null || real === null ? null : real - planned),
-    distance: km < -DISTANCE_TOLERANCE ? "rd" : km > DISTANCE_TOLERANCE ? "am" : "",
+    distance: distanceTone(km),
   };
 }
 
@@ -148,6 +153,7 @@ export function signed(value, unit, digits = 0) {
   return `${value > 0 ? "+" : "−"}${text} ${unit}`;
 }
 
+const withUnit = (value, unit) => (unit ? `${value} ${unit}` : value);
 const INDICATORS = [
   ["pct_cumplimiento_ruta", "Cumplimiento de ruta", "%"],
   ["pct_puntualidad", "Puntualidad", "%"],
@@ -171,6 +177,6 @@ export function tripIndicators(metric) {
     field,
     name,
     value: missing(field, requires) ? "Sin muestra"
-      : `${Number(metric[field] || 0).toFixed(1)}${unit ? " " + unit : ""}`,
+      : withUnit(Number(metric[field] || 0).toFixed(1), unit),
   }));
 }

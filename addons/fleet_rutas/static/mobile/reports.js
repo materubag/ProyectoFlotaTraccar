@@ -118,7 +118,7 @@
       const result = await M.api('reports/trip/' + tripId);
       if (request !== tripRequest || M.view() !== 'reports') return;
       tripData = result; tripError = '';
-    } catch (_) {
+    } catch {
       if (request !== tripRequest || M.view() !== 'reports') return;
       tripData = null;
       tripError = 'El trazado no está disponible o ya no tienes acceso a este viaje. Puedes seleccionar otro o volver a las ubicaciones actuales.';
@@ -126,91 +126,120 @@
     drawMap();
   }
 
+  function tripNote() {
+    if (tripError) return tripError;
+    if (!tripData) return 'Cargando trazado GPS…';
+    const detail = tripData.points.length ? 'Trazado GPS muestreado. Inicio en verde, último punto en azul.'
+      : 'Sin posiciones GPS registradas para este viaje.';
+    return 'Historial · ' + tripData.route + ' · ' + date(tripData.date) + ' · ' + detail;
+  }
+
+  function mapNote() {
+    if (!tripId) return 'Ubicaciones actuales. Los buses con señal antigua aparecen atenuados.';
+    let note = tripNote();
+    if (tripData?.points.length) {
+      const first = tripData.points[0], last = tripData.points.at(-1);
+      note += ' Desde ' + first.lat.toFixed(5) + ', ' + first.lng.toFixed(5) +
+        ' hasta ' + last.lat.toFixed(5) + ', ' + last.lng.toFixed(5) + '.';
+    }
+    return note;
+  }
+
+  function createMap() {
+    map = L.map('reports-map').setView([-1.249, -78.617], 12);
+    const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    tiles.on('tileerror', () => { $('reports-map-note').textContent = 'No se pudo cargar el mapa de fondo. Las coordenadas siguen disponibles.'; });
+    layers = L.layerGroup().addTo(map);
+  }
+
+  function drawOwn() {
+    const xy = [own.lat, own.lng];
+    L.circleMarker(xy, { radius: 9, color: '#0057ff', fillOpacity: .8 })
+      .bindPopup(node('span', {}, 'Tu teléfono · precisión ±' + Math.round(own.accuracy) + ' m')).addTo(layers);
+    L.circle(xy, { radius: own.accuracy, weight: 1, fillOpacity: .08 }).addTo(layers);
+    return [xy];
+  }
+
+  function drawTrack(points) {
+    if (!points.length) return [];
+    const line = points.map(p => [p.lat, p.lng]);
+    if (line.length > 1) L.polyline(line, { color: '#0057ff', weight: 4 }).addTo(layers);
+    L.circleMarker(line[0], { radius: 7, color: '#166534', fillOpacity: .9 })
+      .bindPopup(node('span', {}, 'Inicio registrado · ' + date(points[0].at))).addTo(layers);
+    L.circleMarker(line.at(-1), { radius: 7, color: '#0057ff', fillOpacity: .9 })
+      .bindPopup(node('span', {}, 'Último punto · ' + date(points.at(-1).at))).addTo(layers);
+    return line;
+  }
+
+  function drawBuses() {
+    return (data?.positions || []).filter(bus => bus.position).map(bus => {
+      const p = bus.position, xy = [p.lat, p.lng];
+      L.marker(xy, { title: bus.vehicle, icon: L.divIcon({
+        className: 'bus-marker' + (p.stale ? ' stale' : ''), html: '', iconSize: [36, 36],
+      }) }).bindPopup(node('span', {}, bus.route + ' · ' + bus.vehicle + (p.stale ? ' · Señal antigua' : ''))).addTo(layers);
+      return xy;
+    });
+  }
+
+  /** Identifica lo dibujado: el mapa solo se reencuadra cuando cambia. */
+  function boundsKey(points) {
+    if (tripId) return 'trip:' + tripId + ':' + Boolean(points.length);
+    const buses = (data?.positions || []).filter(b => b.position).map(b => b.trip_id).join(',');
+    return (own ? 'own:' : '') + buses;
+  }
+
   function drawMap() {
     if (M.view() !== 'reports') return;
     $('reports-buses').hidden = Boolean(tripId);
-    $('reports-map-note').textContent = tripId ? (tripError || (!tripData ? 'Cargando trazado GPS…' :
-      'Historial · ' + tripData.route + ' · ' + date(tripData.date) + ' · ' +
-      (tripData.points.length ? 'Trazado GPS muestreado. Inicio en verde, último punto en azul.' : 'Sin posiciones GPS registradas para este viaje.'))) :
-      'Ubicaciones actuales. Los buses con señal antigua aparecen atenuados.';
-    if (tripId && tripData?.points.length) {
-      const first = tripData.points[0], last = tripData.points[tripData.points.length-1];
-      $('reports-map-note').textContent += ' Desde ' + first.lat.toFixed(5) + ', ' + first.lng.toFixed(5) +
-        ' hasta ' + last.lat.toFixed(5) + ', ' + last.lng.toFixed(5) + '.';
-    }
+    $('reports-map-note').textContent = mapNote();
     if (!window.L) {
       $('reports-map').hidden = true;
       $('reports-map-note').textContent += ' El mapa no está disponible. Las coordenadas y estadísticas siguen visibles.';
       return;
     }
     $('reports-map').hidden = false;
-    if (!map) {
-      map = L.map('reports-map').setView([-1.249, -78.617], 12);
-      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
-      tiles.on('tileerror', () => { $('reports-map-note').textContent = 'No se pudo cargar el mapa de fondo. Las coordenadas siguen disponibles.'; });
-      layers = L.layerGroup().addTo(map);
-    }
+    if (!map) createMap();
     map.invalidateSize(); layers.clearLayers();
-    const bounds = [];
-    if (own && !tripId) {
-      const xy = [own.lat, own.lng]; bounds.push(xy);
-      L.circleMarker(xy, { radius: 9, color: '#0057ff', fillOpacity: .8 })
-        .bindPopup(node('span', {}, 'Tu teléfono · precisión ±' + Math.round(own.accuracy) + ' m')).addTo(layers);
-      L.circle(xy, { radius: own.accuracy, weight: 1, fillOpacity: .08 }).addTo(layers);
-    }
     const points = tripData?.points || [];
-    if (tripId && points.length) {
-      const line = points.map(p => [p.lat, p.lng]); bounds.push(...line);
-      if (line.length > 1) L.polyline(line, { color: '#0057ff', weight: 4 }).addTo(layers);
-      L.circleMarker(line[0], { radius: 7, color: '#166534', fillOpacity: .9 })
-        .bindPopup(node('span', {}, 'Inicio registrado · ' + date(points[0].at))).addTo(layers);
-      L.circleMarker(line[line.length-1], { radius: 7, color: '#0057ff', fillOpacity: .9 })
-        .bindPopup(node('span', {}, 'Último punto · ' + date(points[points.length-1].at))).addTo(layers);
-    }
-    (tripId ? [] : data?.positions || []).forEach(bus => {
-      if (!bus.position) return;
-      const p = bus.position, xy = [p.lat, p.lng]; bounds.push(xy);
-      L.marker(xy, { title: bus.vehicle, icon: L.divIcon({
-        className: 'bus-marker' + (p.stale ? ' stale' : ''), html: '', iconSize: [36, 36],
-      }) }).bindPopup(node('span', {}, bus.route + ' · ' + bus.vehicle + (p.stale ? ' · Señal antigua' : ''))).addTo(layers);
-    });
-    const key = tripId ? 'trip:' + tripId + ':' + Boolean(points.length) :
-      (own ? 'own:' : '') + (data?.positions || []).filter(b => b.position).map(b => b.trip_id).join(',');
+    let bounds;
+    if (tripId) bounds = drawTrack(points);
+    else bounds = [...(own ? drawOwn() : []), ...drawBuses()];
+    const key = boundsKey(points);
     if (bounds.length && key !== fitKey) { map.fitBounds(bounds, { padding: [25, 25], maxZoom: 16 }); fitKey = key; }
   }
 
-  function render() {
+  function renderCharts() {
     const k = data.kpis;
-    $('reports-scope').textContent = 'Últimos 30 días · Solo datos reales. ' +
-      (data.scope === 'driver' ? 'Tus recorridos asignados.' :
-        'Recorridos de las rutas que sigues; no acredita que hayas viajado en el bus.') +
-      (data.truncated ? ' Se incluyen los 1000 recorridos más recientes.' : '');
-    kpis('reports-kpis', [['Completados', k.completed], ['En curso', k.live],
-      ['Distancia en completados', value(k.distance_km, ' km')], ['Duración media', value(k.duration_min, ' min')],
-      ['Puntualidad', value(k.punctuality_pct, '%')], ['Paradas cumplidas', value(k.stops_pct, '%')],
-      ['Incidencias', k.incidents]]);
     const nextChartKey = JSON.stringify([k, data.durations, data.incident_types, data.daily]);
-    if (chartKey !== nextChartKey) {
-      const valuesOpen = $('reports-charts').querySelector('[data-chart=duration] details')?.open;
-      $('reports-charts').replaceChildren(
+    if (chartKey === nextChartKey) return;
+    const valuesOpen = $('reports-charts').querySelector('[data-chart=duration] details')?.open;
+    $('reports-charts').replaceChildren(
       punctuality(k), completion(k), durationChart(),
       chart('Incidencias por tipo', data.incident_types.map(i => [i.name, i.count]), 'No incluye incidencias marcadas como falsas.'),
       chart('Actividad de los últimos 7 días', data.daily.map(d => [d.date.slice(8,10)+'/'+d.date.slice(5,7), d.count]), 'Recorridos iniciados por día.'));
-      if (valuesOpen) {
-        const details = $('reports-charts').querySelector('[data-chart=duration] details');
-        if (details) details.open = true;
-      }
-      chartKey = nextChartKey;
+    const details = $('reports-charts').querySelector('[data-chart=duration] details');
+    if (valuesOpen && details) details.open = true;
+    chartKey = nextChartKey;
+  }
+
+  function busCard(bus) {
+    const p = bus.position;
+    let signal = 'Sin posición GPS registrada';
+    if (p) {
+      const label = p.stale ? 'Señal antigua · ' : 'Última señal · ';
+      signal = label + date(p.at) + ' · ' + value(p.speed, ' km/h') + ' · ' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5);
     }
-    $('reports-buses').replaceChildren(...data.positions.map(bus => {
-      const p = bus.position;
-      return node('div', { class: 'card' }, node('b', {}, bus.route + ' · ' + bus.vehicle), node('small', {},
-        p ? (p.stale ? 'Señal antigua · ' : 'Última señal · ') + date(p.at) + ' · ' + value(p.speed, ' km/h') +
-          ' · ' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) : 'Sin posición GPS registrada'));
-    }));
+    return node('div', { class: 'card' }, node('b', {}, bus.route + ' · ' + bus.vehicle), node('small', {}, signal));
+  }
+
+  function renderBuses() {
+    $('reports-buses').replaceChildren(...data.positions.map(busCard));
     if (!data.positions.length) $('reports-buses').append(node('p', { class: 'muted' }, 'No hay buses en curso en tu alcance.'));
+  }
+
+  function renderSelection() {
     const optionsKey = data.history.map(t => [t.id, t.route, t.date].join(':')).join('|');
     if (optionsKey !== mapOptionsKey) {
       mapOptionsKey = optionsKey;
@@ -222,19 +251,43 @@
     }
     $('reports-map-trip').value = tripId ? String(tripId) : '';
     $('reports-pdf').href = '/flota/reportes.pdf' + (tripId ? '?trip_id=' + tripId : '');
+  }
+
+  function historyCard(trip) {
+    const card = node('button', { class: 'card', type: 'button', 'data-report-trip': String(trip.id) },
+      node('b', {}, trip.route), node('small', {}, date(trip.date) + ' · ' + (STATUS[trip.status] || trip.status)),
+      node('small', {}, trip.vehicle + ' · ' + value(trip.distance, ' km') + ' · ' + value(trip.duration, ' min')),
+      node('small', {}, 'Ver trazado GPS en el mapa'));
+    card.addEventListener('click', () => { openTrip(trip.id); $('reports-map-trip').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+    return card;
+  }
+
+  function renderHistory() {
     const nextHistoryKey = JSON.stringify(data.history);
-    if (historyKey !== nextHistoryKey) {
-      $('reports-history').replaceChildren(...data.history.map(trip => {
-      const card = node('button', { class: 'card', type: 'button', 'data-report-trip': String(trip.id) },
-        node('b', {}, trip.route), node('small', {}, date(trip.date) + ' · ' + (STATUS[trip.status] || trip.status)),
-        node('small', {}, trip.vehicle + ' · ' + value(trip.distance, ' km') + ' · ' + value(trip.duration, ' min')),
-        node('small', {}, 'Ver trazado GPS en el mapa'));
-      card.addEventListener('click', () => { openTrip(trip.id); $('reports-map-trip').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
-      return card;
-    }));
+    if (historyKey === nextHistoryKey) return;
+    $('reports-history').replaceChildren(...data.history.map(historyCard));
     if (!data.history.length) $('reports-history').append(node('p', { class: 'empty' }, 'Aún no hay recorridos reales en este período.'));
-      historyKey = nextHistoryKey;
-    }
+    historyKey = nextHistoryKey;
+  }
+
+  function scopeText() {
+    const scope = data.scope === 'driver' ? 'Tus recorridos asignados.'
+      : 'Recorridos de las rutas que sigues; no acredita que hayas viajado en el bus.';
+    return 'Últimos 30 días · Solo datos reales. ' + scope +
+      (data.truncated ? ' Se incluyen los 1000 recorridos más recientes.' : '');
+  }
+
+  function render() {
+    const k = data.kpis;
+    $('reports-scope').textContent = scopeText();
+    kpis('reports-kpis', [['Completados', k.completed], ['En curso', k.live],
+      ['Distancia en completados', value(k.distance_km, ' km')], ['Duración media', value(k.duration_min, ' min')],
+      ['Puntualidad', value(k.punctuality_pct, '%')], ['Paradas cumplidas', value(k.stops_pct, '%')],
+      ['Incidencias', k.incidents]]);
+    renderCharts();
+    renderBuses();
+    renderSelection();
+    renderHistory();
     drawMap();
   }
 
@@ -252,7 +305,7 @@
         kpis('reports-grafana-kpis', [['Completados', result.kpis.completed],
           ['Distancia', value(result.kpis.distance_km, ' km')], ['Duración media', value(result.kpis.duration_min, ' min')]]);
       }
-    } catch (_) {
+    } catch {
       $('reports-grafana-status').textContent = 'Sin conexión con Grafana. Las cifras anteriores pueden estar desactualizadas.';
       $('reports-grafana-kpis').replaceChildren();
     } finally { grafanaBusy = false; }
@@ -270,7 +323,7 @@
       $('connection').textContent = 'Reportes actualizados ' + date(data.at);
       $('connection').classList.remove('offline');
       grafana();
-    } catch (_) {
+    } catch {
       $('reports-status').textContent = 'Sin conexión. Las cifras visibles pueden estar desactualizadas. Reintenta actualizar.';
       $('connection').textContent = 'Reportes sin conexión'; $('connection').classList.add('offline');
     } finally { loading = false; }

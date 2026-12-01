@@ -165,8 +165,8 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await exigir(`(async () => {
     const llamar = (model, method, args) => fetch('/web/dataset/call_kw', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({jsonrpc: '2.0', params: {model, method, args, kwargs: {}}})}).then((r) => r.json());
-    const base = (await llamar('fleet.recorrido', 'search_read', [[['estado', '=', 'programado'], ['vehicle_id.traccar_tracking_enabled', '=', true], ['fecha_inicio', '>', new Date().toISOString().slice(0, 19).replace('T', ' ')]], ['ruta_id', 'vehicle_id', 'fecha_inicio']])).result[0];
-    const r = await llamar('fleet.recorrido', 'guardar_asignacion', [{ruta_id: base.ruta_id[0], vehicle_id: base.vehicle_id[0], fecha_inicio: base.fecha_inicio}]);
+    const base = (await llamar('fleet.recorrido', 'search_read', [[['estado', '=', 'programado'], ['vehicle_id.traccar_tracking_enabled', '=', true], ['fecha_inicio', '>', new Date().toISOString().slice(0, 19).replace('T', ' ')]], ['ruta_id', 'vehicle_id', 'conductor_id', 'fecha_inicio']])).result[0];
+    const r = await llamar('fleet.recorrido', 'guardar_asignacion', [{ruta_id: base.ruta_id[0], vehicle_id: base.vehicle_id[0], conductor_id: base.conductor_id[0], fecha_inicio: base.fecha_inicio}]);
     return !!r.error && r.error.data.message.includes('ya está asignado'); })()`, 'El servidor aceptó un cruce de horario');
   await clic('.as .fleet_route_item', 'Programado', 1500);
   await clic('.as .fleet_route_summary_actions button', 'Anular', 1000); await foto('07d_asignacion_confirmar');
@@ -296,7 +296,7 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   await entrar('ui_pasajero');
   await ir('/flota/app', 9000); await foto('15_app_inicio');
   await app(`document.querySelectorAll('#followed .card').length === 2`, 'Inicio no muestra las dos rutas seguidas');
-  await reportes('15a_app_reportes');
+  await app(`document.querySelector('.bottom-nav [data-view="reports"]').hidden`, 'El pasajero ve Reportes');
   await clic('.bottom-nav [data-view="explore"]', '', 2000); await foto('15b_app_explorar');
   await app(`document.querySelectorAll('#catalog .card').length >= 3`, 'Explorar no lista las rutas publicadas');
   await js(`(() => { const s = document.getElementById('search'); s.value = 'huachi'; s.dispatchEvent(new Event('input')); })()`);
@@ -331,7 +331,10 @@ if (await js(`document.querySelectorAll('.th_item').length === 0`)) errores.push
   // Conductor: turno, estado del GPS, aviso antes de iniciar sin señal, novedad y cierre.
   await entrar('ui_conductor');
   await ir('/flota/app', 9000); await reportes('19a_conductor_reportes');
-  await clic('.bottom-nav [data-view="shift"]', '', 3000); await foto('19_conductor_turno');
+  // Se vuelve a abrir la app: con un recorrido en curso debe mostrar su seguimiento.
+  if (process.env.UI_EN_VIVO === '1') { await ir('about:blank', 1000); await ir('/flota/app', 9000); }
+  if (process.env.UI_EN_VIVO !== '1') await clic('.bottom-nav [data-view="shift"]', '', 3000);
+  await foto('19_conductor_turno');
   await app(`!document.querySelector('[data-view="home"]')?.offsetParent && !!document.querySelector('${process.env.UI_EN_VIVO === '1' ? '#shift-next .next-panel' : '#shift-list > *'}')`, 'El conductor no ve solo su turno');
   if (process.env.UI_EN_VIVO === '1') {
     // Con un recorrido en marcha la app abre el seguimiento.

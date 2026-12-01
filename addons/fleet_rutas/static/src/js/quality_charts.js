@@ -1,6 +1,25 @@
 /** @odoo-module **/
 import { Component, xml } from "@odoo/owl";
 
+/** Eje vertical de la dispersión: se ajusta a los datos sin pasar del 100 %. */
+function scatterRange(chart, finite) {
+    const percent = chart.yLabel?.includes('%');
+    const floor = Math.floor(Math.min(...finite, percent ? 100 : 0) - .5);
+    const min = Math.max(0, percent ? Math.min(99, floor) : floor);
+    const ceil = Math.max(min + 1, Math.ceil(Math.max(min + 1, ...finite) + .5));
+    return [min, percent ? Math.min(100, ceil) : ceil];
+}
+
+function axisMinimum(chart, finite, columns) {
+    if (columns) return Math.min(0, ...finite);
+    if (chart.unit !== '%') return 0;
+    return Math.max(0, Math.floor((Math.min(100, ...finite) - 1) / 5) * 5);
+}
+
+function axisRange(chart, finite, columns) {
+    return [axisMinimum(chart, finite, columns), chart.max || Math.max(1, Math.ceil(Math.max(0, ...finite) * 1.1))];
+}
+
 export class QualityChart extends Component {
     format(value) { return value === null || value === undefined ? "Sin muestra" : Number(value).toLocaleString("es-EC", {maximumFractionDigits: 1}); }
     choose(row) { const field = row.dimension || this.props.chart.dimension; if (field) this.props.select(field, row.filterKey || row.key); }
@@ -17,18 +36,21 @@ export class QualityChart extends Component {
         const c = this.props.chart, scatter = c.kind === "scatter", columns = ["columns", "combo"].includes(c.kind);
         const finite = c.rows.flatMap(r => scatter ? [r.y] : r.values).filter(Number.isFinite);
         const xs = scatter ? c.rows.map(r => r.x) : [];
-        const percent=scatter&&c.yLabel?.includes('%');
-        const minY=scatter?Math.max(0,Math.min(percent?99:Infinity,Math.floor(Math.min(...finite,percent?100:0)-.5))):columns?Math.min(0,...finite):c.unit==='%'?Math.max(0,Math.floor((Math.min(100,...finite)-1)/5)*5):0;
-        const maxY=scatter?Math.min(percent?100:Infinity,Math.max(minY+1,Math.ceil(Math.max(minY+1,...finite)+.5))):c.max||Math.max(1,Math.ceil(Math.max(0,...finite)*1.1));
+        const [minY, maxY] = scatter ? scatterRange(c, finite) : axisRange(c, finite, columns);
         const minX = scatter && xs.length ? Math.max(0, Math.floor(Math.min(...xs) * .9 / 10) * 10) : 0;
         const maxX = scatter ? Math.max(minX + 10, Math.ceil(Math.max(1, ...xs) * 1.1 / 10) * 10) : 1;
         const right = 634, span = right - 64;
         const x = value => 64 + (value - minX) / (maxX - minX) * span;
         const y = value => 208 - (value - minY) / (maxY - minY) * 174;
+        const position = (r, i) => {
+            if (scatter) return x(r.x);
+            if (columns) return 64 + (i + .5) * groupWidth;
+            return 64 + (c.rows.length === 1 ? span/2 : i * span / (c.rows.length - 1));
+        };
         const groupWidth = span / Math.max(1, c.rows.length);
         const maxSize = Math.max(1, ...c.rows.map(r => r.size || 0));
         const rows = c.rows.map((r, i) => ({...r, short: r.short || r.label, hitX:64+i*groupWidth, hitWidth:groupWidth,
-            px: scatter ? x(r.x) : columns ? 64 + (i + .5) * groupWidth : 64 + (c.rows.length === 1 ? span/2 : i * span / (c.rows.length - 1)),
+            px: position(r, i),
             py: scatter ? y(r.y) : 0, radius: c.id==='route_scatter'?4:2+6.5*Math.sqrt((r.size || 0)/maxSize),
             showLabel: c.rows.length <= 6 || i % Math.ceil(c.rows.length / 5) === 0 || i === c.rows.length - 1,
             bars: columns ? r.values.map((value, s) => ({key: c.series[s].key, value, color: c.series[s].color,

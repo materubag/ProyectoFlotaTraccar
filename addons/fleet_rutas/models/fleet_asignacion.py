@@ -11,6 +11,21 @@ from .fleet_asignacion_reglas import (
     fechas_horario, fin_ocupado, se_solapan)
 from .fleet_tiempo import a_local, a_utc
 
+EL_VEHICULO = 'El vehículo'
+EL_CONDUCTOR = 'El conductor'
+
+
+def _exigir_sin_cruce(aceptados, vehiculo, conductor, inicio, fin):
+    """Dos salidas del mismo horario tampoco pueden compartir vehículo ni conductor."""
+    for otro in aceptados:
+        repetido = None
+        if otro['vehiculo'] == vehiculo:
+            repetido = EL_VEHICULO
+        elif conductor and otro['conductor'] == conductor:
+            repetido = EL_CONDUCTOR
+        if repetido and se_solapan(inicio, fin, otro['inicio'], otro['fin']):
+            raise UserError('%s ya tiene en este horario la salida de las %s.' % (repetido, otro['fila']['hora']))
+
 
 class FleetRecorridoAsignacion(models.Model):
     _inherit = 'fleet.recorrido'
@@ -66,23 +81,15 @@ class FleetRecorridoAsignacion(models.Model):
 
         # Dos asignaciones simultáneas del mismo vehículo se revisan una tras otra.
         self.env.cr.execute('SELECT id FROM fleet_vehicle WHERE id = %s FOR UPDATE', [vehiculo.id])
-        self._comprobar_cruce('vehicle_id', vehiculo, 'El vehículo', inicio, fin, actual, ahora)
+        self._comprobar_cruce('vehicle_id', vehiculo, EL_VEHICULO, inicio, fin, actual, ahora)
         if conductor:
-            self._comprobar_cruce('conductor_id', conductor, 'El conductor', inicio, fin, actual, ahora)
+            self._comprobar_cruce('conductor_id', conductor, EL_CONDUCTOR, inicio, fin, actual, ahora)
         return fin
 
     # ── Horario repetido ─────────────────────────────────────────────────
 
-    @api.model
-    def programar_horario(self, datos, simular=False):
-        """
-        Crea un recorrido por cada salida y día de servicio. Lo que no sea válido no se
-        crea y se informa con su motivo; con ``simular`` solo se informa.
-
-        datos: ruta_id, desde, hasta (AAAA-MM-DD, hora local de la ruta), dias (0 = lunes),
-        excluir (fechas) y salidas [{hora 'HH:MM', vehicle_id, conductor_id}].
-        """
-        self.check_access_rights('create')
+    def _leer_horario(self, datos):
+        """Ruta, fechas de servicio y salidas del horario, ya comprobadas."""
         ruta = self.env['fleet.ruta'].browse(int(datos.get('ruta_id') or 0)).exists()
         try:
             desde = fields.Date.to_date(datos.get('desde') or False)
@@ -97,10 +104,7 @@ class FleetRecorridoAsignacion(models.Model):
             raise UserError('Revise las fechas y las horas del horario.')
         if not ruta or not desde or not hasta or not dias or not salidas:
             raise UserError('Indique la ruta, las fechas, los días y al menos una salida.')
-        if any(not vehiculo for _hora, vehiculo, _conductor in salidas):
-            raise UserError('Cada salida necesita un vehículo.')
-        if not self.env.context.get('sin_conductor') and any(not conductor for _h, _v, conductor in salidas):
-            raise UserError('Cada salida necesita un conductor.')
+        self._exigir_responsables(salidas)
         if hasta < desde or (hasta - desde).days >= HORARIO_MAX_DIAS:
             raise UserError('El periodo debe tener entre 1 y %d días.' % HORARIO_MAX_DIAS)
         if len(salidas) > HORARIO_MAX_SALIDAS:
@@ -108,7 +112,16 @@ class FleetRecorridoAsignacion(models.Model):
         fechas = fechas_horario(desde, hasta, dias, excluidas)
         if len(fechas) * len(salidas) > HORARIO_MAX_RECORRIDOS:
             raise UserError('Son más de %d recorridos: acorte el periodo.' % HORARIO_MAX_RECORRIDOS)
+        return ruta, fechas, salidas
 
+    def _exigir_responsables(self, salidas):
+        if any(not vehiculo for _hora, vehiculo, _conductor in salidas):
+            raise UserError('Cada salida necesita un vehículo.')
+        if not self.env.context.get('sin_conductor') and any(not conductor for _h, _v, conductor in salidas):
+            raise UserError('Cada salida necesita un conductor.')
+
+    def _revisar_salidas(self, ruta, fechas, salidas):
+        """Separa las salidas que se pueden crear de las que no, con su motivo."""
         ahora = fields.Datetime.now()
         aceptados, omitidos = [], []
         for fecha in fechas:
@@ -117,32 +130,43 @@ class FleetRecorridoAsignacion(models.Model):
                 fila = {'fecha': fields.Date.to_string(fecha), 'hora': hora.strftime('%H:%M')}
                 try:
                     fin = self._validar_salida(ruta, vehiculo, conductor, inicio, self.browse(), ahora)
-                    for otro in aceptados:
-                        repetido = ('El vehículo' if otro['vehiculo'] == vehiculo else
-                                    'El conductor' if conductor and otro['conductor'] == conductor else None)
-                        if repetido and se_solapan(inicio, fin, otro['inicio'], otro['fin']):
-                            raise UserError('%s ya tiene en este horario la salida de las %s.'
-                                            % (repetido, otro['fila']['hora']))
+                    _exigir_sin_cruce(aceptados, vehiculo, conductor, inicio, fin)
                 except UserError as exc:
                     motivo = exc.args[0]
                     omitidos.append(dict(fila, motivo=motivo,
-                                         ocupado=motivo.startswith(('El vehículo ya', 'El conductor ya'))))
+                                         ocupado=motivo.startswith((EL_VEHICULO + ' ya', EL_CONDUCTOR + ' ya'))))
                     continue
                 aceptados.append({'fila': fila, 'vehiculo': vehiculo, 'conductor': conductor,
                                   'inicio': inicio, 'fin': fin})
-        serie = False
-        if not simular:
-            if not aceptados:
-                raise UserError('Ninguna salida del horario se puede crear.')
-            cruces = [o for o in omitidos if o['ocupado']]
-            if cruces and not datos.get('solo_libres'):
-                raise UserError('Hay %d salidas en horarios ocupados. Primera: %s %s. %s' % (
-                    len(cruces), cruces[0]['fecha'], cruces[0]['hora'], cruces[0]['motivo']))
-            serie = uuid.uuid4().hex
-            self.create([{
-                'ruta_id': ruta.id, 'vehicle_id': a['vehiculo'].id, 'conductor_id': a['conductor'].id,
-                'fecha_inicio': a['inicio'], 'fecha_fin_estimada': a['fin'], 'serie': serie,
-            } for a in aceptados])
+        return aceptados, omitidos
+
+    def _crear_serie(self, ruta, aceptados, omitidos, solo_libres):
+        if not aceptados:
+            raise UserError('Ninguna salida del horario se puede crear.')
+        cruces = [o for o in omitidos if o['ocupado']]
+        if cruces and not solo_libres:
+            raise UserError('Hay %d salidas en horarios ocupados. Primera: %s %s. %s' % (
+                len(cruces), cruces[0]['fecha'], cruces[0]['hora'], cruces[0]['motivo']))
+        serie = uuid.uuid4().hex
+        self.create([{
+            'ruta_id': ruta.id, 'vehicle_id': a['vehiculo'].id, 'conductor_id': a['conductor'].id,
+            'fecha_inicio': a['inicio'], 'fecha_fin_estimada': a['fin'], 'serie': serie,
+        } for a in aceptados])
+        return serie
+
+    @api.model
+    def programar_horario(self, datos, simular=False):
+        """
+        Crea un recorrido por cada salida y día de servicio. Lo que no sea válido no se
+        crea y se informa con su motivo; con ``simular`` solo se informa.
+
+        datos: ruta_id, desde, hasta (AAAA-MM-DD, hora local de la ruta), dias (0 = lunes),
+        excluir (fechas) y salidas [{hora 'HH:MM', vehicle_id, conductor_id}].
+        """
+        self.check_access_rights('create')
+        ruta, fechas, salidas = self._leer_horario(datos)
+        aceptados, omitidos = self._revisar_salidas(ruta, fechas, salidas)
+        serie = False if simular else self._crear_serie(ruta, aceptados, omitidos, datos.get('solo_libres'))
         return {
             'crear': len(aceptados), 'omitidos': omitidos, 'serie': serie,
             'recorridos': [dict(a['fila'],
@@ -200,6 +224,6 @@ class FleetRecorridoAsignacion(models.Model):
             paradas = r.ruta_id.parada_ids.sorted('secuencia')
             fin = r.fecha_fin_estimada or r.fecha_inicio + timedelta(minutes=duracion_min(
                 r.ruta_id.duracion_estimada_min, paradas.mapped('minutos_desde_salida')))
-            self._comprobar_cruce('vehicle_id', r.vehicle_id, 'El vehículo', r.fecha_inicio, fin, r, ahora)
+            self._comprobar_cruce('vehicle_id', r.vehicle_id, EL_VEHICULO, r.fecha_inicio, fin, r, ahora)
             if r.conductor_id:
-                self._comprobar_cruce('conductor_id', r.conductor_id, 'El conductor', r.fecha_inicio, fin, r, ahora)
+                self._comprobar_cruce('conductor_id', r.conductor_id, EL_CONDUCTOR, r.fecha_inicio, fin, r, ahora)

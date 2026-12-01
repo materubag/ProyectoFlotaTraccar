@@ -88,6 +88,37 @@ DESVIO_MIN_SEGUNDOS = 60
 DESVIO_RETORNOS = 2   # lecturas seguidas dentro que dan por terminado el episodio
 
 
+def _lecturas_por_episodio(muestras):
+    """Índices de las lecturas fuera del corredor, separados por regresos confirmados."""
+    fuera_actual, dentro = [], 0
+    for i, (_momento, fuera) in enumerate(muestras):
+        if fuera:
+            fuera_actual.append(i)
+            dentro = 0
+        elif fuera_actual:
+            dentro += 1
+            if dentro >= DESVIO_RETORNOS:
+                yield fuera_actual
+                fuera_actual = []
+    if fuera_actual:
+        yield fuera_actual
+
+
+def _desvio_confirmado(muestras, indices):
+    """Algún tramo seguido es lo bastante largo, en lecturas o en tiempo."""
+    racha = anterior = indices[0]
+    for i in indices:
+        if i > anterior + 1:
+            racha = i
+        anterior = i
+        largo = i - racha + 1
+        if largo >= DESVIO_MIN_POSICIONES:
+            return True
+        if largo >= 2 and (muestras[i][0] - muestras[racha][0]).total_seconds() >= DESVIO_MIN_SEGUNDOS:
+            return True
+    return False
+
+
 def episodios_desvio(muestras: List[Tuple[datetime, bool]]) -> List[Tuple[int, int]]:
     """
     Agrupa las lecturas fuera del corredor en episodios de desvío confirmados.
@@ -98,30 +129,8 @@ def episodios_desvio(muestras: List[Tuple[datetime, bool]]) -> List[Tuple[int, i
     DESVIO_MIN_POSICIONES lecturas fuera, o al menos dos que abarquen
     DESVIO_MIN_SEGUNDOS. Devuelve los índices (primera, última lectura fuera).
     """
-    episodios = []
-    inicio = fin = racha = None
-    dentro, confirmado = 0, False
-    for i, (momento, fuera) in enumerate(muestras):
-        if fuera:
-            if inicio is None:
-                inicio, confirmado = i, False
-            if racha is None:
-                racha = i
-            fin, dentro = i, 0
-            largo = i - racha + 1
-            if largo >= DESVIO_MIN_POSICIONES or (
-                    largo >= 2 and (momento - muestras[racha][0]).total_seconds() >= DESVIO_MIN_SEGUNDOS):
-                confirmado = True
-        elif inicio is not None:
-            racha = None
-            dentro += 1
-            if dentro >= DESVIO_RETORNOS:
-                if confirmado:
-                    episodios.append((inicio, fin))
-                inicio = None
-    if inicio is not None and confirmado:
-        episodios.append((inicio, fin))
-    return episodios
+    return [(fuera[0], fuera[-1]) for fuera in _lecturas_por_episodio(muestras)
+            if _desvio_confirmado(muestras, fuera)]
 
 
 def distancia_geodesica_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

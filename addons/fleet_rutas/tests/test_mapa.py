@@ -100,30 +100,36 @@ def test_exportar_e_importar_conservan_ruta_y_horarios(web):
     web.rutas.registros.append(Registro(id=2, code='NORTEX'))
     web.enviar(datos)
     resultado = cuerpo(web.c.importar_ruta())
-    assert resultado['status'] == 'ok' and resultado['route_code'] == 'NORTEX-2'
-    assert resultado['schedules_created'] == 2 and len(resultado['schedules_skipped']) == 5
+    assert resultado['status'] == 'ok'
+    assert resultado['route_code'] == 'NORTEX-2'
+    assert resultado['schedules_created'] == 2
+    assert len(resultado['schedules_skipped']) == 5
     paradas = web.env['fleet.parada'].registros
     assert [p.tipo for p in paradas] == ['origen', 'destino']
     nuevos = web.viajes.registros[1:]
-    assert nuevos[0].conductor_id == 3 and nuevos[1].estado == 'programado'
+    assert nuevos[0].conductor_id == 3
+    assert nuevos[1].estado == 'programado'
 
 
 @pytest.mark.parametrize('datos', [
     b'{mal', b'\xff', [], {'format': 'otro'}, {'format': 'fleet-ruta-programacion', 'route': 'x'}])
 def test_importar_rechaza_archivos_invalidos(web, datos):
     web.enviar(datos)
-    assert web.c.importar_ruta().status_code == 400 and len(web.rutas.registros) == 1
+    assert web.c.importar_ruta().status_code == 400
+    assert len(web.rutas.registros) == 1
 
 
 def test_importar_con_un_punto_que_no_es_objeto_no_crea_nada(web):
     web.enviar({'format': 'fleet-ruta-programacion', 'route': {'name': 'Z', 'points': ['x', 'y']}})
-    assert web.c.importar_ruta().status_code == 400 and len(web.rutas.registros) == 1
+    assert web.c.importar_ruta().status_code == 400
+    assert len(web.rutas.registros) == 1
 
 
 @pytest.mark.parametrize('punto', [{'latitud': 99, 'longitud': 0}, {'longitud': 0}])
 def test_importar_con_un_punto_invalido_deshace_la_ruta(web, punto):
     web.enviar({'format': 'fleet-ruta-programacion', 'route': {'name': 'Z', 'points': [punto, punto]}})
-    assert web.c.importar_ruta().status_code == 400 and web.rutas.registros[-1].borrado
+    assert web.c.importar_ruta().status_code == 400
+    assert web.rutas.registros[-1].borrado
 
 
 def formulario(**cambios):
@@ -138,23 +144,28 @@ def test_crear_y_editar_una_ruta(web):
     web.enviar(formulario(corridor=80))
     assert cuerpo(web.c.crear_ruta())['status'] == 'ok'
     nueva = web.rutas.registros[-1]
-    assert nueva.code == 'SUR-2' and nueva.duracion_estimada_min == 45
-    assert nueva.paradas[0]['radio_proximidad_m'] == 80 and nueva.paradas[1]['tipo'] == 'destino'
+    assert nueva.code == 'SUR-2'
+    assert nueva.duracion_estimada_min == 45
+    assert nueva.paradas[0]['radio_proximidad_m'] == 80
+    assert nueva.paradas[1]['tipo'] == 'destino'
     web.ruta.reemplazar_paradas = lambda paradas: None
     web.ruta.invalidate_recordset = lambda campos: None
     web.ruta.trazado_vigente = True
     web.enviar(formulario(route_id=1, name=' ', corridor=50))
     sin_nombre = web.c.crear_ruta()
-    assert sin_nombre.status_code == 400 and 'nombre' in cuerpo(sin_nombre)['message']
+    assert sin_nombre.status_code == 400
+    assert 'nombre' in cuerpo(sin_nombre)['message']
     web.enviar(formulario(route_id=1, name='Norte', corridor=50))
     assert cuerpo(web.c.crear_ruta()) == {'status': 'ok', 'route_id': 1}
-    assert web.ruta.name == 'Norte' and web.ruta.distancia_estimada_km == pytest.approx(1.11, 0.01)
+    assert web.ruta.name == 'Norte'
+    assert web.ruta.distancia_estimada_km == pytest.approx(1.11, 0.01)
 
 
 @pytest.mark.parametrize('tiempos', [[0, 20, 10], [0, 1440], [0, 'x']])
 def test_crear_ruta_exige_tiempos_crecientes(web, tiempos):
     web.enviar(formulario(points=[{'lat': -1.25, 'lng': -78.62, 'minutes': m} for m in tiempos], corridor=50))
-    assert web.c.crear_ruta().status_code == 400 and len(web.rutas.registros) == 1
+    assert web.c.crear_ruta().status_code == 400
+    assert len(web.rutas.registros) == 1
 
 
 @pytest.mark.parametrize('campos,minutos', [
@@ -171,7 +182,8 @@ def test_importar_acepta_archivos_nuevos_y_antiguos(web, campos, minutos):
 def test_importar_rechaza_tiempos_invalidos(web, valor):
     punto = {'latitud': -1.25, 'longitud': -78.62, 'minutos_desde_salida': valor}
     web.enviar({'format': 'fleet-ruta-programacion', 'route': {'name': 'Z', 'points': [punto, punto]}})
-    assert web.c.importar_ruta().status_code == 400 and len(web.rutas.registros) == 1
+    assert web.c.importar_ruta().status_code == 400
+    assert len(web.rutas.registros) == 1
 
 
 def test_crear_ruta_rechaza_datos_invalidos(web):
@@ -189,11 +201,14 @@ def test_crear_ruta_rechaza_datos_invalidos(web):
 
 def test_vehiculos_en_vivo_incluyen_el_recorrido(web):
     vivo = cuerpo(web.c.vehiculos_vivos())['vehicles'][0]
-    assert vivo['marker_color'] == '#714b67' and vivo['speed'] == 12
+    assert vivo['marker_color'] == '#714b67'
+    assert vivo['speed'] == 12
     viaje = vivo['active_trip']
-    assert viaje['stops'][0]['visited'] and viaje['pending_incidents'] == 1
+    assert viaje['stops'][0]['visited']
+    assert viaje['pending_incidents'] == 1
     assert viaje['incidents'][0] == {'lat': -1.25, 'lng': -78.62, 'type': 'Retraso', 'text': ''}
-    assert viaje['trail'] == [[-1.25, -78.62]] and viaje['approximate']
+    assert viaje['trail'] == [[-1.25, -78.62]]
+    assert viaje['approximate']
 
 
 def test_asignar_ruta_reutiliza_el_recorrido_en_curso(web):
@@ -233,14 +248,17 @@ def test_asignar_ruta_valida_la_solicitud(web):
 
 def test_paginas_html_escapan_los_datos(web):
     for pagina in (web.c.mapa_vivo(), web.c.nueva_ruta(), web.c.repeticion(5), web.c.mapa(5, embed='1')):
-        assert pagina.status_code == 200 and 'Norte <x>' not in pagina.data
+        assert pagina.status_code == 200
+        assert 'Norte <x>' not in pagina.data
     assert 'SIMULADO' in web.c.mapa(5).data
-    assert web.c.mapa(404) == 'no encontrado' and web.c.repeticion(404) == 'no encontrado'
+    assert web.c.mapa(404) == 'no encontrado'
+    assert web.c.repeticion(404) == 'no encontrado'
 
 
 def test_datos_de_la_repeticion(web):
     datos = cuerpo(web.c.repeticion_datos(5, date_from='2026-11-29T00:00', date_to=False))
-    assert datos['status'] == 'ok' and datos['vehicle'] == 'Bus 1'
+    assert datos['status'] == 'ok'
+    assert datos['vehicle'] == 'Bus 1'
     assert web.c.repeticion_datos(404).status_code == 404
 
 
@@ -258,8 +276,10 @@ def test_estado_de_la_conexion(web, monkeypatch):
         user=web.env.user)
     pantalla = modelo(conexion.FleetTraccarConexion, env)
     estado = pantalla.estado_conexion()
-    assert estado['devices'] == 3 and [a['state'] for a in estado['attention']] == ['eliminado', 'stale']
-    assert estado['paths']['reenvio']['hour'] == 1 and estado['paths']['consulta']['last'] is False
+    assert estado['devices'] == 3
+    assert [a['state'] for a in estado['attention']] == ['eliminado', 'stale']
+    assert estado['paths']['reenvio']['hour'] == 1
+    assert estado['paths']['consulta']['last'] is False
     web.env.user.has_group = lambda g: False
     with pytest.raises(doble.AccessError):
         pantalla.estado_conexion()

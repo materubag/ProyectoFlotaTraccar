@@ -81,8 +81,9 @@ def test_solo_pasajeros_siguen_rutas(importar):
     m = importar('models.fleet_mobile')
     pasajero, otro = Registro(id=1, has_group=lambda g: True), Registro(id=2, has_group=lambda g: False)
     m.FleetMobileRuta._check_mobile_assignees([Registro(id=1, mobile_user_ids=[pasajero])])
+    entrada = [Registro(id=1, mobile_user_ids=[otro])]
     with pytest.raises(doble.ValidationError):
-        m.FleetMobileRuta._check_mobile_assignees([Registro(id=1, mobile_user_ids=[otro])])
+        m.FleetMobileRuta._check_mobile_assignees(entrada)
 
 
 def test_claves_web_push_solo_por_el_administrador_y_una_vez(importar, monkeypatch):
@@ -166,7 +167,9 @@ def test_cumplimiento_de_parada(importar, cumplida, retraso, estado, puntual):
     m.FleetCumplimientoParada._compute_puntual([control])
     m.FleetCumplimientoParada._compute_display_name([control])
     m.FleetCumplimientoParada._compute_hora_programada([control])
-    assert control.puntual is puntual and control.display_name == 'Parque (Viaje)' and control.hora_programada is False
+    assert control.puntual is puntual
+    assert control.display_name == 'Parque (Viaje)'
+    assert control.hora_programada is False
     recorrido.fecha_inicio = doble._Datetime.fijo
     m.FleetCumplimientoParada._compute_hora_programada([control])
     assert control.hora_programada == 'hora'

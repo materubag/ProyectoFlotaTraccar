@@ -22,7 +22,8 @@ def function(path, name, namespace=None):
     fn.decorator_list = []
     scope = {'urlsplit': urlsplit, 'Forbidden': Denied, 'BadRequest': Denied, 'json': json}
     scope.update(namespace or {})
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[])), '<mobile>', 'exec'), scope)
+    constants = [n for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant)]
+    exec(compile(ast.fix_missing_locations(ast.Module(body=constants + [fn], type_ignores=[])), '<mobile>', 'exec'), scope)
     return scope[name]
 
 
@@ -71,7 +72,8 @@ def test_app_service_methods_cannot_be_called_by_rpc():
     tree = ast.parse((ROOT / 'models/fleet_mobile_app.py').read_text(encoding='utf-8'))
     methods = [n.name for c in tree.body if isinstance(c, ast.ClassDef)
                for n in c.body if isinstance(n, ast.FunctionDef)]
-    assert methods and all(name.startswith('_') for name in methods)
+    assert methods
+    assert all(name.startswith('_') for name in methods)
 
 
 @pytest.mark.parametrize('name', ['state', 'route_detail', 'follow', 'stop', 'history', 'track', 'push',
@@ -110,8 +112,9 @@ def test_temporary_password_only_allows_changing_it():
     scope = {'request': SimpleNamespace(env=SimpleNamespace(user=user))}
     scope['_role'] = function('controllers/mobile.py', '_role', scope)
     for name in ('mobile_user', 'app_user'):
+        accion = function('controllers/mobile.py', name, scope)
         with pytest.raises(Denied):
-            function('controllers/mobile.py', name, scope)()
+            accion()
     assert function('controllers/mobile.py', 'account_user', scope)() is user
 
 

@@ -9,6 +9,8 @@ from odoo.exceptions import AccessError, UserError
 
 from .fleet_alta_reglas import ArchivoInvalido, celda_segura, clave_temporal, enlace_traccar, leer_cuentas
 
+GRUPO_ADMIN = 'fleet_rutas.group_fleet_admin'
+
 GRUPOS = {'rider': 'fleet_rutas.group_mobile_user', 'driver': 'fleet_rutas.group_mobile_driver'}
 
 
@@ -21,9 +23,9 @@ class FleetVehicleQr(models.Model):
     imagen_ficha = fields.Image(compute='_compute_imagen_ficha')
     traccar_config_url = fields.Char(
         string='Enlace de configuración', compute='_compute_traccar_qr',
-        groups='fleet_rutas.group_fleet_admin')
+        groups=GRUPO_ADMIN)
     traccar_qr = fields.Binary(
-        string='Código QR', compute='_compute_traccar_qr', groups='fleet_rutas.group_fleet_admin')
+        string='Código QR', compute='_compute_traccar_qr', groups=GRUPO_ADMIN)
 
     @api.depends('foto_128', 'model_id.image_128')
     def _compute_imagen_ficha(self):
@@ -47,7 +49,7 @@ class FleetVehicleQr(models.Model):
 
     def action_qr_traccar(self):
         self.ensure_one()
-        if not self.env.user.has_group('fleet_rutas.group_fleet_admin'):
+        if not self.env.user.has_group(GRUPO_ADMIN):
             raise AccessError('Solo el administrador de Flota puede configurar dispositivos.')
         if not self.traccar_unique_id:
             raise UserError('El vehículo no tiene identificador de dispositivo Traccar.')
@@ -108,7 +110,7 @@ class FleetImportarCuentas(models.TransientModel):
         except (ArchivoInvalido, csv.Error) as exc:
             raise UserError(str(exc))
         # Ya se comprobó que es administrador del sistema: crear la cuenta crea también su contacto.
-        Usuarios = self.env['res.users'].sudo().with_context(no_reset_password=True, active_test=False)
+        usuarios = self.env['res.users'].sudo().with_context(no_reset_password=True, active_test=False)
         salida = io.StringIO()
         escritor = csv.writer(salida)
         escritor.writerow(['linea', 'nombre', 'correo', 'rol', 'contraseña temporal', 'resultado'])
@@ -116,12 +118,12 @@ class FleetImportarCuentas(models.TransientModel):
         for fila in filas:
             clave, estado = '', fila['error']
             if not estado:
-                if Usuarios.search_count([('login', '=ilike', fila['correo'].replace('_', r'\_').replace('%', r'\%'))]):
+                if usuarios.search_count([('login', '=ilike', fila['correo'].replace('_', r'\_').replace('%', r'\%'))]):
                     # Una cuenta existente nunca se modifica: evita cambiar permisos o contraseñas.
                     estado = 'Ya existía; no se modificó'
                 else:
                     clave = clave_temporal()
-                    Usuarios.create({
+                    usuarios.create({
                         'name': fila['nombre'], 'login': fila['correo'], 'email': fila['correo'],
                         'password': clave, 'tz': 'America/Guayaquil', 'app_cambiar_clave': True,
                         'groups_id': [(6, 0, [self.env.ref('base.group_portal').id,

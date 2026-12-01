@@ -45,8 +45,10 @@ def test_cada_codigo_http_tiene_su_error(servicio, codigo, error):
 @pytest.mark.parametrize('verbo', ['get', 'post'])
 def test_fallos_de_red_se_traducen(servicio, excepcion, texto, verbo):
     getattr(servicio.session, verbo).side_effect = excepcion
+    llamar, argumentos = ((servicio._get, ('x',)) if verbo == 'get'
+                          else (servicio._post, ('x', {})))
     with pytest.raises(TraccarAPIError, match=texto):
-        servicio._get('x') if verbo == 'get' else servicio._post('x', {})
+        llamar(*argumentos)
 
 
 def test_prueba_de_conexion(servicio):
@@ -102,9 +104,11 @@ def test_historial_valida_y_ordena(servicio):
     servicio.session.get.return_value = respuesta(cuerpo=[
         {'fixTime': '2026-11-01T10:05:00Z'}, {'deviceTime': '2026-11-01T10:01:00Z'}])
     filas = servicio.get_position_history(7, inicio, fin, max_records=1)
-    assert list(filas[0]) == ['deviceTime'] and len(filas) == 2
+    assert list(filas[0]) == ['deviceTime']
+    assert len(filas) == 2
     parametros = servicio.session.get.call_args.kwargs['params']
-    assert parametros['from'] == '2026-11-01T10:00:00.000Z' and parametros['deviceId'] == 7
+    assert parametros['from'] == '2026-11-01T10:00:00.000Z'
+    assert parametros['deviceId'] == 7
     servicio.session.get.return_value = respuesta(cuerpo={})
     assert servicio.get_position_history(7, inicio, fin) == []
     servicio.session.get.return_value = respuesta(502)

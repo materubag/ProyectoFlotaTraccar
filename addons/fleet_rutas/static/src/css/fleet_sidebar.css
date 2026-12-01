@@ -37,9 +37,9 @@ body.tb_mini .tb_caret { width:0; margin:0; opacity:0; }
 .tb_veil { display:none; }
 body.o_web_client.o_trazabus > .o_action_manager { margin-left:var(--tb-width); transition:margin-left .34s var(--tb-ease); min-width:0; }
 body.o_trazabus .o_progressbar .o_progress > div:not(.o_progress_exceed) { background-color:var(--bl,#0057ff) !important; }
-body.o_trazabus .o_main_navbar { padding-left:50px !important; }
 /* Cabecera: marca, cambio de aplicación, avisos y usuario; la navegación va a la izquierda. */
 body.o_trazabus .o_main_navbar {
+  padding-left: 50px !important;
   background: #fff !important; border-bottom: 1px solid #dde3ee !important;
 }
 body.o_trazabus .o_main_navbar .o_menu_sections { display: none !important; }
