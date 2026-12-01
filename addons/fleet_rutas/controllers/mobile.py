@@ -118,23 +118,23 @@ class FleetMobile(http.Controller):
 
     @http.route('/flota/api/reports', auth='user', type='http', methods=['GET'])
     def reports(self, **kw):
-        user = app_user()
+        user = driver_user()
         return json_response(request.env['fleet.mobile.reports'].sudo()._report(user))
 
     @http.route('/flota/api/reports/grafana', auth='user', type='http', methods=['GET'])
     def reports_grafana(self, **kw):
-        user = app_user()
+        user = driver_user()
         return json_response(request.env['fleet.mobile.reports'].sudo()._grafana(user))
 
     @http.route('/flota/api/reports/trip/<int:trip_id>', auth='user', type='http', methods=['GET'])
     def reports_trip(self, trip_id, **kw):
-        user = app_user()
+        user = driver_user()
         data = request.env['fleet.mobile.reports'].sudo()._trip(user, trip_id)
         return json_response(data) if data else request.not_found()
 
     @http.route('/flota/reportes.pdf', auth='user', type='http', methods=['GET'])
     def reports_download(self, trip_id=None, **kw):
-        user = app_user()
+        user = driver_user()
         reports = request.env['fleet.mobile.reports'].sudo()
         data = reports._report(user)
         selected = data['history'][0]['id'] if data['history'] else None

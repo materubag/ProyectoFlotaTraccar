@@ -35,7 +35,12 @@
         <field name="arch" type="xml">
             <xpath expr="//page[@name='traccar_gps_tracking']" position="inside">
                 <button name="action_qr_traccar" type="object" string="Código QR para Traccar Client"
-                        class="btn-primary" icon="fa-qrcode" groups="fleet_rutas.group_fleet_admin"/>
+                        class="btn-primary" icon="fa-qrcode" groups="fleet_rutas.group_fleet_admin"
+                        attrs="{'invisible': [('traccar_unique_id', '=', False)]}"/>
+                <div class="text-muted" groups="fleet_rutas.group_fleet_admin"
+                     attrs="{'invisible': [('traccar_unique_id', '!=', False)]}">
+                    Para generar el código QR de Traccar Client, escriba el identificador único del dispositivo.
+                </div>
             </xpath>
         </field>
     </record>

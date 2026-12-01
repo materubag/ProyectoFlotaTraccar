@@ -475,7 +475,7 @@
       VIEWS.forEach(v => { $(v).hidden = v !== 'account'; });
       return;
     }
-    if (location.hash === '#reports') show('reports');
+    if (driver && location.hash === '#reports') show('reports');
     else if (driver && (!rider || location.hash !== '#alerts')) show('shift');
     else if (location.hash === '#alerts') show('alerts');
     refresh();

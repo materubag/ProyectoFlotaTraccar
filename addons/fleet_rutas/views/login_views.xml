@@ -14,4 +14,11 @@
             <div style="margin-top: 4px; font-size: 28px; font-weight: 700; color: #385072;">Traza bus</div>
         </xpath>
     </template>
+
+    <!-- Odoo 16 solo declara la etiqueta antigua y el navegador avisa en la consola. -->
+    <template id="webclient_mobile_capable" inherit_id="web.webclient_bootstrap" name="Etiqueta de aplicación web">
+        <xpath expr="//meta[@name='apple-mobile-web-app-capable']" position="after">
+            <meta name="mobile-web-app-capable" content="yes"/>
+        </xpath>
+    </template>
 </odoo>

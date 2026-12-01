@@ -24,7 +24,7 @@
                 <field name="timestamp" string="Fecha/Hora"/>
                 <field name="tipo" string="Tipo" widget="badge"/>
                 <field name="ruta_nombre" string="Ruta"/>
-                <field name="placa" string="Placa"/>
+                <field name="placa" string="Vehículo"/>
                 <field name="parada_id" string="Parada" optional="show"/>
                 <field name="severidad" string="Severidad" widget="badge"
                        decoration-danger="severidad in ('alta', 'critica')"

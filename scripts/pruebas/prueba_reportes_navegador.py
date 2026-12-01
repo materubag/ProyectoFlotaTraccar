@@ -12,7 +12,7 @@ errors = []
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe', headless=True)
-    for role in ('rider', 'driver'):
+    for role in ('driver',):
         for width in (390, 1280):
             context = browser.new_context(viewport={'width': width, 'height': 844}, locale='es-EC',
                                           permissions=['geolocation'], geolocation={'latitude': -1.251, 'longitude': -78.62},
@@ -105,4 +105,4 @@ with sync_playwright() as p:
             context.close()
     browser.close()
 assert not errors, errors
-print('PASS: rider/driver, mobile/desktop, charts, KPIs, private location, PDF link, Grafana fallback and offline states')
+print('PASS: driver, mobile/desktop, charts, KPIs, private location, PDF link, Grafana fallback and offline states')

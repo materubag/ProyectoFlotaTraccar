@@ -10,7 +10,6 @@
 .o_fleet_rutas_dashboard .analytics_bi .analytics_header_sub { font-size:12px; color:var(--mu); }
 .o_fleet_rutas_dashboard .analytics_bi .analytics_commands { margin-left:auto; display:flex; flex-wrap:wrap; gap:6px; }
 .o_fleet_rutas_dashboard .analytics_bi .analytics_commands .btn { display:inline-flex; align-items:center; gap:7px; height:34px; min-height:34px; font-size:12px; padding:6px 10px; border-radius:0 !important; }
-.o_fleet_rutas_dashboard .analytics_bi .analytics_icon { width:34px; justify-content:center; }
 .o_fleet_rutas_dashboard .analytics_bi .analytics_selection { display:flex; gap:8px; align-items:center; color:var(--mu); font-size:12px; margin:12px 0; }
 .o_fleet_rutas_dashboard .analytics_bi .analytics_selection_text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .o_fleet_rutas_dashboard .analytics_bi .pill { flex:none; background:var(--bls); color:var(--bl); padding:4px 9px; font-size:11px; border-radius:12px !important; }

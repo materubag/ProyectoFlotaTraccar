@@ -413,6 +413,7 @@ class Entorno(dict):
         super().__init__(tablas or {})
         self.user, self.referencias, self.cr = user, referencias or {}, cr or Cursor()
         self.context = {}
+        self.su = False
 
     def ref(self, xmlid, raise_if_not_found=True):
         return self.referencias[xmlid]

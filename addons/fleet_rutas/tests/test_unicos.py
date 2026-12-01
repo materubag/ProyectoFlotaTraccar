@@ -63,3 +63,34 @@ def test_el_conductor_no_se_guarda_en_el_vehiculo(unicos, monkeypatch):
     datos = {'license_plate': 'PBA-1', 'driver_id': 7, 'future_driver_id': 8}
     assert vehiculo.write(datos) == {'license_plate': 'PBA-1'}
     assert vehiculo.create([datos]) == [{'license_plate': 'PBA-1'}]
+
+
+@pytest.mark.parametrize('placa, valida', [
+    ('ABC-1234', True), ('PBA-0001', True), ('=A', False), ('ABC1234', False), ('ABC-123', False),
+    ('AB-1234', False), ('ABCD-1234', False), ('ABC-12345', False), ('abc-1234', False), (False, True),
+])
+def test_placa_en_formato_ecuatoriano(unicos, placa, valida):
+    vehiculo = unicos.FleetVehicleUnico
+    registros = [Registro(id=1, license_plate=placa)]
+
+    class Vehiculos(list):
+        env = Entorno()
+
+    if valida:
+        vehiculo._check_formato_placa(Vehiculos(registros))
+    else:
+        with pytest.raises(doble.ValidationError, match='ABC-1234'):
+            vehiculo._check_formato_placa(Vehiculos(registros))
+
+
+def test_los_procesos_internos_conservan_su_identificador(unicos):
+    class Vehiculos(list):
+        env = Entorno()
+
+    Vehiculos.env.su = True
+    unicos.FleetVehicleUnico._check_formato_placa(Vehiculos([Registro(id=1, license_plate='DEMO-UTA-01')]))
+
+
+def test_la_placa_se_pasa_a_mayusculas(unicos):
+    assert unicos.mayusculas({'license_plate': ' abc-1234 '}) == {'license_plate': 'ABC-1234'}
+    assert unicos.mayusculas({'license_plate': False}) == {'license_plate': False}

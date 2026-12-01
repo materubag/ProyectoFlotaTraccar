@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#385072"><meta name="csrf-token" content="__CSRF__"><meta name="roles" content="__ROLES__"><meta name="password-pending" content="__PENDING__">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Traza bus">
   <title>Traza bus</title>
@@ -181,7 +182,7 @@
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Secciones">
-    <button type="button" data-view="reports"><i class="fa fa-bar-chart" aria-hidden="true"></i><span>Reportes</span></button>
+    <button type="button" data-view="reports" data-role="driver" hidden><i class="fa fa-bar-chart" aria-hidden="true"></i><span>Reportes</span></button>
     <button type="button" data-view="shift" data-role="driver" hidden><i class="fa fa-calendar-check-o" aria-hidden="true"></i><span>Mi turno</span></button>
     <button type="button" data-view="live" data-role="driver" hidden><i class="fa fa-location-arrow" aria-hidden="true"></i><span>Seguimiento</span></button>
     <button type="button" data-view="week" data-role="driver" hidden><i class="fa fa-calendar" aria-hidden="true"></i><span>Horario</span></button>

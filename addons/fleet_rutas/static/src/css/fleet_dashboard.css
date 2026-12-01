@@ -1652,6 +1652,13 @@ i.o_facet_remove:hover {
     color: var(--tx, #385072);
 }
 
+/* Pestañas de las fichas: su franja debe medir lo mismo que el margen de la hoja (28 px);
+   la medida de Odoo (32 px) sobresalía y tapaba el borde izquierdo. */
+.o_form_view .o_form_sheet .o_notebook {
+    --notebook-margin-x: -28px !important;
+    --notebook-padding-x: 28px !important;
+}
+
 /* ── MODAL DE PERSONALIZACIÓN DE COLORES Y TEMA ────────────────────────── */
 .o_fleet_rutas_dashboard .uta-theme-backdrop {
     position: fixed;
@@ -1809,7 +1816,6 @@ i.o_facet_remove:hover {
 /* Acciones del Resumen: a la derecha de los filtros, igual que en los demás tableros. */
 .o_fleet_rutas_dashboard .fleet_commands{margin-left:auto;display:flex;gap:6px;}
 .o_fleet_rutas_dashboard .fleet_commands .btn{display:inline-flex;align-items:center;gap:7px;height:34px;min-height:34px;font-size:12px;padding:6px 10px;border-radius:0 !important;}
-.o_fleet_rutas_dashboard .fleet_commands .fleet_refresh{width:34px;justify-content:center;}
 
 .o_fleet_rutas_dashboard .fleet_metrics_table td{font-size:12px;line-height:15px;}
 .o_fleet_rutas_dashboard .fleet_cell_text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}

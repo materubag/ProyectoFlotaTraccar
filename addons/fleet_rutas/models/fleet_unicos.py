@@ -24,6 +24,16 @@ UNICOS_RUTA = {
 }
 # El conductor se elige en cada recorrido, no en la ficha del vehículo.
 CONDUCTOR_VEHICULO = ('driver_id', 'future_driver_id', 'next_assignation_date')
+# Placa ecuatoriana: tres letras, guion y cuatro números.
+PLACA_ECUADOR = re.compile(r'[A-Z]{3}-[0-9]{4}')
+FORMATO_PLACA = 'La placa debe tener tres letras mayúsculas, un guion y cuatro números (ABC-1234).'
+
+
+def mayusculas(valores):
+    """La placa se guarda en mayúsculas y sin espacios sobrantes."""
+    if isinstance(valores.get('license_plate'), str):
+        return dict(valores, license_plate=valores['license_plate'].strip().upper())
+    return valores
 
 
 def clave(valor, identificador=False):
@@ -75,8 +85,22 @@ class FleetVehicleUnico(models.Model):
         # El ID de dispositivo ya lo comprueba fleet_traccar.
         _exigir(self, UNICOS_VEHICULO, ('license_plate', 'vin_sn', 'traccar_unique_id'))
 
+    @api.constrains('license_plate')
+    def _check_formato_placa(self):
+        # Los procesos internos (sincronización con Traccar, datos de demostración) usan el
+        # superusuario y conservan sus identificadores; se exige a lo que escriben las personas.
+        if self.env.su:
+            return
+        for vehiculo in self:
+            if vehiculo.license_plate and not PLACA_ECUADOR.fullmatch(vehiculo.license_plate):
+                raise ValidationError(FORMATO_PLACA)
+
     @api.onchange('license_plate')
     def _onchange_placa(self):
+        if self.license_plate:
+            self.license_plate = self.license_plate.strip().upper()
+            if not PLACA_ECUADOR.fullmatch(self.license_plate):
+                return {'warning': {'title': 'Placa no válida', 'message': FORMATO_PLACA}}
         return _avisar(self, {'license_plate': UNICOS_VEHICULO['license_plate']})
 
     @api.onchange('vin_sn')
@@ -90,10 +114,11 @@ class FleetVehicleUnico(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         return super().create([
-            {k: v for k, v in valores.items() if k not in CONDUCTOR_VEHICULO} for valores in vals_list])
+            mayusculas({k: v for k, v in valores.items() if k not in CONDUCTOR_VEHICULO})
+            for valores in vals_list])
 
     def write(self, vals):
-        return super().write({k: v for k, v in vals.items() if k not in CONDUCTOR_VEHICULO})
+        return super().write(mayusculas({k: v for k, v in vals.items() if k not in CONDUCTOR_VEHICULO}))
 
     def copy(self, default=None):
         # La copia nace sin los datos que identifican al vehículo original.

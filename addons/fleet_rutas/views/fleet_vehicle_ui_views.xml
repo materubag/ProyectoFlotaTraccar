@@ -9,6 +9,11 @@
                 <attribute name="string">Dispositivo Traccar</attribute>
                 <attribute name="attrs">{}</attribute>
             </xpath>
+            <!-- Visible siempre: sin identificador no se puede generar el código QR. -->
+            <xpath expr="//field[@name='traccar_unique_id']" position="attributes">
+                <attribute name="attrs">{}</attribute>
+                <attribute name="placeholder">El mismo que en Traccar Client</attribute>
+            </xpath>
             <xpath expr="//page[@name='traccar_gps_tracking']" position="attributes">
                 <attribute name="string">Dispositivo y última posición</attribute>
             </xpath>
@@ -164,6 +169,10 @@
                 <attribute name="attrs">{}</attribute>
             </xpath>
             <xpath expr="//div[hasclass('oe_chatter')]" position="replace" />
+            <xpath expr="//field[@name='license_plate']" position="attributes">
+                <attribute name="placeholder">ABC-1234</attribute>
+                <attribute name="widget">fleet_placa</attribute>
+            </xpath>
             <xpath expr="//label[@for='license_plate']" position="attributes">
                 <attribute name="string">Placa</attribute>
             </xpath>

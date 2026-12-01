@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Fleet Rutas — Sistema de Monitoreo de Rutas Universitarias',
-    'version': '16.0.2.6.3',
+    'version': '16.0.2.6.9',
     'category': 'Fleet',
     'summary': 'Monitoreo y evaluación de rutas de transporte universitario con métricas ISO/IEC 25010',
     'description': """
@@ -59,6 +59,8 @@ Características implementadas:
             'fleet_rutas/static/src/js/theme_service.js',
             'fleet_rutas/static/src/js/color_picker_field.js',
             'fleet_rutas/static/src/js/fleet_ui_fields.js',
+            'fleet_rutas/static/src/js/plate_logic.js',
+            'fleet_rutas/static/src/js/plate_field.js',
             'fleet_rutas/static/src/js/dashboard_metrics.js',
             'fleet_rutas/static/src/css/trip_history.css',
             'fleet_rutas/static/src/js/history_logic.js',

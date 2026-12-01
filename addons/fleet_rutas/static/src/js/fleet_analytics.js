@@ -220,7 +220,6 @@ FleetAnalytics.template=xml`
   <div class="analytics_header_sub"><t t-esc="analysis.origin==='simulado'?'Datos simulados':analysis.origin==='todos'?'Datos reales y simulados':'Datos reales'"/><t t-if="props.data.updated"> · lectura <t t-esc="props.data.updated"/></t></div>
   <div class="analytics_commands">
    <button class="btn s" t-on-click="()=>state.filtersOpen=!state.filtersOpen" t-att-aria-expanded="state.filtersOpen?'true':'false'" aria-controls="analytics_filters"><i class="fa fa-sliders" aria-hidden="true"/> Filtros <b t-if="filterCount" t-esc="filterCount"/></button>
-   <button class="btn s analytics_icon" aria-label="Actualizar datos" title="Actualizar datos" t-on-click="()=>props.onRefresh()"><i class="fa fa-refresh" aria-hidden="true"/></button>
    <button class="btn p" t-on-click="exportPdf" t-att-disabled="state.busy" aria-label="Descargar gráficos en PDF" title="Descargar gráficos en PDF"><i class="fa fa-download" aria-hidden="true"/> <t t-esc="state.busy?'…':'Exportar PDF'"/></button>
   </div>
  </div>

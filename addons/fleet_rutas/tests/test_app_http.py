@@ -233,3 +233,14 @@ def test_panel_web_y_portada_segun_el_rol(app, monkeypatch):
     assert inicio.web_client() == 'panel'
     app.peticion.session.uid = None
     assert inicio.web_client() == 'panel' and inicio.index() == 'portada'
+
+
+@pytest.mark.parametrize('llamada', [
+    lambda c: c.reports(), lambda c: c.reports_grafana(), lambda c: c.reports_trip(3),
+    lambda c: c.reports_download()])
+def test_un_pasajero_no_accede_a_los_reportes(app, llamada):
+    app.grupos.discard(CONDUCTOR)
+    with pytest.raises(app.m.Forbidden):
+        llamada(app.c)
+    assert not app.servicios['fleet.mobile.reports'].llamadas
+

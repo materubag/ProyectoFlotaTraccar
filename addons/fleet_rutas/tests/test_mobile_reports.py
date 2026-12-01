@@ -63,7 +63,7 @@ def test_report_endpoints_check_role_before_access(name):
     tree = ast.parse((ROOT / 'controllers/mobile.py').read_text(encoding='utf-8'))
     fn = next(n for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body
               if isinstance(n, ast.FunctionDef) and n.name == name)
-    assert ast.unparse(fn.body[0]) == 'user = app_user()'
+    assert ast.unparse(fn.body[0]) == 'user = driver_user()'
 
 
 def test_foreign_trip_does_not_query_any_gps_data():

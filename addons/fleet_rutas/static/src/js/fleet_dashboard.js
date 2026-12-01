@@ -31,7 +31,7 @@ const SECTIONS = [
   { id: "calidad", label: "Calidad e integración" },
 ];
 /** El historial para análisis es voluminoso: se relee cada minuto, no cada cinco segundos. */
-const ANALYSIS_REFRESH = 60000;
+const ANALYSIS_REFRESH = 15000;
 const METRICS = [
   [
     "Cumplimiento de rutas",
@@ -382,10 +382,6 @@ class FleetRutasDashboard extends Component {
   setSection(id) {
     this.state.section = id;
     this.save();
-    return this.reload();
-  }
-  refreshAnalysis() {
-    this.analysisAt = 0;
     return this.reload();
   }
   async loadData() {
@@ -825,8 +821,7 @@ FleetRutasDashboard.template = xml/* xml */`
               t-on-click="() => this.setSection(s.id)" t-esc="s.label" />
     </div>
     <t t-if="analysisOpen">
-      <FleetAnalytics t-if="state.analysis" data="state.analysis" section="state.section"
-                      onRefresh.bind="refreshAnalysis" />
+      <FleetAnalytics t-if="state.analysis" data="state.analysis" section="state.section" />
       <p t-elif="!state.error" role="status">Preparando el análisis…</p>
     </t>
     <t t-if="state.tab==='panel' &amp;&amp; state.section === 'resumen'">
@@ -852,8 +847,6 @@ FleetRutasDashboard.template = xml/* xml */`
         </label>
         <span class="lb"><t t-esc="d.summary.trips" /> recorridos · <t t-esc="d.summary.measured" /> medidos<t t-if="state.updated"> · lectura <t t-esc="state.updated" /></t></span>
         <div class="fleet_commands">
-          <button type="button" class="btn s fleet_refresh" aria-label="Actualizar datos" title="Actualizar datos"
-                  t-on-click="loadData" t-att-disabled="inFlight"><i class="fa fa-refresh" aria-hidden="true" /></button>
           <button type="button" class="btn p fleet_summary_pdf" t-on-click="exportSummary"
                   t-att-disabled="state.exporting or state.loading" title="Descargar el resumen en PDF">
             <i class="fa fa-download" aria-hidden="true" /> <t t-esc="state.exporting ? 'Generando…' : 'Exportar PDF'" /></button>
