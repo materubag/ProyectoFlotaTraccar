@@ -2,6 +2,8 @@
 
 Aplicación móvil PWA, roles de acceso y configuración de notificaciones: [docs/APLICACION_MOVIL.md](docs/APLICACION_MOVIL.md).
 
+Despliegue automático en el servidor desde `develop`: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+
 Grafana se abre en **Flota → Dashboard Grafana** y requiere iniciar sesión en Grafana
 con una cuenta autorizada. El administrador puede crear cuentas con rol Viewer para consulta;
 el registro público y el acceso anónimo están deshabilitados. La sesión de Odoo es independiente.
