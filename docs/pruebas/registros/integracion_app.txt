@@ -1,0 +1,108 @@
+
+id    ok esperado                                                       obtenido                                                       caso
+--    -- --------                                                       --------                                                       ----
+E1  True {True, True, $null}                                            {True, True, $null}                                            Ve las rutas publicadas y no las ocultas
+E2  True {False, 0, 0}                                                  {False, 0, 0}                                                  Al inicio no sigue ninguna ni recibe vehículos o avisos
+E3  True {1, True}                                                      {1, True}                                                      Indica recorridos en curso y próxima salida
+S1  True {True, False}                                                  {True, False}                                                  Seguir una ruta
+S2  True {11}                                                           {11}                                                           Recibe el vehículo de la ruta seguida
+S3  True False                                                          False                                                          No se envía ningún dato del conductor
+S4  True UserError                                                      UserError                                                      No puede seguir una ruta oculta
+S5  True False                                                          False                                                          No puede abrir el detalle de una ruta oculta
+D1  True {1, 1, True}                                                   {1, 1, True}                                                   Puede consultar una ruta publicada sin seguirla
+A1  True {1, AP-1-P1}                                                   {1, AP-1-P1}                                                   Solo avisos vigentes de rutas seguidas, con la parada
+A2  True 0                                                              0                                                              Quien no sigue la ruta no recibe sus avisos
+H1  True {20}                                                           {20}                                                           Historial solo de rutas seguidas, sin programados ni antiguos
+H2  True                                                                                                                               En curso no muestra distancia
+H3  True False                                                          False                                                          No puede ver la traza sin seguir la ruta
+H4  True 1                                                              1                                                              Ve la traza de su ruta
+P1  True {$null, 0, False}                                              {$null, 0, False}                                              Al ocultar la ruta desaparece para sus seguidores
+P2  True False                                                          False                                                          Dejar de seguir
+R1  True True                                                           True                                                           Los métodos no se pueden invocar por RPC
+M1  True UserError                                                      UserError                                                      No admite una parada de otra ruta
+M2  True UserError                                                      UserError                                                      No admite anticipaciones arbitrarias
+M3  True {1, 44, True}                                                  {1, 44, True}                                                  Una sola parada por ruta y elegirla sigue la ruta
+M4  True                                                                                                                               La elección es de cada usuario
+T1  True {True, True}                                                   {True, True}                                                   Un bus lento alarga también los tramos siguientes (horario: 180
+                                                                                                                                       s)
+T2  True True                                                           True                                                           Pasada la hora sin señal que lo confirme, lo advierte
+N1  True 0                                                              0                                                              No avisa antes de la anticipación elegida
+N2  True 1                                                              1                                                              Avisa cuando falta menos de lo elegido
+N3  True 0                                                              0                                                              No repite el aviso
+N4  True True                                                           True                                                           El mensaje indica la parada
+N5  True                                                                                                                               Si desactiva el aviso, lo pendiente se descarta
+N6  True 0                                                              0                                                              Un recorrido simulado no genera avisos
+M5  True 0                                                              0                                                              Dejar de seguir borra la parada
+C1  True True                                                           True                                                           Ve solo sus recorridos
+C2  True 0                                                              0                                                              Otro conductor no los ve
+C3  True UserError                                                      UserError                                                      No puede iniciar un recorrido ajeno
+C4  True {False, True, programado}                                      {False, True, programado}                                      Sin señal GPS pide confirmación y no inicia
+C5  True UserError                                                      UserError                                                      No inicia mucho antes de la salida
+C6  True {True, en_curso}                                               {True, en_curso}                                               Con señal reciente inicia
+C7  True {ok, True}                                                     {ok, True}                                                     Muestra GPS y siguiente parada
+C8  True True                                                           True                                                           Reporta una novedad
+C9  True {Avería del vehículo: Llanta baja, alta}                       {Avería del vehículo: Llanta baja, alta}                       La novedad queda con detalle y severidad
+C10 True True                                                           True                                                           El seguidor de la ruta recibe el aviso
+C11 True UserError                                                      UserError                                                      No repite la misma novedad enseguida
+C12 True UserError                                                      UserError                                                      Rechaza tipos desconocidos
+C13 True UserError                                                      UserError                                                      Otro no puede finalizarlo
+C14 True True                                                           True                                                           Finaliza su recorrido
+C15 True ValidationError                                                ValidationError                                                El conductor no es usuario interno
+C16 True True                                                           True                                                           Asignaciones ofrece conductores de la app
+C17 True AccessError                                                    AccessError                                                    Un portal no puede listar conductores
+J1  True {25}                                                           {25}                                                           Historial solo con sus recorridos iniciados
+J2  True True                                                           True                                                           Cuenta lo pendiente de justificar, sin las novedades propias
+J3  True {True, 3, True}                                                {True, 3, True}                                                El detalle trae mapa, paradas y trazado GPS
+J4  True UserError                                                      UserError                                                      Otro conductor no abre el detalle
+J5  True UserError                                                      UserError                                                      Otro conductor no justifica
+J6  True {UserError, UserError}                                         {UserError, UserError}                                         Exige un texto mínimo y máximo
+J7  True UserError                                                      UserError                                                      No justifica su propia novedad
+J8  True {Calle cerrada por obras, 13, False, pendiente}                {Calle cerrada por obras, 13, False, pendiente}                Guarda el texto y su autor sin resolver ni validar
+J9  True Calle cerrada: se tomó la paralela                             Calle cerrada: se tomó la paralela                             Puede corregirla mientras siga abierta
+J10 True UserError                                                      UserError                                                      Resuelta ya no admite cambios
+J11 True Calle cerrada: se tomó la paralela                             Calle cerrada: se tomó la paralela                             Reabrir conserva la justificación
+J12 True False                                                          False                                                          Una incidencia descartada no admite justificación
+J13 True AccessError                                                    AccessError                                                    El conductor no lee incidencias por RPC
+J14 True False                                                          False                                                          Los avisos del pasajero no incluyen la justificación
+W1  True {7, True, 0}                                                   {7, True, 0}                                                   Siete días con sus recorridos asignados
+W2  True {-4, 12}                                                       {-4, 12}                                                       Limita las semanas consultables
+W4  True True                                                           True                                                           Todo recorrido del horario indica su hora de fin
+W3  True {True, True}                                                   {True, True}                                                   Genera el PDF con y sin recorridos
+G1  True {b2b, False}                                                   {b2b, False}                                                   Sin registro público ni recuperación por correo
+G2  True UserError                                                      UserError                                                      Rechaza contraseñas cortas también desde Odoo
+G3  True True                                                           True                                                           Las sesiones inactivas caducan antes de una semana
+G4  True {False, b2c}                                                   {False, b2c}                                                   No pisa lo que el administrador cambie después
+K1  True {False, True, 100}                                             {False, True, 100}                                             Recalcular recoge la validación posterior al cierre
+K2  True UserError                                                      UserError                                                      No recalcula un recorrido sin terminar
+U1  True {Mar Uno, mar@uni.edu.ec, rider, True…}                        {Mar Uno, mar@uni.edu.ec, rider, True…}                        Crea la cuenta con clave temporal
+U2  True UserError                                                      UserError                                                      No duplica correos
+U3  True {True, True}                                                   {True, True}                                                   Cambia el rol
+U4  True {False, True}                                                  {False, True}                                                  Quitar un rol
+U5  True {False, False}                                                 {False, False}                                                 Desactiva y sigue visible en la lista
+U6  True True                                                           True                                                           Restablece la contraseña
+U7  True {UserError, UserError, UserError}                              {UserError, UserError, UserError}                              No toca cuentas internas
+U8  True {AccessError, AccessError}                                     {AccessError, AccessError}                                     Un portal no puede gestionar cuentas
+U9  True UserError                                                      UserError                                                      Rechaza roles inventados
+I1  True 2                                                              2                                                              Crea solo las filas válidas
+I2  True {True False True, False True True}                             {True False True, False True True}                             Son portal con su rol y deben cambiar la clave
+I3  True {Ya existía; no se modificó, Persona previo@uni.edu.ec, False} {Ya existía; no se modificó, Persona previo@uni.edu.ec, False} No modifica una cuenta existente
+I4  True {True, True True False False}                                  {True, True True False False}                                  El resultado neutraliza fórmulas y solo da claves a las creadas
+I5  True False                                                          False                                                          No conserva el archivo subido
+I6  True True                                                           True                                                           Un administrador de flota sin ajustes no puede importar
+I10 True Creada                                                         Creada                                                         Importa un administrador sin permiso de contactos
+I7  True UserError                                                      UserError                                                      Rechaza una clave nueva corta
+I8  True AccessDenied                                                   AccessDenied                                                   Rechaza la clave actual incorrecta
+I9  True False                                                          False                                                          Al cambiarla deja de estar pendiente
+Q1  True {True, True}                                                   {True, True}                                                   Genera el enlace y la imagen
+Q2  True new                                                            new                                                            Abre el asistente
+Q3  True AccessError                                                    AccessError                                                    Un conductor no puede leer el código
+Q4  True UserError                                                      UserError                                                      Sin dirección configurada lo explica
+
+
+95 de 95 correctas
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

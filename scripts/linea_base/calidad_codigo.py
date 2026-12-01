@@ -4,6 +4,7 @@ Cobertura: trazador propio de líneas (no coverage.py). Genera coverage.xml (Cob
 para que SonarQube pueda leerlo. Requiere radon y pytest.
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,7 @@ from radon.raw import analyze
 
 RAIZ = Path(__file__).resolve().parents[2]
 ADDONS = RAIZ / 'addons'
-SALIDA = RAIZ / 'docs' / 'mejora_continua' / 'linea_base'
+SALIDA = RAIZ / 'docs' / 'mejora_continua' / os.environ.get('LB_SALIDA', 'linea_base')
 fuentes = [p for p in ADDONS.rglob('*.py') if 'tests' not in p.parts and p.name != '__manifest__.py']
 
 ejecutadas = {}

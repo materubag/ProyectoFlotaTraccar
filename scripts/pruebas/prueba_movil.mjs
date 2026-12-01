@@ -1,10 +1,12 @@
 // Pruebas de las reglas de la aplicación móvil.  Uso desde la raíz:  node scripts/pruebas/prueba_movil.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
 
 process.env.TZ = 'America/Guayaquil';
-new Function(readFileSync(new URL('../../addons/fleet_rutas/static/mobile/logic.js', import.meta.url), 'utf8'))
-  .call(globalThis);
+// Con el nombre del archivo, la medición de cobertura reconoce el módulo.
+const modulo = new URL('../../addons/fleet_rutas/static/mobile/logic.js', import.meta.url);
+runInThisContext(readFileSync(modulo, 'utf8'), { filename: modulo.href });
 const a = globalThis.AppLogic;
 
 const ahora = Date.parse('2026-11-28T17:00:00Z');

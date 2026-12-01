@@ -16,6 +16,8 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.http import request
 
+from .fleet_unicos import repetido
+
 _logger = logging.getLogger(__name__)
 
 
@@ -754,9 +756,12 @@ class FleetTraccarSync(models.Model):
                                 "brand_id": brand.id,
                                 "vehicle_type": "car",
                             })
+                        placa = name or unique_id or f"TR-{d_id}"
+                        if repetido(Vehicle, "license_plate", placa, identificador=True):
+                            placa = f"{placa} (TR-{d_id})"
                         vehicle = Vehicle.create({
                             "model_id": model.id,
-                            "license_plate": name or unique_id or f"TR-{d_id}",
+                            "license_plate": placa,
                             "traccar_device_name": name or False,
                             "traccar_tracking_enabled": True,
                             "traccar_device_id": d_id,

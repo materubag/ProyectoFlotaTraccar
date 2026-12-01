@@ -190,7 +190,7 @@
   function stopRows(r, vehicle) {
     return r.stops.map((stop, i) => {
       const live = vehicle && vehicle.eta.stops.find(s => s.id === stop.id);
-      let text = 'Programada ' + stop.time, cls = '';
+      let text = stop.offset ? 'A ' + stop.offset + ' min de la salida' : 'Salida', cls = '';
       if (live) {
         cls = live.state + (live.late ? ' late' : '');
         if (live.state === 'visitada') text = 'Pasó a las ' + L10.clock(live.arrived);
@@ -369,8 +369,8 @@
     subscription: JSON.stringify(subscription.toJSON()), ...(remove ? { remove: '1' } : {}),
   });
   function decodeKey(value) {
-    const raw = atob(value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4));
-    return Uint8Array.from(raw, char => char.charCodeAt(0));
+    const raw = atob(value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - value.length % 4) % 4));
+    return Uint8Array.from(raw, char => char.codePointAt(0));
   }
   $('notifications').addEventListener('click', async () => {
     const button = $('notifications'); button.disabled = true;

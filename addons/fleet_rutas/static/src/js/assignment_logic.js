@@ -20,7 +20,9 @@ export function nextSlot(now) {
   return new Date(Math.floor(now / step) * step + step);
 }
 
-const minutesOfDay = (hours) => Math.round(hours * 60);
+/** Minutos entre la salida (primera parada) y la llegada a `stop`. */
+export const stopOffset = (stop, first) =>
+  Math.max((stop.minutos_desde_salida || 0) - (first.minutos_desde_salida || 0), 0);
 
 export function routeStops(stops, routeId) {
   return stops.filter((s) => s.active && s.ruta_id[0] === routeId)
@@ -28,9 +30,7 @@ export function routeStops(stops, routeId) {
 }
 
 export function duration(route, stops) {
-  const span = stops.length > 1
-    ? (minutesOfDay(stops[stops.length - 1].hora_prevista) - minutesOfDay(stops[0].hora_prevista) + 1440) % 1440
-    : 0;
+  const span = stops.length > 1 ? stopOffset(stops[stops.length - 1], stops[0]) : 0;
   return Math.max(route?.duracion_estimada_min || 0, span) || DEFAULT_DURATION;
 }
 
@@ -41,8 +41,7 @@ export function schedule(stops, start) {
     number: i + 1,
     name: stop.name,
     tolerance: stop.tolerancia_min,
-    time: start ? new Date(start.getTime() +
-      ((minutesOfDay(stop.hora_prevista) - minutesOfDay(stops[0].hora_prevista) + 1440) % 1440) * MINUTE) : null,
+    time: start ? new Date(start.getTime() + stopOffset(stop, stops[0]) * MINUTE) : null,
   }));
 }
 
@@ -59,12 +58,16 @@ export function conflict(trips, { field, id, start, end, exclude, now }) {
   });
 }
 
+/** Los campos obligatorios ya llevan «*»: en pantalla solo se avisa de lo que ese signo no explica. */
+export const worthShowing = (list) => list.filter((p) => !/^(Elija|Indique) /.test(p));
+
 /** Lista de motivos por los que no se puede guardar; vacía si la asignación es válida. */
 export function problems({ route, stops, vehicleId, driverId, start, originalStart, trips, exclude, now, describe }) {
   const list = [];
   if (!route) list.push("Elija una ruta.");
   else if (stops.length < 2) list.push("La ruta necesita al menos dos paradas.");
   if (!vehicleId) list.push("Elija un vehículo.");
+  if (!driverId) list.push("Elija un conductor.");
   if (!start || Number.isNaN(start.getTime())) {
     list.push("Indique la fecha y hora de salida.");
     return list;
@@ -102,6 +105,22 @@ export function nextDeparture(time) {
   return `${two((h + 1) % 24)}:${two(m || 0)}`;
 }
 
+/** Cuántos recorridos pide el horario; null si las fechas no permiten contarlos. Lunes es 0. */
+export function timetableSummary({ from, to, days, excluded = [], rows }) {
+  const start = Date.parse(from), span = (Date.parse(to) - start) / 86400000;
+  if (!(span >= 0 && span < MAX_DAYS)) return null;
+  let service = 0;
+  for (let i = 0; i <= span; i++) {
+    const date = new Date(start + i * 86400000);
+    if (days.includes((date.getUTCDay() + 6) % 7) && !excluded.includes(date.toISOString().slice(0, 10))) service++;
+  }
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  return {
+    service, trips: service * rows.length,
+    text: `${plural(rows.length, "salida", "salidas")} × ${plural(service, "día de servicio", "días de servicio")} = ${plural(service * rows.length, "recorrido", "recorridos")}`,
+  };
+}
+
 /** Datos que faltan para revisar un horario; los cruces los comprueba el servidor. */
 export function timetableProblems({ routeId, from, to, days, rows }) {
   const list = [];
@@ -113,5 +132,6 @@ export function timetableProblems({ routeId, from, to, days, rows }) {
   if (!days.length) list.push("Elija al menos un día de servicio.");
   if (rows.some((r) => !r.time)) list.push("Indique la hora de cada salida.");
   if (rows.some((r) => !r.vehicleId)) list.push("Elija el vehículo de cada salida.");
+  if (rows.some((r) => !r.driverId)) list.push("Elija el conductor de cada salida.");
   return list;
 }

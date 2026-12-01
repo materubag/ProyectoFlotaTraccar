@@ -2,7 +2,7 @@
 from datetime import datetime
 from io import BytesIO
 from xml.sax.saxutils import escape
-import pytz
+from zoneinfo import ZoneInfo
 import math
 
 from reportlab.lib import colors
@@ -87,7 +87,7 @@ def duration_line(rows, timezone='America/Guayaquil', width=480):
         drawing.add(PolyLine([(x(r), y(r)) for r in rows], strokeColor=ACCENT, strokeWidth=2))
     for r in rows:
         drawing.add(Circle(x(r), y(r), 3, fillColor=ACCENT, strokeColor=None))
-    zone = pytz.timezone(timezone)
+    zone = ZoneInfo(timezone)
     drawing.add(String(40, 12, moment(rows[0]).astimezone(zone).strftime('%d/%m'), fontSize=9, fillColor=BLUE))
     drawing.add(String(width-10, 12, moment(rows[-1]).astimezone(zone).strftime('%d/%m'), textAnchor='end', fontSize=9, fillColor=BLUE))
     return drawing
@@ -127,7 +127,7 @@ def reports_pdf(data):
         return Paragraph(escape(str(text)), styles[style])
     def stamp(value):
         return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(
-            pytz.timezone(data.get('timezone', 'America/Guayaquil'))).strftime('%d/%m/%Y %H:%M %Z')
+            ZoneInfo(data.get('timezone', 'America/Guayaquil'))).strftime('%d/%m/%Y %H:%M %Z')
     k = data['kpis']
     def number(value, unit=''):
         return 'Sin muestra' if value is None else '%s%s' % (value, unit)

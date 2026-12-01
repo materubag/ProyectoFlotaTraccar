@@ -205,3 +205,4 @@ a.button{display:flex;align-items:center;justify-content:center;min-height:44px;
 .slot .what{display:grid;gap:3px;justify-items:start}
 .slot.past{background:transparent}
 .slot.past .hour{border-right-color:#8a94a6}
+.req { color: #c9363f; font-weight: 600; }

@@ -12,8 +12,8 @@ def en(minutos):
 
 
 def test_duracion_usa_el_mayor_entre_ruta_y_paradas():
-    assert duracion_min(30, [8.0, 8.75]) == 45
-    assert duracion_min(60, [8.0, 8.5]) == 60
+    assert duracion_min(30, [0, 45]) == 45
+    assert duracion_min(60, [0, 30]) == 60
 
 
 def test_duracion_cruza_la_medianoche_y_tiene_valor_por_defecto():

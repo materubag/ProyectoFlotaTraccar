@@ -91,7 +91,7 @@
                                    attrs="{'readonly': [('estado', '!=', 'programado')]}"/>
                             <field name="vehicle_id" string="Vehículo"
                                    attrs="{'readonly': [('estado', '!=', 'programado')]}"/>
-                            <field name="conductor_id" string="Conductor"
+                            <field name="conductor_id" string="Conductor" required="1"
                                    attrs="{'readonly': [('estado', '!=', 'programado')]}"/>
                             <field name="estado" string="Estado" widget="badge"
                                    decoration-success="estado == 'completado'"
@@ -218,10 +218,9 @@
                         </page>
                     </notebook>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_follower_ids"/>
-                    <field name="activity_ids"/>
-                    <field name="message_ids"/>
+                <!-- Bitácora: inicios, cierres y cambios registrados por el sistema. -->
+                <div class="oe_chatter fleet_bitacora">
+                    <field name="message_ids" />
                 </div>
             </form>
         </field>

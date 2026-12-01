@@ -42,7 +42,7 @@ def dashboard():
     buscar('fleet.recorrido', ['name', 'ruta_id', 'vehicle_id', 'fecha_inicio', 'estado', 'simulado',
                                'distancia_real_km', 'porcentaje_paradas_cumplidas', 'tiene_desviacion'])
     buscar('fleet.ruta', ['name', 'code', 'estado', 'origen', 'destino'])
-    buscar('fleet.parada', ['name', 'ruta_id', 'secuencia', 'hora_prevista', 'latitud', 'longitud'])
+    buscar('fleet.parada', ['name', 'ruta_id', 'secuencia', 'minutos_desde_salida', 'latitud', 'longitud'])
     buscar('fleet.vehicle', ['display_name', 'license_plate', 'traccar_last_update'])
     buscar('fleet.metricas.recorrido', ['recorrido_id', 'ruta_id', 'pct_puntualidad'])
     buscar('fleet.incidencia', ['recorrido_id', 'tipo', 'timestamp', 'descripcion', 'resuelta'])

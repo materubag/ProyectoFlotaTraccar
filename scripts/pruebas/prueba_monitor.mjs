@@ -1,9 +1,11 @@
 // Pruebas de las reglas del monitoreo en vivo.  Uso desde la raíz:  node scripts/pruebas/prueba_monitor.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
 
-new Function(readFileSync(new URL('../../addons/fleet_rutas/static/monitor/monitor_logic.js', import.meta.url), 'utf8'))
-  .call(globalThis);
+// Con el nombre del archivo, la medición de cobertura reconoce el módulo.
+const modulo = new URL('../../addons/fleet_rutas/static/monitor/monitor_logic.js', import.meta.url);
+runInThisContext(readFileSync(modulo, 'utf8'), { filename: modulo.href });
 const m = globalThis.MonitorLogic;
 
 const ahora = Date.parse('2026-11-28T12:00:00Z');

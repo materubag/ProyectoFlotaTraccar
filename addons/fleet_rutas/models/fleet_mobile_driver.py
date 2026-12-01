@@ -5,8 +5,6 @@ controlador tras comprobar el rol, y cada uno exige que el recorrido sea suyo.
 """
 from datetime import datetime, time, timedelta
 
-import pytz
-
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
@@ -15,6 +13,7 @@ from .fleet_asignacion_reglas import duracion_min
 from .fleet_eta import FUERA_DE_RUTA_M, MARGEN_PASADA_M, SENAL_VIGENTE_S
 from .fleet_mobile_app import HISTORIAL_DIAS, iso
 from .fleet_paso import estado_gps
+from .fleet_tiempo import a_local, a_utc
 
 # Se puede iniciar desde poco antes de la salida y hasta un tiempo después.
 INICIO_ANTES_MIN = 30
@@ -149,19 +148,18 @@ class FleetMobileDriver(models.AbstractModel):
     def _fin_previsto(self, recorrido):
         paradas = recorrido.paradas_del_recorrido()
         return recorrido.fecha_fin_estimada or recorrido.fecha_inicio + timedelta(minutes=duracion_min(
-            recorrido.ruta_id.duracion_estimada_min, paradas.mapped('hora_prevista')))
+            recorrido.ruta_id.duracion_estimada_min, paradas.mapped('minutos_desde_salida')))
 
     # ── Horario semanal ──────────────────────────────────────────────────
 
     def _semana(self, user, desplazamiento=0, ahora=None):
         """Recorridos asignados de lunes a domingo, en la hora local del conductor."""
         ahora = ahora or fields.Datetime.now()
-        zona = pytz.timezone(user.tz or 'America/Guayaquil')
-        local = lambda m: pytz.utc.localize(m).astimezone(zona)
+        local = lambda m: a_local(m, user.tz)
         hoy = local(ahora).date()
         desplazamiento = max(SEMANAS_ATRAS, min(int(desplazamiento), SEMANAS_ADELANTE))
         lunes = hoy - timedelta(days=hoy.weekday()) + timedelta(weeks=desplazamiento)
-        desde, hasta = (zona.localize(datetime.combine(d, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+        desde, hasta = (a_utc(datetime.combine(d, time.min), user.tz)
                         for d in (lunes, lunes + timedelta(days=7)))
         recorridos = self.env['fleet.recorrido'].sudo().search([
             ('conductor_id', '=', user.id), ('estado', '!=', 'cancelado'),
@@ -251,9 +249,8 @@ class FleetMobileDriver(models.AbstractModel):
     def _turno(self, user, ahora=None):
         """Recorridos propios: los en curso y los del día local."""
         ahora = ahora or fields.Datetime.now()
-        zona = pytz.timezone(user.tz or 'America/Guayaquil')
-        hoy = pytz.utc.localize(ahora).astimezone(zona).date()
-        desde = zona.localize(datetime.combine(hoy, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+        hoy = a_local(ahora, user.tz).date()
+        desde = a_utc(datetime.combine(hoy, time.min), user.tz)
         recorridos = self.env['fleet.recorrido'].sudo().search([
             ('conductor_id', '=', user.id), ('estado', '!=', 'cancelado'),
             '|', ('estado', '=', 'en_curso'),

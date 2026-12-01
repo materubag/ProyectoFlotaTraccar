@@ -100,6 +100,9 @@ class FleetIncidencia(models.Model):
     justificacion_fecha = fields.Datetime(string='Justificada el', readonly=True, copy=False)
     justificacion_user_id = fields.Many2one(
         'res.users', string='Justificada por', readonly=True, copy=False)
+    # Versiones cortas para la tabla: sin código de ruta ni marca y modelo del vehículo.
+    ruta_nombre = fields.Char(related='ruta_id.name', string='Nombre de la ruta', store=True)
+    placa = fields.Char(related='vehicle_id.license_plate', string='Placa del vehículo', store=True)
     # Relacionados para filtros rápidos
     vehicle_id = fields.Many2one(
         comodel_name='fleet.vehicle',

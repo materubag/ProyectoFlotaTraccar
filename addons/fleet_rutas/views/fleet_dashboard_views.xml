@@ -17,23 +17,26 @@
         <field name="name">fleet.incidencia.tree</field>
         <field name="model">fleet.incidencia</field>
         <field name="arch" type="xml">
-            <tree string="Incidencias de Rutas" decoration-danger="severidad in ('alta', 'critica')"
+            <tree string="Incidencias de Rutas" class="fleet_pagina fleet_tabla_compacta" decoration-danger="severidad in ('alta', 'critica')"
                   decoration-warning="severidad == 'media'"
                   decoration-muted="resuelta == True">
+                <!-- A la vista, qué pasó, dónde y su gravedad; el resto se activa desde el selector de columnas. -->
                 <field name="timestamp" string="Fecha/Hora"/>
-                <field name="name" string="Incidencia"/>
-                <field name="recorrido_id" string="Recorrido"/>
-                <field name="ruta_id" string="Ruta"/>
-                <field name="vehicle_id" string="Vehículo"/>
-                <field name="parada_id" string="Parada" optional="show"/>
                 <field name="tipo" string="Tipo" widget="badge"/>
+                <field name="ruta_nombre" string="Ruta"/>
+                <field name="placa" string="Placa"/>
+                <field name="parada_id" string="Parada" optional="show"/>
                 <field name="severidad" string="Severidad" widget="badge"
                        decoration-danger="severidad in ('alta', 'critica')"
                        decoration-warning="severidad == 'media'"
                        decoration-info="severidad == 'baja'"/>
-                <field name="valor_detectado" string="Valor"/>
-                <field name="unidad" string="Unidad"/>
-                <field name="justificacion" optional="show"/>
+                <field name="name" string="Incidencia" optional="hide"/>
+                <field name="recorrido_id" string="Recorrido" optional="hide"/>
+                <field name="ruta_id" string="Ruta con código" optional="hide"/>
+                <field name="vehicle_id" string="Vehículo completo" optional="hide"/>
+                <field name="valor_detectado" string="Valor" optional="hide"/>
+                <field name="unidad" string="Unidad" optional="hide"/>
+                <field name="justificacion" optional="hide"/>
                 <field name="resuelta" string="Resuelta" widget="boolean_toggle"/>
             </tree>
         </field>
@@ -100,7 +103,7 @@
     </record>
 
     <record id="action_fleet_incidencia" model="ir.actions.act_window">
-        <field name="name">Incidencias Operativas</field>
+        <field name="name">Incidencias</field>
         <field name="res_model">fleet.incidencia</field>
         <field name="view_mode">tree,form,graph</field>
         <field name="context">{'search_default_activas': 1}</field>

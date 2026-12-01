@@ -5,11 +5,11 @@ import os
 from datetime import timedelta
 
 import requests
-import pytz
 
 from odoo import fields, models
 
 from .fleet_mobile_app import iso
+from .fleet_tiempo import ZONA, a_local
 
 _logger = logging.getLogger(__name__)
 MAX_TRIPS = 1000
@@ -102,16 +102,16 @@ class FleetMobileReports(models.AbstractModel):
                               'position': {'lat': p.latitud, 'lng': p.longitud, 'at': iso(p.timestamp),
                                            'speed': round(p.velocidad_kmh, 1),
                                            'stale': (now - p.timestamp).total_seconds() > 120} if p else None})
-        zone = pytz.timezone(user.tz or 'America/Guayaquil')
-        today = pytz.utc.localize(now).astimezone(zone).date()
+        zone = user.tz or ZONA
+        today = a_local(now, zone).date()
         daily = {str(today - timedelta(days=i)): 0 for i in range(6, -1, -1)}
         for trip in trips:
-            day = str(pytz.utc.localize(trip.fecha_inicio).astimezone(zone).date())
+            day = str(a_local(trip.fecha_inicio, zone).date())
             if day in daily:
                 daily[day] += 1
         return {
             'at': iso(now), 'poll_seconds': 5, 'truncated': len(found) > MAX_TRIPS,
-            'from': iso(now - timedelta(days=30)), 'user': user.name, 'timezone': zone.zone,
+            'from': iso(now - timedelta(days=30)), 'user': user.name, 'timezone': zone,
             'scope': 'driver' if user.has_group('fleet_rutas.group_mobile_driver') else 'rider',
             'kpis': report_summary(rows, stop_rows, incidents), 'positions': positions,
             'history': rows[:20], 'history_more': len(rows) > 20,

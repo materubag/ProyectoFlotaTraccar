@@ -1,0 +1,65 @@
+"""Datos que no se repiten y vehículos sin conductor fijo."""
+from types import SimpleNamespace
+
+import pytest
+
+import odoo_doble as doble
+from odoo_doble import Entorno, Registro, Tabla
+
+
+@pytest.fixture
+def unicos(monkeypatch):
+    return doble.instalar(monkeypatch)('models.fleet_unicos')
+
+
+def rutas(*nombres):
+    return Tabla([Registro(id=i, name=n, code=False, display_name=n) for i, n in enumerate(nombres, 1)])
+
+
+def test_clave_ignora_mayusculas_espacios_y_separadores_de_identificadores(unicos):
+    assert unicos.clave('  Ruta   Centro ') == unicos.clave('ruta centro')
+    assert unicos.clave('PBA-1234', True) == unicos.clave('pba 12.34', True)
+    assert unicos.clave('Ruta A-1') != unicos.clave('Ruta A1')
+
+
+def test_repetido_excluye_el_propio_registro_y_los_vacios(unicos):
+    tabla = rutas('Ficoa - UTA', 'Huachi')
+    assert unicos.repetido(tabla, 'name', ' ficoa -  uta ').id == 1
+    assert unicos.repetido(tabla, 'name', 'Ficoa - UTA', excluir=[1]) is None
+    assert unicos.repetido(tabla, 'name', '') is None
+    assert unicos.repetido(tabla, 'code', 'X') is None
+
+
+def test_nombre_libre_numera_los_repetidos(unicos):
+    tabla = rutas('Huachi', 'Huachi 2')
+    assert unicos.nombre_libre(tabla, 'Ficoa') == 'Ficoa'
+    assert unicos.nombre_libre(tabla, 'huachi') == 'huachi 3'
+
+
+def registro(tabla, propio, **datos):
+    return Registro(id=propio or 99, env=Entorno({'fleet.ruta': tabla}), _name='fleet.ruta',
+                    _origin=SimpleNamespace(ids=[propio] if propio else []), **datos)
+
+
+def test_guardar_un_dato_repetido_se_rechaza(unicos):
+    tabla = rutas('Huachi')
+    with pytest.raises(doble.ValidationError, match='Ya existe el nombre de ruta'):
+        unicos.FleetRutaUnica._check_ruta_unica([registro(tabla, 2, name='HUACHI', code=False)])
+    unicos.FleetRutaUnica._check_ruta_unica([registro(tabla, 1, name='Huachi', code=False)])
+
+
+def test_el_formulario_avisa_antes_de_guardar(unicos):
+    tabla = rutas('Huachi')
+    aviso = unicos.FleetRutaUnica._onchange_nombre_ruta(registro(tabla, None, name='huachi', code=False))
+    assert 'Cámbielo' in aviso['warning']['message']
+    assert unicos.FleetRutaUnica._onchange_nombre_ruta(registro(tabla, None, name='Otra', code=False)) is None
+
+
+def test_el_conductor_no_se_guarda_en_el_vehiculo(unicos, monkeypatch):
+    base = unicos.FleetVehicleUnico.__mro__[1]
+    monkeypatch.setattr(base, 'write', lambda self, vals: vals, raising=False)
+    monkeypatch.setattr(base, 'create', lambda self, lista: lista, raising=False)
+    vehiculo = unicos.FleetVehicleUnico.__new__(unicos.FleetVehicleUnico)
+    datos = {'license_plate': 'PBA-1', 'driver_id': 7, 'future_driver_id': 8}
+    assert vehiculo.write(datos) == {'license_plate': 'PBA-1'}
+    assert vehiculo.create([datos]) == [{'license_plate': 'PBA-1'}]

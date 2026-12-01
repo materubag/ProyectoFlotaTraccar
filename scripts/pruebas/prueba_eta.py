@@ -33,7 +33,7 @@ def preparar(codigo):
     for i in range(4):
         lat, lon = geo(i * 1000)
         env['fleet.parada'].create({'name': 'P%d' % (i + 1), 'ruta_id': ruta.id, 'secuencia': i + 1,
-                                    'latitud': lat, 'longitud': lon, 'hora_prevista': 8 + i * 5 / 60,
+                                    'latitud': lat, 'longitud': lon, 'minutos_desde_salida': i * 5,
                                     'radio_proximidad_m': 50, 'tolerancia_min': 5})
     veh = env['fleet.vehicle'].create({'model_id': modelo.id, 'license_plate': codigo,
                                        'traccar_tracking_enabled': True})

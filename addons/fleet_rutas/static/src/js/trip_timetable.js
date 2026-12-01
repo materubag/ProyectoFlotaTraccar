@@ -2,7 +2,7 @@
 /** Horario: varias salidas de una ruta en los días elegidos, revisadas antes de crearse. */
 import { Component, useState, xml } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
-import { WEEKDAYS, nextDeparture, timetableProblems, toLocalInput } from "@fleet_rutas/js/assignment_logic";
+import { WEEKDAYS, nextDeparture, timetableProblems, timetableSummary, toLocalInput, worthShowing } from "@fleet_rutas/js/assignment_logic";
 
 const isoDay = (date) => toLocalInput(date).slice(0, 10);
 const LIMIT = 40;
@@ -28,6 +28,12 @@ export class TripTimetable extends Component {
   get problems() {
     return timetableProblems(this.state);
   }
+  get warnings() {
+    return worthShowing(this.problems);
+  }
+  get summary() {
+    return timetableSummary(this.state);
+  }
   get busyRows() {
     return this.state.plan ? this.state.plan.omitidos.filter((o) => o.ocupado) : [];
   }
@@ -48,7 +54,7 @@ export class TripTimetable extends Component {
   }
   toggleDay(day) {
     const days = this.state.days;
-    this.set("days", days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort());
+    this.set("days", days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b));
   }
   addRow() {
     const last = this.state.rows[this.state.rows.length - 1];
@@ -60,7 +66,7 @@ export class TripTimetable extends Component {
   }
   addHoliday() {
     const day = this.state.holiday;
-    if (day && !this.state.excluded.includes(day)) this.set("excluded", [...this.state.excluded, day].sort());
+    if (day && !this.state.excluded.includes(day)) this.set("excluded", [...this.state.excluded, day].sort((a, b) => a.localeCompare(b)));
     this.state.holiday = "";
   }
   removeHoliday(day) {
@@ -131,29 +137,30 @@ TripTimetable.template = xml/* xml */`
     </div>
   </div>
   <fieldset class="as_fields" t-att-disabled="state.busy">
-    <label>Ruta *<select name="ruta" t-on-change="(ev) => this.set('routeId', ev.target.value)">
+    <label><span>Ruta <span class="req" aria-hidden="true">*</span></span><select name="ruta" t-on-change="(ev) => this.set('routeId', ev.target.value)">
       <option value="">Elegir ruta…</option>
       <option t-foreach="activeRoutes" t-as="r" t-key="r.id" t-att-value="r.id" t-att-selected="state.routeId == r.id" t-esc="r.name" />
     </select></label>
-    <label>Desde *<input name="desde" type="date" t-att-value="state.from" t-on-change="(ev) => this.set('from', ev.target.value)" /></label>
-    <label>Hasta *<input name="hasta" type="date" t-att-value="state.to" t-on-change="(ev) => this.set('to', ev.target.value)" /></label>
+    <label><span>Desde <span class="req" aria-hidden="true">*</span></span><input name="desde" type="date" t-att-value="state.from" t-on-change="(ev) => this.set('from', ev.target.value)" /></label>
+    <label><span>Hasta <span class="req" aria-hidden="true">*</span></span><input name="hasta" type="date" t-att-value="state.to" t-on-change="(ev) => this.set('to', ev.target.value)" /></label>
   </fieldset>
 
-  <h4>Días de servicio</h4>
+  <h4>Días de servicio <span class="req" aria-hidden="true">*</span></h4>
   <div class="tt_days" role="group" aria-label="Días de servicio">
     <button t-foreach="weekdays" t-as="d" t-key="d_index" type="button" class="btn s"
             t-att-aria-pressed="state.days.includes(d_index) ? 'true' : 'false'" t-on-click="() => this.toggleDay(d_index)" t-esc="d" />
   </div>
 
   <h4>Salidas de cada día</h4>
+  <p class="lb tt_note">La ruta, las fechas y los días de arriba valen para todas las salidas. Cada una tiene su hora, vehículo y conductor.</p>
   <div class="tt_row" t-foreach="state.rows" t-as="row" t-key="row.key">
-    <label>Hora *<input type="time" t-att-value="row.time" t-on-change="(ev) => this.setRow(row, 'time', ev.target.value)" /></label>
-    <label>Vehículo *<select t-on-change="(ev) => this.setRow(row, 'vehicleId', ev.target.value)">
+    <label><span>Hora <span class="req" aria-hidden="true">*</span></span><input type="time" t-att-value="row.time" t-on-change="(ev) => this.setRow(row, 'time', ev.target.value)" /></label>
+    <label><span>Vehículo <span class="req" aria-hidden="true">*</span></span><select t-on-change="(ev) => this.setRow(row, 'vehicleId', ev.target.value)">
       <option value="">Elegir vehículo…</option>
       <option t-foreach="props.vehicles" t-as="v" t-key="v.id" t-att-value="v.id" t-att-selected="row.vehicleId == v.id" t-esc="vehicleName(v)" />
     </select></label>
-    <label>Conductor<select t-on-change="(ev) => this.setRow(row, 'driverId', ev.target.value)">
-      <option value="">Sin conductor</option>
+    <label><span>Conductor <span class="req" aria-hidden="true">*</span></span><select name="conductor" t-on-change="(ev) => this.setRow(row, 'driverId', ev.target.value)">
+      <option value="">Elegir conductor…</option>
       <option t-foreach="props.drivers" t-as="u" t-key="u.id" t-att-value="u.id" t-att-selected="row.driverId == u.id" t-esc="u.name" />
     </select></label>
     <button type="button" class="btn s tt_remove" title="Quitar salida" aria-label="Quitar salida"
@@ -170,9 +177,18 @@ TripTimetable.template = xml/* xml */`
     </button>
   </div>
 
-  <ul class="as_problems" role="status" t-if="problems.length">
-    <li t-foreach="problems" t-as="p" t-key="p" t-esc="p" />
-  </ul>
+  <p class="tt_summary" role="status" t-if="!state.plan and summary">
+    <b t-esc="summary.text" />
+    <span class="lb" t-if="summary.trips">Al revisar se descartan las horas pasadas o con cruces.</span>
+  </p>
+  <div class="as_problems" role="status" t-if="warnings.length">
+    <i class="fa fa-info-circle" aria-hidden="true" />
+    <div>
+        <ul>
+        <li t-foreach="warnings" t-as="p" t-key="p" t-esc="p" />
+      </ul>
+    </div>
+  </div>
   <p t-if="state.message" t-att-class="state.failed ? 'as_message error' : 'as_message'" t-att-role="state.failed ? 'alert' : 'status'" t-esc="state.message" />
 
   <div class="tt_plan" t-if="state.plan" role="status">

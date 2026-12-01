@@ -154,13 +154,16 @@ def render_analysis(payload, color='#0057ff'):
     if not isinstance(payload, dict):
         raise ValueError('Instantánea inválida')
     cards, charts, filters = payload['cards'], payload['charts'], payload['filters']
-    if not (isinstance(cards, list) and len(cards) == 4 and isinstance(charts, list) and
+    summary = payload.get('page') == 'resumen'
+    if not (isinstance(cards, list) and (4 <= len(cards) <= 12 if summary else len(cards) == 4) and
+            isinstance(charts, list) and
             1 <= len(charts) <= 12 and isinstance(filters, list) and len(filters) <= 10):
         raise ValueError('Estructura inválida')
     width, margin, gap = 1120, 24, 14
     row_count = math.ceil(len(charts) / 2)
     chart_height = 294
-    height = 336 + row_count * (chart_height + gap)
+    extra = (math.ceil(len(cards) / 4) - 1) * (108 + gap)
+    height = 336 + extra + row_count * (chart_height + gap)
     output = io.BytesIO()
     c = canvas.Canvas(output, pagesize=(width, height), pageCompression=1)
     c.setTitle(text(payload['title']))
@@ -175,30 +178,30 @@ def render_analysis(payload, color='#0057ff'):
         for i,line in enumerate(wrapped[:lines]): c.drawString(x, y-i*(size+3), line)
     def card_box(x,y,w,h):
         c.setFillColor(colors.white);c.setStrokeColor(safe_color('#e1e7ef'));c.setLineWidth(.7)
-        c.roundRect(x,y,w,h,8,fill=1,stroke=1)
+        c.rect(x,y,w,h,fill=1,stroke=1)
     label(text(payload['title'])+' · Traza bus', margin, height-34, 21, True)
     label('Actualizado: '+text(payload.get('updated','')), margin, height-54, 10, fill=muted)
-    tabs=['Operación','Incidencias','Rutas y paradas','Calidad e integración']
-    selected={'rutas':0,'incidencias':1,'paradas':2,'calidad':3}.get(payload.get('page'),0)
-    tab_width=(width-2*margin)/4
+    tabs=['Resumen','Operación','Incidencias','Rutas y paradas','Calidad e integración']
+    selected={'resumen':0,'rutas':1,'incidencias':2,'paradas':3,'calidad':4}.get(payload.get('page'),1)
+    tab_width=(width-2*margin)/len(tabs)
     for i,title in enumerate(tabs):
         c.setFillColor(accent if i==selected else colors.white)
-        c.roundRect(margin+i*tab_width,height-99,tab_width-4,30,5,fill=1,stroke=0)
+        c.rect(margin+i*tab_width,height-99,tab_width-4,30,fill=1,stroke=0)
         label(title, margin+i*tab_width+12, height-87, 11, True, colors.white if i==selected else muted)
     context=' · '.join(text(f) for f in filters)
     label(context,margin,height-118,10,fill=muted,max_width=width-2*margin,lines=2)
     label(text(payload.get('sample',''),500),margin,height-145,9,fill=muted,max_width=width-2*margin,lines=2)
     card_width=(width-2*margin-3*gap)/4
     for i,card in enumerate(cards):
-        x=margin+i*(card_width+gap);y=height-274
+        x=margin+(i%4)*(card_width+gap);y=height-274-(i//4)*(108+gap)
         card_box(x,y,card_width,108)
-        c.setStrokeColor(safe_color(card.get('color')));c.setLineWidth(2);c.line(x+5,y+107,x+card_width-5,y+107)
         label(card['label'],x+12,y+88,10,fill=muted,max_width=card_width-24)
         label(display(number(card.get('value')))+' '+text(card.get('unit',''),30),x+12,y+60,22,True)
         if 'target' in card:
             target='Meta '+('≥' if card.get('better')==1 else '≤')+' '+display(number(card['target']))+' '+text(card.get('unit',''),30)
             state=card.get('status');shade={'met':'#107c41','risk':'#806300','missed':'#c42b34'}.get(state,'#64748b')
             label(target+' · '+text(card.get('statusLabel','')),x+12,y+37,8,fill=safe_color(shade))
+        if card.get('detail'):label(card['detail'],x+12,y+16,8,fill=muted,max_width=card_width-24)
         evolution=card.get('evolution') or {}
         delta=number(evolution.get('delta'))
         if delta is not None:
@@ -216,8 +219,8 @@ def render_analysis(payload, color='#0057ff'):
                     previous=point
     facts=payload.get('facts',[])
     if not isinstance(facts,list) or len(facts)>10:raise ValueError('Resumen inválido')
-    label(' · '.join(text(f['label'],80)+': '+display(number(f.get('value')))+' '+text(f.get('unit',''),30) for f in facts),margin,height-294,10,fill=muted,max_width=width-2*margin,lines=1)
-    top=height-310
+    label(' · '.join(text(f['label'],80)+': '+display(number(f.get('value')))+' '+text(f.get('unit',''),30) for f in facts),margin,height-294-extra,10,fill=muted,max_width=width-2*margin,lines=1)
+    top=height-310-extra
     for i,chart in enumerate(charts):
         rows=chart['rows']
         if not isinstance(rows,list) or len(rows)>10000: raise ValueError('Muestra demasiado grande')
@@ -254,7 +257,7 @@ class FleetAnalysisPdf(http.Controller):
         except (ValueError, TypeError, KeyError, AttributeError, IndexError, ArithmeticError):
             raise BadRequest('La instantánea de gráficos es inválida.')
         page = data.get('page', 'calidad' if data['title'] == 'Análisis de calidad' else 'rutas')
-        if page not in ('rutas', 'incidencias', 'paradas', 'calidad'):
+        if page not in ('resumen', 'rutas', 'incidencias', 'paradas', 'calidad'):
             page = 'rutas'
         return request.make_response(pdf, headers=[('Content-Type', 'application/pdf'),
             ('Content-Disposition', content_disposition('dashboard-' + page + '.pdf')),

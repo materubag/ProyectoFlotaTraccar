@@ -35,9 +35,9 @@
       <h1 id="account-title">Crea tu contraseña</h1>
       <p>Entraste con una contraseña temporal. Elige una propia para continuar.</p>
       <form id="password-form" class="notice-card report">
-        <label>Contraseña temporal<input type="password" id="current-password" autocomplete="current-password" required></label>
-        <label>Contraseña nueva (mínimo 8 caracteres)<input type="password" id="new-password" autocomplete="new-password" minlength="8" required></label>
-        <label>Repite la contraseña nueva<input type="password" id="repeat-password" autocomplete="new-password" minlength="8" required></label>
+        <label><span>Contraseña temporal <span class="req" aria-hidden="true">*</span></span><input type="password" id="current-password" autocomplete="current-password" required></label>
+        <label><span>Contraseña nueva (mínimo 8 caracteres) <span class="req" aria-hidden="true">*</span></span><input type="password" id="new-password" autocomplete="new-password" minlength="8" required></label>
+        <label><span>Repite la contraseña nueva <span class="req" aria-hidden="true">*</span></span><input type="password" id="repeat-password" autocomplete="new-password" minlength="8" required></label>
         <button type="submit" id="save-password">Guardar contraseña</button>
       </form>
     </section>

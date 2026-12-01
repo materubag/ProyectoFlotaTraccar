@@ -1,0 +1,27 @@
+
+id    ok                           esperado                           obtenido caso
+--    --                           --------                           -------- ----
+D1  True                                  1                                  1 Dispositivo nuevo crea un vehículo
+D2  True {Bus de prueba A, Bus de prueba A} {Bus de prueba A, Bus de prueba A} Usa el nombre de Traccar
+D3  True                               True                               True Queda con seguimiento activo
+D4  True                                  1                                  1 Repetir no duplica
+D5  True        {Nombre cambiado, ABC-1234}        {Nombre cambiado, ABC-1234} Actualiza el nombre sin pisar la matrícula
+D6  True                              False                              False Respeta el seguimiento desactivado
+D7  True                            removed                            removed Dispositivo ausente se señala
+D8  True                {1, 700009, online}                {1, 700009, online} Recreado con otro ID: mismo vehículo
+D9  True                                  1                                  1 Vehículo archivado no se duplica
+D10 True                  {1, 700003, True}                  {1, 700003, True} Vehículo creado a mano se vincula y activa
+D11 True                             online                             online Respuesta vacía no marca nada
+U1  True           http://192.168.1.20:8083           http://192.168.1.20:8083 Automática: servidor de Odoo y puerto publicado
+U2  True           http://192.168.1.20:8083           http://192.168.1.20:8083 Nombre interno de Docker no llega al navegador
+U3  True           http://192.168.1.20:9999           http://192.168.1.20:9999 localhost conserva su puerto
+U4  True            https://gps.ejemplo.com            https://gps.ejemplo.com URL pública se respeta
+U5  True                               True                               True Rechaza credenciales en la URL
+
+
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

@@ -64,7 +64,7 @@ SELECT
     p.latitud AS parada_latitud,
     p.longitud AS parada_longitud,
     p.radio_proximidad_m AS parada_radio_m,
-    p.hora_prevista AS parada_hora_prevista,
+    p.minutos_desde_salida AS parada_minutos_desde_salida,
     p.tolerancia_min AS tolerancia_min,
     cp.cumplida AS parada_cumplida,
     cp.timestamp_llegada AS hora_real_llegada,

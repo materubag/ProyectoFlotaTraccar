@@ -3,7 +3,7 @@ import { Component, xml } from "@odoo/owl";
 
 export class QualityChart extends Component {
     format(value) { return value === null || value === undefined ? "Sin muestra" : Number(value).toLocaleString("es-EC", {maximumFractionDigits: 1}); }
-    choose(row) { if (this.props.chart.dimension) this.props.select(this.props.chart.dimension, row.filterKey || row.key); }
+    choose(row) { const field = row.dimension || this.props.chart.dimension; if (field) this.props.select(field, row.filterKey || row.key); }
     chooseCell(row,cell){if(this.props.chart.id==='vehicle_route')this.props.select('vehicleRoute',{vehicle:row.key,route:cell.key});else this.choose(row);}
     key(ev, row) { if (["Enter", " "].includes(ev.key)) { ev.preventDefault(); this.choose(row); } }
     get stack() {
@@ -18,8 +18,8 @@ export class QualityChart extends Component {
         const finite = c.rows.flatMap(r => scatter ? [r.y] : r.values).filter(Number.isFinite);
         const xs = scatter ? c.rows.map(r => r.x) : [];
         const percent=scatter&&c.yLabel?.includes('%');
-        const minY=scatter?Math.max(0,Math.floor(Math.min(...finite,percent?100:0)-.5)):columns?Math.min(0,...finite):c.unit==='%'?Math.max(0,Math.floor((Math.min(100,...finite)-1)/5)*5):0;
-        const maxY=scatter?Math.max(minY+1,Math.ceil(Math.max(minY+1,...finite)+.5)):c.max||Math.max(1,Math.ceil(Math.max(0,...finite)*1.1));
+        const minY=scatter?Math.max(0,Math.min(percent?99:Infinity,Math.floor(Math.min(...finite,percent?100:0)-.5))):columns?Math.min(0,...finite):c.unit==='%'?Math.max(0,Math.floor((Math.min(100,...finite)-1)/5)*5):0;
+        const maxY=scatter?Math.min(percent?100:Infinity,Math.max(minY+1,Math.ceil(Math.max(minY+1,...finite)+.5))):c.max||Math.max(1,Math.ceil(Math.max(0,...finite)*1.1));
         const minX = scatter && xs.length ? Math.max(0, Math.floor(Math.min(...xs) * .9 / 10) * 10) : 0;
         const maxX = scatter ? Math.max(minX + 10, Math.ceil(Math.max(1, ...xs) * 1.1 / 10) * 10) : 1;
         const right = 634, span = right - 64;

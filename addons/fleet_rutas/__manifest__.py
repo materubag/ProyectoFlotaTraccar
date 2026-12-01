@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Fleet Rutas — Sistema de Monitoreo de Rutas Universitarias',
-    'version': '16.0.2.1.0',
+    'version': '16.0.2.4.0',
     'category': 'Fleet',
     'summary': 'Monitoreo y evaluación de rutas de transporte universitario con métricas ISO/IEC 25010',
     'description': """

@@ -30,7 +30,7 @@ def preparar(codigo, xs=(0, 1000, 2000, 3000)):
         punto = x if isinstance(x, tuple) else (x, 0)
         lat, lon = geo(*punto)
         env['fleet.parada'].create({'name': 'P%d' % i, 'ruta_id': ruta.id, 'secuencia': i + 1,
-                                    'latitud': lat, 'longitud': lon, 'hora_prevista': 8 + i / 12,
+                                    'latitud': lat, 'longitud': lon, 'minutos_desde_salida': i * 5,
                                     'radio_proximidad_m': 50})
     veh = env['fleet.vehicle'].create({'model_id': modelo.id, 'license_plate': codigo,
                                        'traccar_tracking_enabled': True})

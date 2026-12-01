@@ -10,7 +10,6 @@ from typing import Dict, List, Optional
 from unittest.mock import MagicMock
 
 import pytest
-import pytz
 from fleet_algoritmos import calcular_metricas_recorrido
 from traccar_service import TraccarService
 
@@ -22,7 +21,7 @@ def method(file, name):
     node = next(n for cls in tree.body if isinstance(cls, ast.ClassDef)
                 for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == name)
     node.decorator_list = []
-    namespace = dict(datetime=datetime, timedelta=timedelta, pytz=pytz, json=json,
+    namespace = dict(datetime=datetime, timedelta=timedelta, json=json,
                      List=List, Dict=Dict, Optional=Optional, _logger=logging.getLogger(__name__),
                      fields=SimpleNamespace(Datetime=SimpleNamespace(now=lambda: datetime(2026, 11, 4, 8))),
                      UserError=RuntimeError)
@@ -133,9 +132,9 @@ class FirstSlice:
 
 
 def test_stop_schedule_follows_assigned_shift():
-    first = SimpleNamespace(id=1, hora_prevista=8, secuencia=1, latitud=-1.1, longitud=-78,
+    first = SimpleNamespace(id=1, minutos_desde_salida=0, secuencia=1, latitud=-1.1, longitud=-78,
                             radio_proximidad_m=50)
-    stop = SimpleNamespace(id=2, hora_prevista=8.25, secuencia=2, latitud=-1, longitud=-78,
+    stop = SimpleNamespace(id=2, minutos_desde_salida=15, secuencia=2, latitud=-1, longitud=-78,
                            radio_proximidad_m=50, tolerancia_min=5, name='Parada')
     compliance = SimpleNamespace(cumplida=False, parada_id=stop, timestamp_llegada=False)
     compliance.write = lambda vals: compliance.__dict__.update(vals)

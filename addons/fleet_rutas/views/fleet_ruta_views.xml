@@ -61,7 +61,7 @@
                                     <field name="latitud" string="Latitud" digits="[10,6]" />
                                     <field name="longitud" string="Longitud" digits="[10,6]" />
                                     <field name="radio_proximidad_m" string="Radio (m)" />
-                                    <field name="hora_prevista" string="Hora Prevista" widget="float_time" />
+                                    <field name="minutos_desde_salida" string="Min. desde la salida" />
                                     <field name="tolerancia_min" string="Tolerancia (min)" />
                                 </tree>
                             </field>
@@ -85,11 +85,6 @@
                         </page>
                     </notebook>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_follower_ids" />
-                    <field name="activity_ids" />
-                    <field name="message_ids" />
-                </div>
             </form>
         </field>
     </record>

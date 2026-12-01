@@ -61,6 +61,16 @@ caso('en curso no compara una distancia parcial', () => {
   assert.equal(c.distance.diff, null);
 });
 
+caso('solo se resaltan las diferencias que son un problema', () => {
+  assert.deepEqual(h.differenceTones(h.compareTrip(hecho, ruta)), { start: '', end: 'am', duration: 'am', distance: '' });
+  // Llegar mucho antes habiendo recorrido casi nada no es una mejora.
+  const medias = h.compareTrip({ ...hecho, fecha_inicio_real: '2026-11-20 12:57:00', fecha_fin_real: '2026-11-20 13:00:00', distancia_real_km: 0.01 }, ruta);
+  assert.deepEqual(h.differenceTones(medias), { start: '', end: 'am', duration: 'am', distance: 'rd' });
+  assert.equal(h.differenceTones(h.compareTrip({ ...hecho, distancia_real_km: 6 }, ruta)).distance, 'am');
+  const sin = h.compareTrip(viaje(2, { estado: 'programado' }), ruta);
+  assert.deepEqual(h.differenceTones(sin), { start: '', end: '', duration: '', distance: '' });
+});
+
 caso('estado de parada según la tolerancia', () => {
   const s = (min, estado = 'completado') => h.stopStatus({ cumplida: true, retraso_min: min }, 5, estado).key;
   assert.equal(s(5), 'puntual');
@@ -73,9 +83,9 @@ caso('una parada sin visita es pendiente mientras el recorrido no termina', () =
   assert.equal(h.stopStatus(undefined, 5, 'cancelado').key, 'sin');
 });
 
-const parada = (id, secuencia, hora, extra) => ({ id, secuencia, hora_prevista: hora, tolerancia_min: 5, name: 'P' + id,
+const parada = (id, secuencia, minutos, extra) => ({ id, secuencia, minutos_desde_salida: minutos, tolerancia_min: 5, name: 'P' + id,
   ruta_id: [1, 'Centro'], active: true, ...extra });
-const paradas = [parada(11, 2, 8.25), parada(10, 1, 8), parada(12, 3, 8.5, { active: false }), parada(13, 1, 8, { ruta_id: [2, 'H'] })];
+const paradas = [parada(11, 2, 15), parada(10, 1, 0), parada(12, 3, 30, { active: false }), parada(13, 1, 0, { ruta_id: [2, 'H'] })];
 caso('usa las paradas registradas aunque estén archivadas, en orden', () => {
   const checks = [{ parada_id: [12, ''], cumplida: false }, { parada_id: [10, ''], cumplida: true, retraso_min: 0,
     timestamp_llegada: '2026-11-20 13:00:30' }];
@@ -100,6 +110,10 @@ caso('indicadores del recorrido: sin muestra no es cero', () => {
   assert.equal(valor('pct_puntualidad'), '80.0 %');
   assert.equal(valor('exactitud_sincronizacion_pct'), '0.0 %');
   assert.equal(valor('tasa_verdaderos_positivos_pct'), 'Sin muestra');
+  const retraso = (paradas) => h.tripIndicators({ retraso_promedio_min: 0, pct_paradas_cumplidas: paradas })
+    .find((f) => f.field === 'retraso_promedio_min').value;
+  assert.equal(retraso(0), 'Sin muestra');
+  assert.equal(retraso(50), '0.0 min');
 });
 caso('cuenta incidencias por recorrido', () =>
   assert.equal(h.countByTrip([{ recorrido_id: [1, ''] }, { recorrido_id: [1, ''] }]).get(1), 2));

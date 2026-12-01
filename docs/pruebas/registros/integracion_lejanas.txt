@@ -1,0 +1,19 @@
+
+id                   ok esperado obtenido                                            caso
+--                   -- -------- --------                                            ----
+puntual            True medición @{muestras=55; mae_antes_s=0; mae_ahora_s=0}        puntual
+lento_25           True medición @{muestras=70; mae_antes_s=80; mae_ahora_s=65.1}    lento_25
+lento_60           True medición @{muestras=93; mae_antes_s=187.7; mae_ahora_s=144}  lento_60
+rapido_25          True medición @{muestras=45; mae_antes_s=65.1; mae_ahora_s=59.3}  rapido_25
+atasco_en_un_tramo True medición @{muestras=71; mae_antes_s=52; mae_ahora_s=74}      atasco_en_un_tramo
+ritmo_irregular    True medición @{muestras=68; mae_antes_s=35.3; mae_ahora_s=32.5}  ritmo_irregular
+total              True medición @{muestras=402; mae_antes_s=79.8; mae_ahora_s=69.9} total
+
+
+7 de 7 correctas
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

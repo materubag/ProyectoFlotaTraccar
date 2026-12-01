@@ -51,8 +51,8 @@ def bad_batch():
 def shifted_schedule():
     trip = make_trip()
     stops = route.parada_ids.sorted('secuencia')
-    stops[0].hora_prevista = 8
-    stops[1].hora_prevista = 8.25
+    stops[0].minutos_desde_salida = 0
+    stops[1].minutos_desde_salida = 15
     trip._inicializar_cumplimiento_paradas()
     point = Gps.create({'vehicle_id': vehicle.id, 'recorrido_id': trip.id,
                         'timestamp': datetime(2026, 11, 4, 19, 23), 'latitud': stops[1].latitud,

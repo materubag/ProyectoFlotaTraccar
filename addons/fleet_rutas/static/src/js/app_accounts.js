@@ -91,8 +91,8 @@ AppAccounts.template = xml/* xml */`
   </div>
 
   <form class="card ac_form" t-if="state.creating" t-on-submit.prevent="create">
-    <label>Nombre<input name="nombre" required="required" maxlength="120" t-model="state.form.name" /></label>
-    <label>Correo<input name="correo" type="email" required="required" t-model="state.form.login" /></label>
+    <label><span>Nombre <span class="req" aria-hidden="true">*</span></span><input name="nombre" required="required" maxlength="120" t-model="state.form.name" /></label>
+    <label><span>Correo <span class="req" aria-hidden="true">*</span></span><input name="correo" type="email" required="required" t-model="state.form.login" /></label>
     <label>Rol<select name="rol" t-model="state.form.role">
       <option t-foreach="Object.keys(roles)" t-as="k" t-key="k" t-att-value="k" t-esc="roles[k]" />
     </select></label>

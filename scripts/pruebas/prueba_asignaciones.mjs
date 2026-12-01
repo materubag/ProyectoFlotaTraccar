@@ -7,15 +7,15 @@ const fuente = readFileSync(new URL('../../addons/fleet_rutas/static/src/js/assi
 const a = await import('data:text/javascript;base64,' + Buffer.from(fuente).toString('base64'));
 
 const ahora = Date.parse('2026-11-28T12:00:00Z');
-const parada = (id, secuencia, hora) => ({ id, secuencia, hora_prevista: hora, tolerancia_min: 5, name: 'P' + id,
+const parada = (id, secuencia, minutos) => ({ id, secuencia, minutos_desde_salida: minutos, tolerancia_min: 5, name: 'P' + id,
   ruta_id: [1, 'C'], active: true });
-const paradas = [parada(2, 2, 8.5), parada(1, 1, 8), { ...parada(3, 3, 9), active: false }];
+const paradas = [parada(2, 2, 30), parada(1, 1, 0), { ...parada(3, 3, 60), active: false }];
 const ruta = { id: 1, duracion_estimada_min: 20 };
 const viaje = (id, extra) => ({ id, ruta_id: [1, 'C'], vehicle_id: [7, 'Bus'], conductor_id: false, estado: 'programado',
   fecha_inicio: '2026-11-28 14:00:00', fecha_fin_estimada: '2026-11-28 14:30:00', ...extra });
 const casos = [];
 const caso = (nombre, fn) => casos.push([nombre, fn]);
-const revisar = (extra) => a.problems({ route: ruta, stops: a.routeStops(paradas, 1), vehicleId: 7, driverId: 0,
+const revisar = (extra) => a.problems({ route: ruta, stops: a.routeStops(paradas, 1), vehicleId: 7, driverId: 9,
   start: new Date('2026-11-28T15:00:00Z'), trips: [viaje(1)], now: ahora, describe: (t) => 'viaje ' + t.id, ...extra });
 
 caso('la fecha local se guarda en UTC', () => assert.equal(a.toOdoo('2026-11-28T08:15'), '2026-11-28 13:15:00'));
@@ -30,7 +30,7 @@ caso('horas previstas de los puntos de control', () => {
   assert.deepEqual(s.map((p) => p.time.toISOString().slice(11, 16)), ['15:00', '15:30']);
 });
 caso('asignación válida', () => assert.deepEqual(revisar({}), []));
-caso('exige los datos obligatorios', () => assert.equal(revisar({ route: undefined, vehicleId: 0, start: null }).length, 3));
+caso('exige los datos obligatorios', () => assert.equal(revisar({ route: undefined, vehicleId: 0, driverId: 0, start: null }).length, 4));
 caso('rechaza salida pasada, salvo si no cambió', () => {
   const start = new Date('2026-11-28T09:00:00Z');
   assert.match(revisar({ start }).join(), /pasado/);
@@ -61,11 +61,26 @@ caso('agrupa en curso, próximas y vencidas', () => {
 caso('horario repetido: propone la siguiente hora y avisa lo que falta', () => {
   assert.equal(a.nextDeparture('07:30'), '08:30');
   assert.equal(a.nextDeparture('23:00'), '00:00');
-  const completo = { routeId: 1, from: '2026-12-01', to: '2026-12-31', days: [0], rows: [{ time: '07:00', vehicleId: 2 }] };
+  const completo = { routeId: 1, from: '2026-12-01', to: '2026-12-31', days: [0], rows: [{ time: '07:00', vehicleId: 2, driverId: 3 }] };
   assert.deepEqual(a.timetableProblems(completo), []);
   assert.equal(a.timetableProblems({ ...completo, to: '2026-11-01' }).length, 1);
   assert.equal(a.timetableProblems({ ...completo, to: '2027-12-31' }).length, 1);
-  assert.equal(a.timetableProblems({ ...completo, routeId: '', days: [], rows: [{ time: '', vehicleId: '' }] }).length, 4);
+  assert.equal(a.timetableProblems({ ...completo, routeId: '', days: [], rows: [{ time: '', vehicleId: '', driverId: '' }] }).length, 5);
+});
+caso('el resumen cuenta salidas por días de servicio, sin feriados', () => {
+  const base = { from: '2026-11-30', to: '2026-12-27', days: [0, 1, 2, 3, 4], excluded: [], rows: [{}, {}, {}] };
+  assert.deepEqual(a.timetableSummary(base), { service: 20, trips: 60, text: '3 salidas × 20 días de servicio = 60 recorridos' });
+  // Un feriado en día de servicio resta; uno en fin de semana no cambia nada.
+  assert.equal(a.timetableSummary({ ...base, excluded: ['2026-12-25', '2026-12-26'] }).trips, 57);
+  assert.equal(a.timetableSummary({ ...base, to: '2026-11-30', rows: [{}] }).text, '1 salida × 1 día de servicio = 1 recorrido');
+  assert.equal(a.timetableSummary({ ...base, days: [] }).trips, 0);
+  for (const malo of [{ to: '2026-11-01' }, { to: '' }, { to: '2027-12-01' }]) assert.equal(a.timetableSummary({ ...base, ...malo }), null);
+});
+caso('solo se avisa de lo que el asterisco no explica', () => {
+  const todos = revisar({ route: undefined, vehicleId: 0, start: null });
+  assert.deepEqual(a.worthShowing(todos), []);
+  assert.deepEqual(a.worthShowing(['Elija un vehículo.', 'La salida no puede estar en el pasado.']),
+    ['La salida no puede estar en el pasado.']);
 });
 
 let fallos = 0;

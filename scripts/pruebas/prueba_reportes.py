@@ -25,7 +25,7 @@ def route(code):
     for i in range(3):
         env['fleet.parada'].create({'name': 'Parada %d' % i, 'ruta_id': route.id, 'secuencia': i+1,
                                    'latitud': -1.25+i*.001, 'longitud': -78.62,
-                                   'hora_prevista': 8+i/12, 'tolerancia_min': 5})
+                                   'minutos_desde_salida': i*5, 'tolerancia_min': 5})
     return route
 public = route('REPORTS-PUBLIC')
 private = route('REPORTS-OTHER')

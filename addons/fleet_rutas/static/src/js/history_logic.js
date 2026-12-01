@@ -77,6 +77,25 @@ export function compareTrip(trip, route, metric) {
   };
 }
 
+const DELAY_TOLERANCE = 5; // minutos, la misma del retraso de inicio y llegada
+const DISTANCE_TOLERANCE = 0.1; // diez por ciento de la distancia programada
+
+/**
+ * Gravedad de cada diferencia: "" dentro de lo aceptable, "am" fuera de tolerancia y
+ * "rd" si se recorrió bastante menos de lo previsto (recorrido a medias).
+ */
+export function differenceTones(c, tolerance = DELAY_TOLERANCE) {
+  const outside = (value) => (value !== null && Math.abs(value) > tolerance ? "am" : "");
+  const { planned, real } = c.duration;
+  const km = c.distance.diff !== null && c.distance.planned ? c.distance.diff / c.distance.planned : 0;
+  return {
+    start: outside(c.start.diff),
+    end: outside(c.end.diff),
+    duration: outside(planned === null || real === null ? null : real - planned),
+    distance: km < -DISTANCE_TOLERANCE ? "rd" : km > DISTANCE_TOLERANCE ? "am" : "",
+  };
+}
+
 /** Mismo criterio que el modelo: puntual si el retraso no supera la tolerancia. */
 export function stopStatus(check, tolerance, tripState) {
   if (check?.cumplida) {
@@ -98,11 +117,10 @@ export function stopRows(trip, stops, checks) {
   const own = stops
     .filter((p) => (byStop.size ? byStop.has(p.id) : p.active && p.ruta_id[0] === trip.ruta_id[0]))
     .sort((a, b) => a.secuencia - b.secuencia || a.id - b.id);
-  const base = own.length ? Math.round(own[0].hora_prevista * 60) : 0;
   const start = toDate(trip.fecha_inicio);
   return own.map((stop) => {
     const check = byStop.get(stop.id);
-    const offset = (Math.round(stop.hora_prevista * 60) - base + 1440) % 1440;
+    const offset = Math.max((stop.minutos_desde_salida || 0) - (own[0].minutos_desde_salida || 0), 0);
     const visited = !!check?.cumplida;
     return {
       id: stop.id,
@@ -146,10 +164,13 @@ const INDICATORS = [
 /** Indicadores de un recorrido medido. Sin la muestra que exigen, no se muestran como cero. */
 export function tripIndicators(metric) {
   if (!metric) return [];
+  // Sin ninguna parada visitada Odoo guarda retraso 0, pero no hay llegada que medir.
+  const missing = (field, requires) => (requires && !metric[requires]) ||
+    (field === "retraso_promedio_min" && metric.pct_paradas_cumplidas === 0);
   return INDICATORS.map(([field, name, unit, requires]) => ({
     field,
     name,
-    value: requires && !metric[requires] ? "Sin muestra"
+    value: missing(field, requires) ? "Sin muestra"
       : `${Number(metric[field] || 0).toFixed(1)}${unit ? " " + unit : ""}`,
   }));
 }

@@ -5,7 +5,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import {
   SERIES, byRoute, compare, dailyTrend, formatValue, incidentsByType, periodRange, resolveOrigin,
-  routeChart, selectTrips, summarize,
+  routeChart, selectTrips, summarize, summaryReport,
 } from "@fleet_rutas/js/dashboard_metrics";
 import { STATES, TYPES } from "@fleet_rutas/js/history_logic";
 import { TripHistory } from "@fleet_rutas/js/trip_history";
@@ -151,6 +151,8 @@ class FleetRutasDashboard extends Component {
       routeSearch: "",
       routeBusy: false,
       routeMessage: "",
+      exporting: false,
+      exportError: "",
       routeError: false,
       routeFilter: "",
       period: "",
@@ -370,7 +372,7 @@ class FleetRutasDashboard extends Component {
         "registros_nuevos", "registros_duplicados", "registros_error"]),
       grouped([["recorrido_id", "!=", false]]),
       grouped([["recorrido_id", "!=", false], ["payload_origen", "!=", false], ["payload_origen", "!=", ""]]),
-      this.rows("fleet.cumplimiento.parada", ["recorrido_id", "parada_id", "cumplida", "retraso_min"]),
+      this.rows("fleet.cumplimiento.parada", ["recorrido_id", "parada_id", "cumplida", "retraso_min", "puntual"]),
     ]);
     if (this.disposed) return;
     const { trips, routes, vehicles, metrics, incidents, updated } = this.state;
@@ -429,7 +431,7 @@ class FleetRutasDashboard extends Component {
               "name",
               "ruta_id",
               "secuencia",
-              "hora_prevista",
+              "minutos_desde_salida",
               "tolerancia_min",
               "radio_proximidad_m",
               "latitud",
@@ -532,10 +534,6 @@ class FleetRutasDashboard extends Component {
       ? new Date(value.replace(" ", "T") + "Z").toLocaleString("es-EC")
       : "—";
   }
-  clock(value) {
-    const minutes = ((Math.round(value * 60) % 1440) + 1440) % 1440;
-    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-  }
   status(value) {
     return STATES[value] || value;
   }
@@ -562,6 +560,38 @@ class FleetRutasDashboard extends Component {
   }
   show(value) {
     return formatValue(value);
+  }
+  async exportSummary() {
+    if (this.state.exporting) return;
+    this.state.exporting = true;
+    this.state.exportError = "";
+    try {
+      const board = this.board, s = this.state;
+      const route = s.routes.find((r) => r.id === Number(s.routeFilter))?.name || "Todas las rutas";
+      const period = s.period ? `Últimos ${s.period} días` : "Todo el historial";
+      const origin = { real: "Reales", simulado: "Simulados" }[board.origin] || "Reales y simulados mezclados";
+      const payload = summaryReport(board, {
+        filters: [route, period, "Datos: " + origin], updated: s.updated || "",
+        text: {
+          type: (v) => this.type(v), status: (v) => this.status(v), stamp: (v) => this.stamp(v),
+          vehicle: (v) => this.vehicleLabel(v), origin: (t) => this.origin(t),
+        },
+      });
+      const form = new FormData();
+      form.append("csrf_token", odoo.csrf_token);
+      form.append("payload", JSON.stringify(payload));
+      const response = await fetch("/fleet_rutas/analisis/pdf", { method: "POST", body: form, credentials: "same-origin" });
+      if (!response.ok || !(response.headers.get("content-type") || "").includes("application/pdf")) throw new Error();
+      const url = URL.createObjectURL(await response.blob()), link = document.createElement("a");
+      link.href = url;
+      link.download = "dashboard-resumen.pdf";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (_) {
+      this.state.exportError = "No se pudo descargar el PDF. Reintente con la sesión activa.";
+    } finally {
+      this.state.exporting = false;
+    }
   }
   /** Todo lo que muestra el panel, calculado una vez por dibujo con los mismos filtros. */
   get board() {
@@ -698,19 +728,6 @@ class FleetRutasDashboard extends Component {
   programmingForRoute(routeId) {
     return this.programming.filter((trip) => trip.ruta_id?.[0] === routeId);
   }
-  routeTimeRange(route) {
-    const stops = this.routeStops;
-    if (!stops.length) return "Por configurar";
-    const first = stops.reduce(
-      (min, stop) => stop.secuencia < min.secuencia ? stop : min,
-      stops[0],
-    );
-    const last = stops.reduce(
-      (max, stop) => stop.secuencia > max.secuencia ? stop : max,
-      stops[0],
-    );
-    return this.clock(first.hora_prevista) + " – " + this.clock(last.hora_prevista);
-  }
   /** Abre un recorrido en el historial (id nulo: volver a la lista). */
   selectTrip(id) {
     this.remember("recorridos");
@@ -801,6 +818,9 @@ FleetRutasDashboard.template = xml/* xml */`
         <span class="lb" t-if="state.tab === 'monitoreo'">Se actualiza cada 5 segundos</span>
         <button class="btn s" t-if="state.tab !== 'monitoreo' &amp;&amp; state.tab !== 'cuentas' &amp;&amp; !analysisOpen" t-on-click="loadData" t-att-disabled="inFlight">Actualizar</button>
         <button class="btn s" t-if="recordsLabel &amp;&amp; !analysisOpen" t-on-click="openRecords" t-esc="recordsLabel" />
+        <button class="btn p fleet_summary_pdf" t-if="state.tab === 'panel' &amp;&amp; state.section === 'resumen'"
+                t-on-click="exportSummary" t-att-disabled="state.exporting or state.loading" title="Descargar el resumen en PDF">
+          <i class="fa fa-download" aria-hidden="true" /> <t t-esc="state.exporting ? 'Generando…' : 'Exportar PDF'" /></button>
         <button class="btn s fleet_to_grafana" t-if="state.tab === 'panel' &amp;&amp; user.isSystem &amp;&amp; GrafanaDashboard"
                 t-on-click="() => this.setTab('grafana')"><i class="fa fa-line-chart" aria-hidden="true" /> Reportes en Grafana</button>
       </div>
@@ -810,6 +830,7 @@ FleetRutasDashboard.template = xml/* xml */`
       <span t-esc="state.error" />
       <button class="btn s" t-on-click="loadData">Reintentar</button>
     </div>
+    <p t-if="state.exportError &amp;&amp; state.tab === 'panel'" class="fleet_notice is_error" role="alert" t-esc="state.exportError" />
     <div class="fleet_sections" role="tablist" aria-label="Secciones de indicadores" t-if="state.tab === 'panel'">
       <button t-foreach="sections" t-as="s" t-key="s.id" type="button" role="tab" t-att-data-section="s.id"
               t-att-aria-selected="state.section === s.id ? 'true' : 'false'" t-att-class="state.section === s.id ? 'active' : ''"
@@ -872,7 +893,7 @@ FleetRutasDashboard.template = xml/* xml */`
           <div class="fleet_chart_group" t-foreach="d.chart.groups" t-as="g" t-key="g.id">
             <button type="button" class="btn btn-link p-0 text-start" title="Filtrar por esta ruta" t-on-click="()=&gt;state.routeFilter=String(g.id)">
               <b t-esc="g.name" /></button>
-            <span class="lb"> · <t t-esc="g.measured" /> recorridos medidos</span>
+            <span class="lb"> · <t t-esc="g.measured" /> <t t-esc="g.measured === 1 ? 'recorrido medido' : 'recorridos medidos'" /></span>
             <div class="fleet_chart_row" t-foreach="g.bars" t-as="b" t-key="b.key" t-att-title="g.name + ' · ' + b.name + ': ' + b.label">
               <span class="fleet_sr" t-esc="b.name + ': '" />
               <u><i t-att-class="'serie_' + b.key" t-att-style="'width:' + b.width + '%'" /></u>
@@ -1050,7 +1071,9 @@ FleetRutasDashboard.template = xml/* xml */`
               <div class="fleet_route_summary_header">
                 <h3 t-esc="selectedRoute.name" />
                 <div class="fleet_route_summary_actions">
-                  <button class="btn p" t-on-click="()=&gt;this.assignRoute(selectedRoute.id)">
+                  <button class="btn p fleet_route_program" t-on-click="()=&gt;this.assignRoute(selectedRoute.id)"
+                          t-att-disabled="selectedRoute.estado !== 'activa'"
+                          t-att-title="selectedRoute.estado === 'activa' ? 'Programar un recorrido de esta ruta' : 'Active la ruta para programar recorridos'">
                     <i class="fa fa-calendar-plus-o" /> Programar recorrido
                   </button>
                   <button class="btn s" t-on-click="openRoutePath">
@@ -1081,21 +1104,20 @@ FleetRutasDashboard.template = xml/* xml */`
                 <div><span class="lb">Origen</span><b t-esc="selectedRoute.origen" /></div>
                 <div><span class="lb">Destino</span><b t-esc="selectedRoute.destino" /></div>
                 <div><span class="lb">Distancia estimada</span><b t-esc="(selectedRoute.distancia_estimada_km || 0).toFixed(1)+' km'" /></div>
-                <div><span class="lb">Horario</span><b t-esc="selectedRoute.duracion_estimada_min ? routeTimeRange(selectedRoute) : 'Por configurar'" /></div>
+                <div><span class="lb">Duración estimada</span><b t-esc="selectedRoute.duracion_estimada_min ? selectedRoute.duracion_estimada_min+' min' : 'Por configurar'" /></div>
               </div>
             </div>
             <div class="card">
               <h3>Puntos de control</h3>
               <div class="tw">
                 <table class="uta-table">
-                  <thead><tr><th>N.º</th><th>Nombre</th><th>Coordenadas</th><th>Llegada</th><th>Salida</th><th>Tolerancia</th><th>Radio</th></tr></thead>
+                  <thead><tr><th>N.º</th><th>Nombre</th><th>Coordenadas</th><th>Desde la salida</th><th>Tolerancia</th><th>Radio</th></tr></thead>
                   <tbody>
                     <tr t-foreach="routeStops" t-as="p" t-key="p.id">
                       <td t-esc="p.secuencia" />
                       <td t-esc="p.name" />
                       <td t-esc="p.latitud.toFixed(6)+', '+p.longitud.toFixed(6)" />
-                      <td t-esc="clock(p.hora_prevista)" />
-                      <td t-esc="p.tolerancia_min ? clock(p.hora_prevista + p.tolerancia_min/60) : '—'" />
+                      <td t-esc="p.minutos_desde_salida ? '+'+p.minutos_desde_salida+' min' : 'Salida'" />
                       <td t-esc="p.tolerancia_min+' min'" />
                       <td t-esc="p.radio_proximidad_m+' m'" />
                     </tr>

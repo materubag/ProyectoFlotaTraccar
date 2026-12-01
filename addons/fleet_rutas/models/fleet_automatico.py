@@ -45,7 +45,7 @@ class FleetRecorridoAutomatico(models.Model):
         """La primera parada coincide con el inicio programado; las demás conservan el intervalo."""
         self.ensure_one()
         primera = self.paradas_del_recorrido()[:1]
-        desfase = (round(parada.hora_prevista * 60) - round(primera.hora_prevista * 60)) % 1440
+        desfase = max(parada.minutos_desde_salida - primera.minutos_desde_salida, 0)
         return self.fecha_inicio + timedelta(minutes=desfase)
 
     def revisar_paradas_pendientes(self, ahora=None):

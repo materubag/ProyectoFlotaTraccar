@@ -7,6 +7,7 @@ import logging
 from datetime import datetime
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError, UserError
+from .fleet_tiempo import zona_valida
 
 _logger = logging.getLogger(__name__)
 
@@ -96,9 +97,8 @@ class FleetRuta(models.Model):
 
     @api.constrains('zona_horaria', 'distancia_estimada_km', 'duracion_estimada_min')
     def _check_ruta(self):
-        import pytz
         for ruta in self:
-            if ruta.zona_horaria not in pytz.all_timezones_set:
+            if not zona_valida(ruta.zona_horaria):
                 raise ValidationError('Zona horaria desconocida.')
             if ruta.distancia_estimada_km < 0 or ruta.duracion_estimada_min < 0:
                 raise ValidationError('La distancia y la duración no pueden ser negativas.')
@@ -211,9 +211,11 @@ class FleetParada(models.Model):
         default=50.0,
         digits=(10, 2),
     )
-    hora_prevista = fields.Float(
-        string='Hora Prevista (HH.MM)',
-        help='Expresada como decimal, e.g. 8.5 = 08:30',
+    minutos_desde_salida = fields.Integer(
+        string='Minutos desde la salida',
+        default=0,
+        help='Tiempo previsto entre la salida del recorrido y la llegada a esta parada. '
+             'La hora la define cada recorrido.',
     )
     tolerancia_min = fields.Integer(
         string='Tolerancia (min)',
@@ -232,14 +234,9 @@ class FleetParada(models.Model):
     descripcion = fields.Text(
         string='Descripción',
     )
-    hora_prevista_str = fields.Char(
-        string='Hora Prevista',
-        compute='_compute_hora_prevista_str',
-        store=True,
-    )
 
     # Datos con los que se evaluó cada recorrido: no se alteran si ya hay historial.
-    _CAMPOS_HISTORICOS = ('ruta_id', 'secuencia', 'latitud', 'longitud', 'hora_prevista',
+    _CAMPOS_HISTORICOS = ('ruta_id', 'secuencia', 'latitud', 'longitud', 'minutos_desde_salida',
                           'radio_proximidad_m', 'tolerancia_min')
 
     def _sin_cambios(self, valores):
@@ -247,7 +244,7 @@ class FleetParada(models.Model):
         return (self.secuencia == valores['secuencia']
                 and abs(self.latitud - valores['latitud']) < 1e-6
                 and abs(self.longitud - valores['longitud']) < 1e-6
-                and abs(self.hora_prevista - valores['hora_prevista']) < 1 / 120
+                and self.minutos_desde_salida == valores['minutos_desde_salida']
                 and abs(self.radio_proximidad_m - valores['radio_proximidad_m']) < 0.01
                 and self.tolerancia_min == valores['tolerancia_min'])
 
@@ -275,12 +272,6 @@ class FleetParada(models.Model):
         usadas.write({'active': False})
         return super(FleetParada, self - usadas).unlink()
 
-    @api.depends('hora_prevista')
-    def _compute_hora_prevista_str(self):
-        for parada in self:
-            horas, minutos = divmod(round(parada.hora_prevista * 60) % 1440, 60)
-            parada.hora_prevista_str = f'{horas:02d}:{minutos:02d}'
-
     @api.constrains('latitud', 'longitud')
     def _check_coordenadas(self):
         for parada in self:
@@ -295,11 +286,13 @@ class FleetParada(models.Model):
                     f'Valor actual: {parada.longitud}'
                 )
 
-    @api.constrains('hora_prevista', 'radio_proximidad_m', 'tolerancia_min')
+    @api.constrains('minutos_desde_salida', 'radio_proximidad_m', 'tolerancia_min')
     def _check_parametros(self):
         for parada in self:
-            if not 0 <= parada.hora_prevista < 24 or parada.radio_proximidad_m <= 0 or parada.tolerancia_min < 0:
-                raise ValidationError('La hora debe estar entre 0 y 24; el radio debe ser positivo y la tolerancia no negativa.')
+            if (not 0 <= parada.minutos_desde_salida < 1440 or parada.radio_proximidad_m <= 0
+                    or parada.tolerancia_min < 0):
+                raise ValidationError('Los minutos desde la salida deben estar entre 0 y 1439; '
+                                      'el radio debe ser positivo y la tolerancia no negativa.')
 
 
 class FleetRecorrido(models.Model):

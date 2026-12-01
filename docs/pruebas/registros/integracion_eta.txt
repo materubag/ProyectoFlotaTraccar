@@ -1,0 +1,65 @@
+
+id    ok esperado                          obtenido                          caso
+--    -- --------                          --------                          ----
+E1  True {Sin posiciones todavía, $null}   {Sin posiciones todavía, $null}   Sin posiciones no hay estimación
+E2  True {P2, True}                        {P2, True}                        A velocidad prevista estima la parada 2 (error < 20 s)
+E3  True {300, 600}                        {300, 600}                        Las siguientes conservan el intervalo del horario
+E4  True visitada                          visitada                          La primera figura visitada
+E5  True Señal sin actualizar              Señal sin actualizar              Señal antigua: sin estimación
+E6  True El vehículo está fuera de la ruta El vehículo está fuera de la ruta Fuera de la ruta: sin estimación
+E7  True {omitida, P4}                     {omitida, P4}                     Parada saltada figura sin visita y la próxima es la 4
+E8  True El vehículo ya llegó al destino   El vehículo ya llegó al destino   En el destino no quedan estimaciones
+E9  True {True, True}                      {True, True}                      Detenido: usa la velocidad prevista y anuncia atraso
+E10 True {arrived, delay, estimated, id…}  {arrived, delay, estimated, id…}  La app recibe solo datos públicos de las paradas
+E11 True True                              True                              La app marca la parada como atrasada
+M1  True True                              True                              Error medio total dentro de la meta de 3 min
+
+
+{
+  "perfiles": {
+    "puntual": {
+      "muestras": 59,
+      "mae_estimacion_min": 0.21,
+      "mae_horario_min": 0.16
+    },
+    "inicio_6_min_tarde": {
+      "muestras": 83,
+      "mae_estimacion_min": 1.06,
+      "mae_horario_min": 5.88
+    },
+    "lento": {
+      "muestras": 95,
+      "mae_estimacion_min": 1.39,
+      "mae_horario_min": 5.78
+    },
+    "rapido": {
+      "muestras": 42,
+      "mae_estimacion_min": 0.54,
+      "mae_horario_min": 3.0
+    },
+    "con_detenciones_60s": {
+      "muestras": 56,
+      "mae_estimacion_min": 0.49,
+      "mae_horario_min": 1.0
+    },
+    "congestion_tramo_2": {
+      "muestras": 79,
+      "mae_estimacion_min": 1.28,
+      "mae_horario_min": 3.55
+    }
+  },
+  "total": {
+    "muestras": 414,
+    "mae_estimacion_min": 0.93,
+    "mae_horario_min": 3.65,
+    "p90_estimacion_min": 2.57,
+    "mae_estimacion_a_5_min_o_menos": 0.47,
+    "ms_por_estimacion": 1.7
+  }
+}
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

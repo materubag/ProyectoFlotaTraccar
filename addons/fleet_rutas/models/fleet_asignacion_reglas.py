@@ -8,14 +8,14 @@ MARGEN_PASADO_MIN = 5
 DURACION_POR_DEFECTO_MIN = 30
 
 
-def duracion_min(duracion_estimada, horas_paradas):
+def duracion_min(duracion_estimada, minutos_paradas):
     """
     Minutos que ocupa un recorrido: lo mayor entre la duración de la ruta y el
-    tiempo entre la primera y la última parada (horas decimales, en orden).
+    tiempo entre la primera y la última parada (minutos desde la salida, en orden).
     """
     segun_paradas = 0
-    if len(horas_paradas) > 1:
-        segun_paradas = (round(horas_paradas[-1] * 60) - round(horas_paradas[0] * 60)) % 1440
+    if len(minutos_paradas) > 1:
+        segun_paradas = max(minutos_paradas[-1] - minutos_paradas[0], 0)
     return max(int(duracion_estimada or 0), segun_paradas) or DURACION_POR_DEFECTO_MIN
 
 

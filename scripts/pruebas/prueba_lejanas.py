@@ -24,7 +24,7 @@ def simular(codigo, factores):
     for i in range(N):
         lat, lon = geo(i * TRAMO_M)
         env['fleet.parada'].create({'name': 'P%d' % i, 'ruta_id': ruta.id, 'secuencia': i + 1, 'latitud': lat,
-                                    'longitud': lon, 'hora_prevista': 8 + i * TRAMO_S / 3600, 'radio_proximidad_m': 50})
+                                    'longitud': lon, 'minutos_desde_salida': round(i * TRAMO_S / 60), 'radio_proximidad_m': 50})
     veh = env['fleet.vehicle'].create({'model_id': modelo.id, 'license_plate': codigo, 'traccar_tracking_enabled': True})
     inicio = fields.Datetime.now().replace(microsecond=0) - timedelta(hours=1)
     rec = env['fleet.recorrido'].create({'ruta_id': ruta.id, 'vehicle_id': veh.id, 'fecha_inicio': inicio})

@@ -1,5 +1,5 @@
 /* Only public static assets are cached. Never store sessions, GPS or passenger data. */
-const CACHE = 'fleet-mobile-static-v14-reportes-graficos';
+const CACHE = 'fleet-mobile-static-v17-obligatorios';
 const ROOT = '/fleet_rutas/static/mobile/';
 const ASSETS = ['app.css', 'logic.js', 'app.js', 'driver_map.js', 'driver.js', 'driver_history.js', 'driver_week.js', 'reports.js', 'icon.svg', 'bus.svg', 'icon-192.png', 'icon-512.png', 'offline.html'].map(f => ROOT + f).concat(
   ['leaflet.js', 'leaflet.css', 'images/layers.png', 'images/layers-2x.png', 'images/marker-icon.png', 'images/marker-icon-2x.png', 'images/marker-shadow.png'].map(f => '/fleet_rutas/static/lib/leaflet/' + f));

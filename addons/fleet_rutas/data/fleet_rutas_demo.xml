@@ -18,7 +18,6 @@
             <field name="model_id" ref="model_bus_universitario"/>
             <field name="license_plate">UNI-BUS-01</field>
             <field name="vin_sn">1HGCR2F83HA001001</field>
-            <field name="driver_id" ref="base.partner_admin"/>
             <field name="traccar_tracking_enabled">True</field>
             <field name="traccar_device_id">1</field>
             <field name="traccar_unique_id">BUS01_GPS</field>
@@ -29,7 +28,6 @@
             <field name="model_id" ref="model_bus_universitario"/>
             <field name="license_plate">UNI-BUS-02</field>
             <field name="vin_sn">1HGCR2F83HA001002</field>
-            <field name="driver_id" ref="base.partner_admin"/>
             <field name="traccar_tracking_enabled">True</field>
             <field name="traccar_device_id">2</field>
             <field name="traccar_unique_id">BUS02_GPS</field>
@@ -60,7 +58,7 @@
             <field name="latitud">-1.242000</field>
             <field name="longitud">-78.639000</field>
             <field name="radio_proximidad_m">60.0</field>
-            <field name="hora_prevista">7.00</field>
+            <field name="minutos_desde_salida">0</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">origen</field>
             <field name="descripcion">Andén central de salida.</field>
@@ -73,7 +71,7 @@
             <field name="latitud">-1.248000</field>
             <field name="longitud">-78.635000</field>
             <field name="radio_proximidad_m">50.0</field>
-            <field name="hora_prevista">7.15</field>
+            <field name="minutos_desde_salida">9</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">intermedia</field>
             <field name="descripcion">Parada frente al Hospital Universitario.</field>
@@ -86,7 +84,7 @@
             <field name="latitud">-1.255000</field>
             <field name="longitud">-78.630000</field>
             <field name="radio_proximidad_m">50.0</field>
-            <field name="hora_prevista">7.25</field>
+            <field name="minutos_desde_salida">15</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">intermedia</field>
             <field name="descripcion">Bahía de buses acceso norte.</field>
@@ -99,7 +97,7 @@
             <field name="latitud">-1.263000</field>
             <field name="longitud">-78.626000</field>
             <field name="radio_proximidad_m">70.0</field>
-            <field name="hora_prevista">7.35</field>
+            <field name="minutos_desde_salida">21</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">destino</field>
             <field name="descripcion">Terminal de residencias.</field>
@@ -125,7 +123,7 @@
             <field name="latitud">-1.241000</field>
             <field name="longitud">-78.620000</field>
             <field name="radio_proximidad_m">60.0</field>
-            <field name="hora_prevista">8.00</field>
+            <field name="minutos_desde_salida">0</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">origen</field>
         </record>
@@ -137,7 +135,7 @@
             <field name="latitud">-1.248000</field>
             <field name="longitud">-78.620000</field>
             <field name="radio_proximidad_m">50.0</field>
-            <field name="hora_prevista">8.15</field>
+            <field name="minutos_desde_salida">9</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">intermedia</field>
         </record>
@@ -149,7 +147,7 @@
             <field name="latitud">-1.255000</field>
             <field name="longitud">-78.622000</field>
             <field name="radio_proximidad_m">60.0</field>
-            <field name="hora_prevista">8.30</field>
+            <field name="minutos_desde_salida">18</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">intermedia</field>
         </record>
@@ -161,7 +159,7 @@
             <field name="latitud">-1.263000</field>
             <field name="longitud">-78.626000</field>
             <field name="radio_proximidad_m">75.0</field>
-            <field name="hora_prevista">8.45</field>
+            <field name="minutos_desde_salida">27</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">destino</field>
         </record>
@@ -186,7 +184,7 @@
             <field name="latitud">-1.282000</field>
             <field name="longitud">-78.616000</field>
             <field name="radio_proximidad_m">50.0</field>
-            <field name="hora_prevista">9.00</field>
+            <field name="minutos_desde_salida">0</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">origen</field>
         </record>
@@ -198,7 +196,7 @@
             <field name="latitud">-1.276000</field>
             <field name="longitud">-78.619000</field>
             <field name="radio_proximidad_m">50.0</field>
-            <field name="hora_prevista">9.10</field>
+            <field name="minutos_desde_salida">6</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">intermedia</field>
         </record>
@@ -210,7 +208,7 @@
             <field name="latitud">-1.270000</field>
             <field name="longitud">-78.622000</field>
             <field name="radio_proximidad_m">50.0</field>
-            <field name="hora_prevista">9.18</field>
+            <field name="minutos_desde_salida">11</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">intermedia</field>
         </record>
@@ -222,7 +220,7 @@
             <field name="latitud">-1.263000</field>
             <field name="longitud">-78.626000</field>
             <field name="radio_proximidad_m">60.0</field>
-            <field name="hora_prevista">9.25</field>
+            <field name="minutos_desde_salida">15</field>
             <field name="tolerancia_min">5</field>
             <field name="tipo">destino</field>
         </record>

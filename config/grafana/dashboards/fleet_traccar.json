@@ -1,10 +1,17 @@
 {
   "__inputs": [],
   "__requires": [
-    { "type": "datasource", "id": "postgres", "name": "PostgreSQL", "version": "1.0.0" }
+    {
+      "type": "datasource",
+      "id": "postgres",
+      "name": "PostgreSQL",
+      "version": "1.0.0"
+    }
   ],
-  "annotations": { "list": [] },
-  "description": "Dashboard de flota vehicular — posición GPS, velocidad y estado de dispositivos Traccar",
+  "annotations": {
+    "list": []
+  },
+  "description": "Resultados de las rutas (Odoo) y estado de los dispositivos GPS (Traccar).",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -12,43 +19,403 @@
   "links": [],
   "panels": [
     {
+      "id": 200,
+      "type": "row",
+      "title": "Operación de rutas (recorridos finalizados en Odoo)",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "panels": []
+    },
+    {
+      "id": 201,
+      "type": "stat",
+      "title": "Recorridos finalizados",
+      "datasource": {
+        "type": "postgres",
+        "uid": "odoo-pg"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Sin muestra",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "odoo-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS \"Recorridos\"\nFROM fleet_recorrido t\nWHERE t.estado IN ('completado','con_incidencias') AND $__timeFilter(t.fecha_inicio)\n  AND ('$origen' = 'todos' OR COALESCE(t.simulado, false) = ('$origen' = 'simulado'));"
+        }
+      ]
+    },
+    {
+      "id": 202,
+      "type": "stat",
+      "title": "Puntualidad",
+      "datasource": {
+        "type": "postgres",
+        "uid": "odoo-pg"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Sin muestra",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "odoo-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT AVG(m.pct_puntualidad)::float8 AS \"Puntualidad\"\nFROM fleet_recorrido t\nLEFT JOIN fleet_metricas_recorrido m ON m.recorrido_id = t.id\nWHERE t.estado IN ('completado','con_incidencias') AND $__timeFilter(t.fecha_inicio)\n  AND ('$origen' = 'todos' OR COALESCE(t.simulado, false) = ('$origen' = 'simulado'));"
+        }
+      ]
+    },
+    {
+      "id": 203,
+      "type": "stat",
+      "title": "Paradas cumplidas",
+      "datasource": {
+        "type": "postgres",
+        "uid": "odoo-pg"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Sin muestra",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "odoo-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT AVG(m.pct_paradas_cumplidas)::float8 AS \"Paradas cumplidas\"\nFROM fleet_recorrido t\nLEFT JOIN fleet_metricas_recorrido m ON m.recorrido_id = t.id\nWHERE t.estado IN ('completado','con_incidencias') AND $__timeFilter(t.fecha_inicio)\n  AND ('$origen' = 'todos' OR COALESCE(t.simulado, false) = ('$origen' = 'simulado'));"
+        }
+      ]
+    },
+    {
+      "id": 204,
+      "type": "stat",
+      "title": "Incidencias pendientes",
+      "datasource": {
+        "type": "postgres",
+        "uid": "odoo-pg"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Sin muestra",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "odoo-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS \"Pendientes\"\nFROM fleet_incidencia i JOIN fleet_recorrido t ON t.id = i.recorrido_id\nWHERE i.resuelta IS NOT TRUE AND $__timeFilter(t.fecha_inicio)\n  AND ('$origen' = 'todos' OR COALESCE(t.simulado, false) = ('$origen' = 'simulado'));"
+        }
+      ]
+    },
+    {
+      "id": 210,
+      "type": "table",
+      "title": "Resultados por ruta",
+      "datasource": {
+        "type": "postgres",
+        "uid": "odoo-pg"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 0,
+        "y": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "noValue": "Sin muestra"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "odoo-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT r.name AS \"Ruta\",\n  COUNT(*) AS \"Recorridos\",\n  AVG(m.pct_puntualidad)::float8 AS \"Puntualidad %\",\n  AVG(m.pct_cumplimiento_ruta)::float8 AS \"Cumplimiento %\",\n  AVG(m.pct_paradas_cumplidas)::float8 AS \"Paradas cumplidas %\",\n  AVG(m.retraso_promedio_min) FILTER (WHERE m.pct_paradas_cumplidas > 0)::float8 AS \"Retraso (min)\"\nFROM fleet_recorrido t\nJOIN fleet_ruta r ON r.id = t.ruta_id\nLEFT JOIN fleet_metricas_recorrido m ON m.recorrido_id = t.id\nWHERE t.estado IN ('completado','con_incidencias') AND $__timeFilter(t.fecha_inicio)\n  AND ('$origen' = 'todos' OR COALESCE(t.simulado, false) = ('$origen' = 'simulado'))\nGROUP BY r.id, r.name\nORDER BY r.name;"
+        }
+      ]
+    },
+    {
+      "id": 211,
+      "type": "barchart",
+      "title": "Incidencias por tipo",
+      "datasource": {
+        "type": "postgres",
+        "uid": "odoo-pg"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        },
+        "xField": "Tipo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "odoo-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE i.tipo\n    WHEN 'retraso' THEN 'Retraso' WHEN 'parada_omitida' THEN 'Parada omitida'\n    WHEN 'desviacion' THEN 'Desvío' WHEN 'incompleto' THEN 'Recorrido incompleto'\n    WHEN 'senal_perdida' THEN 'Pérdida de señal' WHEN 'velocidad' THEN 'Exceso de velocidad'\n    WHEN 'novedad' THEN 'Novedad del conductor' ELSE i.tipo END AS \"Tipo\",\n  COUNT(*) AS \"Incidencias\"\nFROM fleet_incidencia i\nJOIN fleet_recorrido t ON t.id = i.recorrido_id\nWHERE $__timeFilter(t.fecha_inicio)\n  AND ('$origen' = 'todos' OR COALESCE(t.simulado, false) = ('$origen' = 'simulado'))\nGROUP BY i.tipo\nORDER BY 2 DESC;"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
       "id": 100,
       "title": "Resumen de Flota",
       "type": "row"
     },
     {
-      "datasource": { "type": "postgres", "uid": "traccar-pg" },
+      "datasource": {
+        "type": "postgres",
+        "uid": "traccar-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "red", "value": 80 }
+              {
+                "color": "blue",
+                "value": null
+              }
             ]
           },
           "unit": "short"
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 14
+      },
       "id": 1,
       "options": {
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "textMode": "auto"
       },
       "pluginVersion": "10.4.0",
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "traccar-pg" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "traccar-pg"
+          },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
@@ -56,43 +423,68 @@
           "refId": "A"
         }
       ],
-      "title": "Dispositivos Activos",
+      "title": "Dispositivos habilitados",
       "type": "stat"
     },
     {
-      "datasource": { "type": "postgres", "uid": "traccar-pg" },
+      "datasource": {
+        "type": "postgres",
+        "uid": "traccar-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "red", "value": null },
-              { "color": "green", "value": 1 }
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
             ]
           },
           "unit": "short"
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 14
+      },
       "id": 2,
       "options": {
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "textMode": "auto"
       },
       "pluginVersion": "10.4.0",
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "traccar-pg" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "traccar-pg"
+          },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) AS \"En Línea\"\nFROM tc_devices d\nJOIN tc_positions p ON p.id = d.positionid\nWHERE d.disabled = false\n  AND p.fixtime >= NOW() - INTERVAL '10 minutes';",
+          "rawSql": "SELECT COUNT(*) AS \"En línea\"\nFROM tc_devices d\nJOIN tc_positions p ON p.id = d.positionid\nWHERE d.disabled = false\n  AND p.fixtime >= (NOW() AT TIME ZONE 'UTC') - INTERVAL '10 minutes';",
           "refId": "A"
         }
       ],
@@ -100,98 +492,162 @@
       "type": "stat"
     },
     {
-      "datasource": { "type": "postgres", "uid": "traccar-pg" },
+      "datasource": {
+        "type": "postgres",
+        "uid": "traccar-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 60 },
-              { "color": "red", "value": 100 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
             ]
           },
-          "unit": "velocitykmh"
+          "unit": "velocitykmh",
+          "noValue": "Sin vehículos en movimiento"
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 14
+      },
       "id": 3,
       "options": {
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "textMode": "auto"
       },
       "pluginVersion": "10.4.0",
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "traccar-pg" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "traccar-pg"
+          },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT ROUND(AVG(p.speed * 1.852)::numeric, 1) AS \"Velocidad Promedio (km/h)\"\nFROM tc_positions p\nJOIN tc_devices d ON d.positionid = p.id\nWHERE d.disabled = false AND p.speed > 0;",
+          "rawSql": "SELECT ROUND(AVG(p.speed * 1.852)::numeric, 1) AS \"Velocidad Promedio (km/h)\"\nFROM tc_positions p\nJOIN tc_devices d ON d.positionid = p.id\nWHERE d.disabled = false AND p.speed > 0\n  AND p.fixtime >= (NOW() AT TIME ZONE 'UTC') - INTERVAL '10 minutes';",
           "refId": "A"
         }
       ],
-      "title": "Velocidad Promedio Flota",
+      "title": "Velocidad promedio en movimiento (últimos 10 min)",
       "type": "stat"
     },
     {
-      "datasource": { "type": "postgres", "uid": "traccar-pg" },
+      "datasource": {
+        "type": "postgres",
+        "uid": "traccar-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "red", "value": 1 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
             ]
           },
           "unit": "short"
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 14
+      },
       "id": 4,
       "options": {
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "textMode": "auto"
       },
       "pluginVersion": "10.4.0",
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "traccar-pg" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "traccar-pg"
+          },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) AS \"Alertas Hoy\"\nFROM tc_events\nWHERE type IN ('deviceOverspeed','deviceStopped','geofenceExit','geofenceEnter')\n  AND eventtime >= CURRENT_DATE;",
+          "rawSql": "SELECT COUNT(*) AS \"Alertas Hoy\"\nFROM tc_events\nWHERE type IN ('alarm','deviceOverspeed','deviceStopped','deviceOffline','geofenceExit','geofenceEnter')\n  AND eventtime >= (date_trunc('day', NOW() AT TIME ZONE 'America/Guayaquil')\n                    AT TIME ZONE 'America/Guayaquil') AT TIME ZONE 'UTC';",
           "refId": "A"
         }
       ],
-      "title": "Alertas Hoy",
+      "title": "Alertas de hoy",
       "type": "stat"
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
       "id": 101,
       "title": "Estado en Tiempo Real por Vehículo",
       "type": "row"
     },
     {
-      "datasource": { "type": "postgres", "uid": "traccar-pg" },
+      "datasource": {
+        "type": "postgres",
+        "uid": "traccar-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "custom": {
             "align": "auto",
             "displayMode": "color-background",
@@ -202,15 +658,27 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 60 },
-              { "color": "red", "value": 100 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
             ]
           }
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Estado" },
+            "matcher": {
+              "id": "byName",
+              "options": "Estado"
+            },
             "properties": [
               {
                 "id": "custom.displayMode",
@@ -219,14 +687,42 @@
               {
                 "id": "mappings",
                 "value": [
-                  { "options": { "En línea": { "color": "green", "index": 0 } }, "type": "value" },
-                  { "options": { "Sin señal": { "color": "red", "index": 1 } }, "type": "value" }
+                  {
+                    "options": {
+                      "En línea": {
+                        "color": "green",
+                        "index": 0
+                      }
+                    },
+                    "type": "value"
+                  },
+                  {
+                    "options": {
+                      "Sin señal": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    },
+                    "type": "value"
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Sin posiciones": {
+                        "color": "gray",
+                        "index": 2
+                      }
+                    }
+                  }
                 ]
               }
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Velocidad (km/h)" },
+            "matcher": {
+              "id": "byName",
+              "options": "Velocidad (km/h)"
+            },
             "properties": [
               {
                 "id": "custom.displayMode",
@@ -244,21 +740,40 @@
           }
         ]
       },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 6 },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
       "id": 10,
       "options": {
-        "footer": { "fields": "", "reducer": ["sum"], "show": false },
+        "footer": {
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
         "showHeader": true,
-        "sortBy": [{ "desc": true, "displayName": "Última Posición" }]
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Última Posición"
+          }
+        ]
       },
       "pluginVersion": "10.4.0",
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "traccar-pg" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "traccar-pg"
+          },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  d.name AS \"Vehículo\",\n  d.uniqueid AS \"IMEI/ID\",\n  ROUND((p.speed * 1.852)::numeric, 1) AS \"Velocidad (km/h)\",\n  ROUND(p.latitude::numeric, 6) AS \"Latitud\",\n  ROUND(p.longitude::numeric, 6) AS \"Longitud\",\n  p.course AS \"Rumbo (°)\",\n  p.fixtime AS \"Última Posición\",\n  CASE\n    WHEN p.fixtime >= NOW() - INTERVAL '10 minutes' THEN 'En línea'\n    ELSE 'Sin señal'\n  END AS \"Estado\"\nFROM tc_devices d\nJOIN tc_positions p ON p.id = d.positionid\nWHERE d.disabled = false\nORDER BY p.fixtime DESC;",
+          "rawSql": "SELECT\n  d.name AS \"Vehículo\",\n  d.uniqueid AS \"IMEI/ID\",\n  ROUND((p.speed * 1.852)::numeric, 1) AS \"Velocidad (km/h)\",\n  ROUND(p.latitude::numeric, 6) AS \"Latitud\",\n  ROUND(p.longitude::numeric, 6) AS \"Longitud\",\n  p.course AS \"Rumbo (°)\",\n  p.fixtime AS \"Última Posición\",\n  CASE\n    WHEN p.id IS NULL THEN 'Sin posiciones'\n    WHEN p.fixtime >= (NOW() AT TIME ZONE 'UTC') - INTERVAL '10 minutes' THEN 'En línea'\n    ELSE 'Sin señal'\n  END AS \"Estado\"\nFROM tc_devices d\nLEFT JOIN tc_positions p ON p.id = d.positionid\nWHERE d.disabled = false\nORDER BY p.fixtime DESC NULLS LAST;",
           "refId": "A"
         }
       ],
@@ -266,82 +781,154 @@
       "transformations": [
         {
           "id": "sortBy",
-          "options": { "fields": [{ "desc": true, "displayName": "Última Posición" }] }
+          "options": {
+            "fields": [
+              {
+                "desc": true,
+                "displayName": "Última Posición"
+              }
+            ]
+          }
         }
       ],
       "type": "table"
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 16 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
       "id": 102,
-      "title": "Velocidad por Vehículo — Serie de Tiempo",
+      "title": "Velocidad por vehículo y día",
       "type": "row"
     },
     {
-      "datasource": { "type": "postgres", "uid": "traccar-pg" },
+      "id": 20,
+      "type": "table",
+      "title": "Velocidad por vehículo y día",
+      "description": "Un renglón por vehículo y día (hora de Ecuador). El promedio solo cuenta lecturas en movimiento (3 km/h o más). «Lecturas sobre el límite» usa el límite elegido arriba: son posiciones GPS, no excesos distintos.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "traccar-pg"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "palette-classic" },
+          "noValue": "Sin movimiento",
           "custom": {
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "km/h",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": { "group": "A", "mode": "none" },
-            "thresholdsStyle": { "mode": "line" }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "red", "value": 100 }
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Máxima (km/h)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
             ]
           },
-          "unit": "velocitykmh"
-        },
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Promedio en movimiento (km/h)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lecturas sobre el límite"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 17 },
-      "id": 20,
       "options": {
-        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
-        "tooltip": { "mode": "multi", "sort": "desc" }
+        "showHeader": true,
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
       },
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "traccar-pg" },
-          "editorMode": "code",
-          "format": "time_series",
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "traccar-pg"
+          },
+          "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  p.fixtime AS time,\n  d.name AS metric,\n  ROUND((p.speed * 1.852)::numeric, 1) AS value\nFROM tc_positions p\nJOIN tc_devices d ON d.id = p.deviceid\nWHERE p.fixtime BETWEEN $__timeFrom() AND $__timeTo()\n  AND d.disabled = false\nORDER BY p.fixtime ASC;",
-          "refId": "A"
+          "rawSql": "SELECT\n  to_char((p.fixtime AT TIME ZONE 'UTC') AT TIME ZONE 'America/Guayaquil', 'DD/MM/YYYY') AS \"Día\",\n  d.name AS \"Vehículo\",\n  MAX(p.speed * 1.852)::float8 AS \"Máxima (km/h)\",\n  AVG(p.speed * 1.852) FILTER (WHERE p.speed * 1.852 >= 3)::float8 AS \"Promedio en movimiento (km/h)\",\n  COUNT(*) FILTER (WHERE p.speed * 1.852 > $limite) AS \"Lecturas sobre el límite\",\n  COUNT(*) AS \"Lecturas GPS\"\nFROM tc_positions p\nJOIN tc_devices d ON d.id = p.deviceid\nWHERE $__timeFilter(p.fixtime)\n  AND d.disabled = false\nGROUP BY ((p.fixtime AT TIME ZONE 'UTC') AT TIME ZONE 'America/Guayaquil')::date,\n  to_char((p.fixtime AT TIME ZONE 'UTC') AT TIME ZONE 'America/Guayaquil', 'DD/MM/YYYY'), d.id, d.name\nORDER BY ((p.fixtime AT TIME ZONE 'UTC') AT TIME ZONE 'America/Guayaquil')::date DESC, d.name;"
         }
-      ],
-      "title": "Velocidad en el Tiempo por Vehículo",
-      "type": "timeseries"
+      ]
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
       "id": 103,
       "title": "Alertas y Eventos",
       "type": "row"
     },
     {
-      "datasource": { "type": "postgres", "uid": "traccar-pg" },
+      "datasource": {
+        "type": "postgres",
+        "uid": "traccar-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "custom": {
             "align": "auto",
             "displayMode": "auto",
@@ -349,43 +936,44 @@
           },
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "green", "value": null }]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": { "id": "byName", "options": "Tipo de Evento" },
-            "properties": [
+            "steps": [
               {
-                "id": "mappings",
-                "value": [
-                  { "options": { "deviceOverspeed": { "color": "red", "index": 0, "text": "🚨 Exceso Velocidad" } }, "type": "value" },
-                  { "options": { "deviceStopped": { "color": "orange", "index": 1, "text": "⏸ Detenido" } }, "type": "value" },
-                  { "options": { "geofenceExit": { "color": "purple", "index": 2, "text": "📤 Salida Geocerca" } }, "type": "value" },
-                  { "options": { "geofenceEnter": { "color": "blue", "index": 3, "text": "📥 Entrada Geocerca" } }, "type": "value" },
-                  { "options": { "deviceOnline": { "color": "green", "index": 4, "text": "✅ En Línea" } }, "type": "value" },
-                  { "options": { "deviceOffline": { "color": "gray", "index": 5, "text": "❌ Fuera de Línea" } }, "type": "value" }
-                ]
-              },
-              { "id": "custom.displayMode", "value": "color-background" }
+                "color": "green",
+                "value": null
+              }
             ]
           }
-        ]
+        },
+        "overrides": []
       },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 28 },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
       "id": 30,
       "options": {
-        "footer": { "fields": "", "reducer": ["sum"], "show": false },
+        "footer": {
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
         "showHeader": true
       },
       "pluginVersion": "10.4.0",
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "traccar-pg" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "traccar-pg"
+          },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  e.eventtime AS \"Fecha/Hora\",\n  d.name AS \"Vehículo\",\n  e.type AS \"Tipo de Evento\"\nFROM tc_events e\nJOIN tc_devices d ON d.id = e.deviceid\nWHERE e.eventtime BETWEEN $__timeFrom() AND $__timeTo()\nORDER BY e.eventtime DESC\nLIMIT 200;",
+          "rawSql": "SELECT\n  e.eventtime AS \"Fecha/Hora\",\n  d.name AS \"Vehículo\",\n  CASE e.type\n    WHEN 'deviceOnline' THEN 'Conectado' WHEN 'deviceOffline' THEN 'Desconectado'\n    WHEN 'deviceUnknown' THEN 'Sin comunicación' WHEN 'deviceMoving' THEN 'En movimiento'\n    WHEN 'deviceStopped' THEN 'Detenido' WHEN 'deviceOverspeed' THEN 'Exceso de velocidad'\n    WHEN 'geofenceEnter' THEN 'Entrada a geocerca' WHEN 'geofenceExit' THEN 'Salida de geocerca'\n    WHEN 'ignitionOn' THEN 'Motor encendido' WHEN 'ignitionOff' THEN 'Motor apagado'\n    WHEN 'alarm' THEN 'Alarma' ELSE e.type\n  END AS \"Tipo de Evento\"\nFROM tc_events e\nJOIN tc_devices d ON d.id = e.deviceid\nWHERE $__timeFilter(e.eventtime)\nORDER BY e.eventtime DESC\nLIMIT 200;",
           "refId": "A"
         }
       ],
@@ -395,12 +983,104 @@
   ],
   "refresh": "30s",
   "schemaVersion": 39,
-  "tags": ["flota", "traccar", "gps"],
-  "templating": { "list": [] },
-  "time": { "from": "now-6h", "to": "now" },
+  "tags": [
+    "flota",
+    "traccar",
+    "gps"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "origen",
+        "label": "Datos de rutas",
+        "type": "custom",
+        "hide": 0,
+        "query": "Reales : real, Simulados : simulado, Todos : todos",
+        "current": {
+          "selected": true,
+          "text": "Reales",
+          "value": "real"
+        },
+        "options": [
+          {
+            "text": "Reales",
+            "value": "real",
+            "selected": true
+          },
+          {
+            "text": "Simulados",
+            "value": "simulado",
+            "selected": false
+          },
+          {
+            "text": "Todos",
+            "value": "todos",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "limite",
+        "label": "Límite de velocidad (km/h)",
+        "type": "custom",
+        "hide": 0,
+        "query": "30,40,50,60,70,80,90",
+        "current": {
+          "selected": true,
+          "text": "50",
+          "value": "50"
+        },
+        "options": [
+          {
+            "text": "30",
+            "value": "30",
+            "selected": false
+          },
+          {
+            "text": "40",
+            "value": "40",
+            "selected": false
+          },
+          {
+            "text": "50",
+            "value": "50",
+            "selected": true
+          },
+          {
+            "text": "60",
+            "value": "60",
+            "selected": false
+          },
+          {
+            "text": "70",
+            "value": "70",
+            "selected": false
+          },
+          {
+            "text": "80",
+            "value": "80",
+            "selected": false
+          },
+          {
+            "text": "90",
+            "value": "90",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Flota Vehicular — GPS Traccar",
+  "title": "Flota Universitaria — Operación y GPS",
   "uid": "fleet-traccar-main",
-  "version": 1
+  "version": 3
 }

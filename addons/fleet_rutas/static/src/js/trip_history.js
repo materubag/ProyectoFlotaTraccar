@@ -3,7 +3,7 @@
 import { Component, onWillStart, onWillUpdateProps, useState, xml } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import {
-  DEFAULT_FILTERS, STATES, TYPES, compareTrip, countByTrip, filterTrips, signed, stopRows, tripIndicators,
+  DEFAULT_FILTERS, STATES, TYPES, compareTrip, countByTrip, differenceTones, filterTrips, signed, stopRows, tripIndicators,
 } from "@fleet_rutas/js/history_logic";
 
 const PAGE = 25;
@@ -82,6 +82,7 @@ export class TripHistory extends Component {
     const route = this.props.routes.find((r) => r.id === trip.ruta_id?.[0]);
     const metric = this.props.metrics.find((m) => m.recorrido_id[0] === trip.id);
     const c = compareTrip(trip, route, metric);
+    const tone = differenceTones(c);
     const ready = this.state.checksFor === trip.id;
     const stops = ready ? stopRows(trip, this.props.stops, this.state.checks) : [];
     const km = (v) => (v === null ? "—" : `${v.toFixed(2)} km`);
@@ -96,14 +97,15 @@ export class TripHistory extends Component {
       indicators: tripIndicators(metric),
       finished: ["completado", "con_incidencias"].includes(trip.estado),
       rows: [
-        { name: "Inicio", planned: this.time(c.start.planned), real: this.time(c.start.real), diff: signed(c.start.diff, "min") },
-        { name: "Llegada", planned: this.time(c.end.planned), real: this.time(c.end.real), diff: signed(c.end.diff, "min") },
+        { name: "Inicio", planned: this.time(c.start.planned), real: this.time(c.start.real), diff: signed(c.start.diff, "min"), tone: tone.start },
+        { name: "Llegada", planned: this.time(c.end.planned), real: this.time(c.end.real), diff: signed(c.end.diff, "min"), tone: tone.end },
         {
           name: "Duración", planned: min(c.duration.planned), real: min(c.duration.real),
           diff: c.duration.planned === null || c.duration.real === null
             ? "—" : signed(c.duration.real - c.duration.planned, "min"),
+          tone: tone.duration,
         },
-        { name: "Distancia", planned: km(c.distance.planned), real: km(c.distance.real), diff: signed(c.distance.diff, "km", 2) },
+        { name: "Distancia", planned: km(c.distance.planned), real: km(c.distance.real), diff: signed(c.distance.diff, "km", 2), tone: tone.distance },
       ],
     };
   }
@@ -271,7 +273,9 @@ TripHistory.template = xml/* xml */`
             <thead><tr><th scope="col">Dato</th><th scope="col">Programado</th><th scope="col">Real</th><th scope="col">Diferencia</th></tr></thead>
             <tbody>
               <tr t-foreach="d.rows" t-as="r" t-key="r.name">
-                <th scope="row" t-esc="r.name" /><td t-esc="r.planned" /><td t-esc="r.real" /><td t-esc="r.diff" />
+                <th scope="row" t-esc="r.name" /><td t-esc="r.planned" /><td t-esc="r.real" />
+                <td><span t-att-class="r.tone ? 'pill ' + r.tone : 'th_dentro'" t-esc="r.diff"
+                          t-att-title="r.tone ? 'Fuera de lo aceptable' : undefined" /></td>
               </tr>
             </tbody>
           </table>

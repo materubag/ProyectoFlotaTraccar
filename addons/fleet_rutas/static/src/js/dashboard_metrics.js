@@ -32,13 +32,20 @@ export function selectTrips(trips, { routeId, origin, range }) {
   });
 }
 
-const average = (rows, field) =>
-  rows.length ? rows.reduce((sum, row) => sum + Number(row[field] || 0), 0) / rows.length : null;
+/** Media de los valores presentes: un dato que falta no cuenta como cero. */
+const average = (rows, field) => {
+  const values = rows.map((row) => row[field]).filter((v) => v !== null && v !== undefined && v !== "");
+  return values.length ? values.reduce((sum, v) => sum + Number(v || 0), 0) / values.length : null;
+};
+
+/** Odoo guarda retraso 0 si el bus no visitó ninguna parada: ahí no hay retraso que medir. */
+export const withoutFalseDelays = (metrics) => metrics.map((m) =>
+  m.pct_paradas_cumplidas === 0 ? { ...m, retraso_promedio_min: null } : m);
 
 /** Un valor null significa "sin muestra", que no es lo mismo que cero. */
 export function summarize(trips, metrics, incidents) {
   const ids = new Set(trips.map((t) => t.id));
-  const measured = metrics.filter((m) => ids.has(m.recorrido_id[0]));
+  const measured = withoutFalseDelays(metrics.filter((m) => ids.has(m.recorrido_id[0])));
   const events = incidents.filter((i) => ids.has(i.recorrido_id[0]));
   const measuredIds = new Set(measured.map((m) => m.recorrido_id[0]));
   const hours = measured.reduce((sum, m) => sum + Number(m.duracion_real_min || 0), 0) / 60;
@@ -128,7 +135,7 @@ export function dailyTrend(trips, metrics, incidents, limit = 14) {
     if (!days.has(key)) days.set(key, []);
     days.get(key).push(trip);
   }
-  return [...days.keys()].sort().slice(-limit).map((key) => ({
+  return [...days.keys()].sort((a, b) => a.localeCompare(b)).slice(-limit).map((key) => ({
     key,
     label: `${key.slice(8, 10)}/${key.slice(5, 7)}`,
     ...summarize(days.get(key), metrics, incidents),
@@ -152,6 +159,65 @@ export function incidentsByType(types, trips, incidents) {
 
 /** Nombre corto para ejes: sin código y, en «Ruta X: descripción», solo X. */
 export function shortRoute(name) {
-  const clean = String(name || "").replace(/^\[[A-Z0-9-]*\d[A-Z0-9-]*\]\s*/, "");
+  const clean = String(name || "").replace(/^\[(?=[A-Z-]*\d)[A-Z0-9-]+\]\s*/, "");
   return clean.includes(":") ? clean.split(":")[0].replace(/^Ruta\s+/i, "") : clean;
+}
+
+const REPORT_CARDS = [
+  ["Cumplimiento de rutas", "pct_cumplimiento_ruta", "%"], ["Puntualidad", "pct_puntualidad", "%"],
+  ["Retraso promedio", "retraso_promedio_min", "min"], ["Paradas cumplidas", "pct_paradas_cumplidas", "%"],
+  ["Desviación de ruta", "pct_desviacion_ruta", "%"], ["Diferencia de distancia", "diferencia_distancia_km", "km"],
+  ["Tiempo de recorrido", "duracion_real_min", "min"], ["Incidencias", "incidents", "eventos"],
+  ["Integridad GPS", "integridad_gps_pct", "%"], ["Exactitud Traccar–Odoo", "exactitud_sincronizacion_pct", "%"],
+  ["Tiempo del cálculo", "tiempo_respuesta_ms", "ms"], ["Precisión de incidencias", "tasa_verdaderos_positivos_pct", "%"],
+];
+const REPORT_COLORS = ["#0057ff", "#e8710a", "#109d73", "#7c3aed"];
+
+/** Instantánea del Resumen para el PDF; `text` traduce fechas, tipos, estados y vehículos como la pantalla. */
+export function summaryReport(board, { filters, updated, text }) {
+  const number = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const shown = (v) => (number(v) === null ? "Sin muestra" : v.toFixed(1));
+  const details = [...board.cards, ...board.quality];
+  const cards = REPORT_CARDS.map(([label, field, unit], i) => {
+    const panel = details.find((c) => c.name === label) || {};
+    const change = panel.change?.text.replace("▲", "Sube").replace("▼", "Baja");
+    const value = number(board.summary[field]);
+    return { label, unit: value === null ? "" : unit, value, color: REPORT_COLORS[i % 4],
+      detail: change || panel.detail || "" };
+  });
+  const series = (list) => list.map((s, i) => ({ key: s.key, label: s.name, color: REPORT_COLORS[i] }));
+  const table = (id, title, columns, rows, note = "") =>
+    ({ id, title, kind: "table", unit: "", columns, rows: rows.map((values, i) => ({ key: String(i), values })), note });
+  // Solo rutas con recorridos en la selección; cinco filas siguen legibles en su recuadro.
+  const routes = board.routes.filter((r) => r.trips > 0).sort((a, b) => b.measured - a.measured || b.trips - a.trips);
+  return {
+    page: "resumen", title: "Resumen de indicadores", filters, updated,
+    sample: `${board.summary.trips} recorridos / ${board.summary.measured} medidos.`,
+    cards, facts: [],
+    charts: [
+      { id: "summary_routes", title: "Resultados por ruta", kind: "columns", unit: "%", max: 100, series: series(board.series),
+        rows: board.chart.groups.slice(0, 8).map((g) => ({ key: String(g.id), label: g.name, short: shortRoute(g.name),
+          values: g.bars.map((b) => number(b.value)) })),
+        note: board.chart.groups.length > 8 ? "Primeras 8 rutas con mediciones." : "Solo rutas con recorridos medidos." },
+      { id: "summary_incidents", title: "Incidencias más frecuentes", kind: "bar", unit: "eventos",
+        rows: board.incidentBars.map((i) => ({ key: i.type, label: i.name, value: i.count, color: REPORT_COLORS[0] })),
+        note: `${board.summary.incidents} incidencias en la selección.` },
+      { id: "summary_trend", title: "Evolución por día", kind: "multiline", unit: "%", max: 100,
+        series: series(board.series.slice(0, 2)),
+        rows: board.trend.map((d) => ({ key: d.key, label: d.label,
+          values: [number(d.pct_cumplimiento_ruta), number(d.pct_puntualidad)] })),
+        note: "Últimos días con recorridos medidos." },
+      table("summary_comparison", "Comparación entre rutas",
+        ["Ruta", "Recorridos", "Cumplimiento %", "Puntualidad %", "Retraso min", "Desviación %", "Incidencias"],
+        routes.slice(0, 5).map((r) => [r.name, String(r.trips), shown(r.pct_cumplimiento_ruta), shown(r.pct_puntualidad),
+          shown(r.retraso_promedio_min), shown(r.pct_desviacion_ruta), String(r.incidents)]),
+        routes.length > 5 ? `5 de ${routes.length} rutas, primero las que tienen mediciones.` : "Rutas con recorridos en la selección."),
+      table("summary_pending", "Incidencias pendientes", ["Tipo", "Fecha", "Descripción"],
+        board.pending.map((i) => [text.type(i.tipo), text.stamp(i.timestamp), i.descripcion || ""]),
+        `Se muestran ${board.pending.length} de ${board.pendingTotal} pendientes.`),
+      table("summary_recent", "Últimos recorridos", ["Ruta", "Salida", "Vehículo", "Estado", "Datos"],
+        board.recent.map((t) => [t.ruta_id[1], text.stamp(t.fecha_inicio), text.vehicle(t.vehicle_id),
+          text.status(t.estado), text.origin(t)])),
+    ],
+  };
 }

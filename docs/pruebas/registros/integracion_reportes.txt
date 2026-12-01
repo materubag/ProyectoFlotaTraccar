@@ -1,0 +1,9 @@
+RESULT: report scopes, actual GPS, simulated exclusion, KPIs, private DTO and PDF passed
+PASS: real HTTP sessions, anonymous rejection, per-user scope, ignored forged IDs, private PDF and fallback
+Pantalla no probada: falta Playwright (pip install playwright).
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================
