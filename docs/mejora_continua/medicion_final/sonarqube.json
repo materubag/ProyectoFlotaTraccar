@@ -1,0 +1,1728 @@
+{
+  "fecha": "2026-11-30T22:56:54",
+  "commit": "d5e61ca",
+  "medidas": [
+    {
+      "metric": "coverage",
+      "value": "97.7",
+      "bestValue": false
+    },
+    {
+      "metric": "complexity",
+      "value": "4026"
+    },
+    {
+      "metric": "reliability_rating",
+      "value": "1.0",
+      "bestValue": true
+    },
+    {
+      "metric": "code_smells",
+      "value": "107",
+      "bestValue": false
+    },
+    {
+      "metric": "duplicated_lines_density",
+      "value": "0.5",
+      "bestValue": false
+    },
+    {
+      "metric": "software_quality_security_rating",
+      "value": "3.0",
+      "bestValue": false
+    },
+    {
+      "metric": "security_rating",
+      "value": "3.0",
+      "bestValue": false
+    },
+    {
+      "metric": "software_quality_security_issues",
+      "value": "6",
+      "bestValue": false
+    },
+    {
+      "metric": "security_hotspots",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "sqale_index",
+      "value": "943",
+      "bestValue": false
+    },
+    {
+      "metric": "sqale_rating",
+      "value": "1.0",
+      "bestValue": true
+    },
+    {
+      "metric": "bugs",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "lines_to_cover",
+      "value": "10240"
+    },
+    {
+      "metric": "software_quality_reliability_issues",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "tests",
+      "value": "593"
+    },
+    {
+      "metric": "cognitive_complexity",
+      "value": "2979",
+      "bestValue": false
+    },
+    {
+      "metric": "ncloc",
+      "value": "18425"
+    },
+    {
+      "metric": "software_quality_maintainability_issues",
+      "value": "107",
+      "bestValue": false
+    },
+    {
+      "metric": "software_quality_reliability_rating",
+      "value": "1.0",
+      "bestValue": true
+    },
+    {
+      "metric": "vulnerabilities",
+      "value": "6",
+      "bestValue": false
+    },
+    {
+      "metric": "lines",
+      "value": "22433"
+    },
+    {
+      "metric": "software_quality_maintainability_rating",
+      "value": "1.0",
+      "bestValue": true
+    }
+  ],
+  "puerta": {
+    "status": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_coverage",
+        "comparator": "LT",
+        "errorThreshold": "80",
+        "actualValue": "98.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "errorThreshold": "3",
+        "actualValue": "0.0059"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_violations",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "0"
+      }
+    ],
+    "ignoredConditions": false,
+    "period": {
+      "mode": "PREVIOUS_VERSION",
+      "date": "2026-11-27T20:23:25-05:00"
+    },
+    "caycStatus": "compliant"
+  },
+  "incidencias": [
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mobile.py",
+      "line": 68,
+      "message": "Define a constant instead of duplicating this literal 'res.users' 4 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mobile.py",
+      "line": 70,
+      "message": "Define a constant instead of duplicating this literal '/flota/app' 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mobile.py",
+      "line": 293,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mobile.py",
+      "line": 305,
+      "message": "Rename this local variable \"Push\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_mobile.py",
+      "line": 37,
+      "message": "Define a constant instead of duplicating this literal 'res.users' 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_mobile.py",
+      "line": 44,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.group_mobile_user' 4 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_mobile.py",
+      "line": 67,
+      "message": "Define a constant instead of duplicating this literal 'base.group_system' 4 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_mobile.py",
+      "line": 69,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.vapid_private' 4 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_mobile.py",
+      "line": 93,
+      "message": "Define a constant instead of duplicating this literal 'fleet.mobile.push' 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_mobile.py",
+      "line": 143,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S2486",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/mobile/app.js",
+      "line": 422,
+      "message": "Handle this exception or don't catch it at all.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 31,
+      "message": "Define a constant instead of duplicating this literal 'fleet.ruta' 7 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 104,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 77 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 108,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 136,
+      "message": "Rename this local variable \"Ruta\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 137,
+      "message": "Rename this local variable \"Parada\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 138,
+      "message": "Define a constant instead of duplicating this literal 'fleet.recorrido' 7 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 138,
+      "message": "Rename this local variable \"Recorrido\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3358",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 183,
+      "message": "Extract this nested conditional expression into an independent statement.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3358",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 183,
+      "message": "Extract this nested conditional expression into an independent statement.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 190,
+      "message": "Rename this local variable \"Vehicle\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 190,
+      "message": "Define a constant instead of duplicating this literal 'fleet.vehicle' 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 191,
+      "message": "Rename this local variable \"User\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 198,
+      "message": "Define a constant instead of duplicating this literal 'Vehículo desconocido' 4 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S6594",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/fleet_dashboard.js",
+      "line": 274,
+      "message": "Use the \"RegExp.exec()\" method instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S2486",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/fleet_dashboard.js",
+      "line": 316,
+      "message": "Handle this exception or don't catch it at all.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 412,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 30 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 425,
+      "message": "Rename this local variable \"Ruta\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 564,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 567,
+      "message": "Rename this local variable \"Vehicle\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 568,
+      "message": "Rename this local variable \"Ruta\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/mapa.py",
+      "line": 569,
+      "message": "Rename this local variable \"Recorrido\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 135,
+      "message": "Define a constant instead of duplicating this literal \"fleet.vehicle\" 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 715,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 39 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 759,
+      "message": "Rename this local variable \"Brand\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 760,
+      "message": "Rename this local variable \"Model\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "xml:S2068",
+      "severity": "MAJOR",
+      "type": "VULNERABILITY",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/views/res_config_settings_views.xml",
+      "line": 118,
+      "message": "\"password\" detected here, make sure this is not a hard-coded credential.",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_reports/static/src/css/fleet_reports.css",
+      "line": 308,
+      "message": "Duplicate selector \".o_fleet_reports_dashboard\", first used at line 15",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_reports/static/src/css/fleet_reports.css",
+      "line": 311,
+      "message": "Duplicate selector \".o_fleet_reports_topbar\", first used at line 28",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_reports/static/src/css/fleet_reports.css",
+      "line": 312,
+      "message": "Duplicate selector \".o_fleet_reports_controls\", first used at line 60",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_reports/static/src/css/fleet_reports.css",
+      "line": 318,
+      "message": "Duplicate selector \".o_fleet_reports_statusbar\", first used at line 259",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_reports/static/src/css/fleet_reports.css",
+      "line": 321,
+      "message": "Duplicate selector \".o_fleet_reports_controls select\", first used at line 76",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_reports/static/src/css/fleet_reports.css",
+      "line": 323,
+      "message": "Duplicate selector \".o_fleet_reports_title\", first used at line 39",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_reports/static/src/css/fleet_reports.css",
+      "line": 324,
+      "message": "Duplicate selector \".o_fleet_reports_controls\", first used at line 60",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 1796,
+      "message": "Duplicate selector \".o_fleet_rutas_dashboard select,.o_fleet_rutas_dashboard input\", first used at line 542",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S2486",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/fleet_dashboard.js",
+      "line": 511,
+      "message": "Handle this exception or don't catch it at all.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S3358",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/fleet_dashboard.js",
+      "line": 545,
+      "message": "Extract this nested ternary operation into an independent statement.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S2486",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/fleet_dashboard.js",
+      "line": 785,
+      "message": "Handle this exception or don't catch it at all.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S7780",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/fleet_ui_fields.js",
+      "line": 32,
+      "message": "`String.raw` should be used to avoid escaping `\\`.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "xml:S2068",
+      "severity": "MAJOR",
+      "type": "VULNERABILITY",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/views/res_config_settings_views.xml",
+      "line": 116,
+      "message": "\"password\" detected here, make sure this is not a hard-coded credential.",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 103,
+      "message": "Define a constant instead of duplicating this literal 'ir.actions.client' 6 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S1135",
+      "severity": "INFO",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/theme_service.js",
+      "line": 7,
+      "message": "Complete the task associated to this \"TODO\" comment.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "INFO"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S2486",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/theme_service.js",
+      "line": 229,
+      "message": "Handle this exception or don't catch it at all.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 36,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.color_primary' 6 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 42,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.color_primary_hover' 6 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 48,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.color_primary_soft' 6 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 54,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.color_background' 6 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 60,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.color_card' 6 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 66,
+      "message": "Define a constant instead of duplicating this literal 'fleet_rutas.color_text' 6 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/res_config_settings.py",
+      "line": 87,
+      "message": "Define a constant instead of duplicating this literal 'ir.config_parameter' 7 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S6582",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/color_picker_field.js",
+      "line": 26,
+      "message": "Prefer using an optional chain expression instead, as it's more concise and easier to read.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "javascript:S2486",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/js/fleet_dashboard.js",
+      "line": 206,
+      "message": "Handle this exception or don't catch it at all.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 991,
+      "message": "Duplicate selector \".o_control_panel\", first used at line 747",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 998,
+      "message": "Duplicate selector \".o_control_panel .breadcrumb\", first used at line 753",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 1240,
+      "message": "Duplicate selector \".o_list_view .table-responsive\", first used at line 802",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 1266,
+      "message": "Duplicate selector \".o_list_table\", first used at line 807",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 1392,
+      "message": "Duplicate selector \".o_form_view\", first used at line 899",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 1396,
+      "message": "Duplicate selector \".o_form_view .o_form_sheet_bg\", first used at line 903",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 1401,
+      "message": "Duplicate selector \".o_form_view .o_form_sheet\", first used at line 908",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "css:S4666",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/static/src/css/fleet_dashboard.css",
+      "line": 1411,
+      "message": "Duplicate selector \".o_form_view .o_form_statusbar\", first used at line 916",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_metricas.py",
+      "line": 37,
+      "message": "Define a constant instead of duplicating this literal 'fleet.recorrido' 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_algoritmos.py",
+      "line": 35,
+      "message": "Define a constant instead of duplicating this literal '+00:00' 4 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_algoritmos.py",
+      "line": 678,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 20 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3358",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_algoritmos.py",
+      "line": 746,
+      "message": "Extract this nested conditional expression into an independent statement.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3358",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_algoritmos.py",
+      "line": 747,
+      "message": "Extract this nested conditional expression into an independent statement.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_metricas.py",
+      "line": 167,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 26 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5778",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/tests/test_revision_pdf.py",
+      "line": 174,
+      "message": "Refactor this exception test to have only one invocation possibly throwing an exception.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_ruta.py",
+      "line": 380,
+      "message": "Define a constant instead of duplicating this literal 'fleet.incidencia' 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 331,
+      "message": "Define a constant instead of duplicating this literal \"fleet.posicion.gps\" 7 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 484,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5778",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/tests/test_audit_regressions.py",
+      "line": 77,
+      "message": "Refactor this exception test to have only one invocation possibly throwing an exception.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/traccar_webhook.py",
+      "line": 155,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/traccar_webhook.py",
+      "line": 202,
+      "message": "Rename this local variable \"PosicionGps\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/traccar_webhook.py",
+      "line": 203,
+      "message": "Rename this local variable \"Vehicle\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/traccar_webhook.py",
+      "line": 204,
+      "message": "Rename this local variable \"Recorrido\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/traccar_webhook.py",
+      "line": 260,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/traccar_webhook.py",
+      "line": 284,
+      "message": "Rename this parameter \"PosicionGps\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S117",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/controllers/traccar_webhook.py",
+      "line": 285,
+      "message": "Rename this parameter \"Recorrido\" to match the regular expression ^[_a-z][a-z0-9_]*$.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S125",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_algoritmos.py",
+      "line": 22,
+      "message": "Remove this commented out code.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_ruta.py",
+      "line": 20,
+      "message": "Define a constant instead of duplicating this literal 'fleet.ruta' 3 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3457",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_ruta.py",
+      "line": 569,
+      "message": "Add replacement fields or use a normal string instead of an f-string.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5332",
+      "severity": "MINOR",
+      "type": "VULNERABILITY",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 176,
+      "message": "Using HTTP protocol is insecure. Use HTTPS instead.",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3776",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 263,
+      "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S1192",
+      "severity": "CRITICAL",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 339,
+      "message": "Define a constant instead of duplicating this literal \"fleet.recorrido\" 4 times.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 361,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 396,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 621,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 813,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/models/fleet_traccar_sync.py",
+      "line": 846,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5332",
+      "severity": "MINOR",
+      "type": "VULNERABILITY",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 88,
+      "message": "Using HTTP protocol is insecure. Use HTTPS instead.",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 162,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 162,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 162,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 190,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 190,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5713",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 190,
+      "message": "Remove this redundant Exception class; it derives from another which is already caught.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 234,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 237,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5864",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 278,
+      "message": "Fix this \"__getitem__\" operation; Previous type checks suggest that \"result\" does not have this method.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S3358",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 418,
+      "message": "Extract this nested conditional expression into an independent statement.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "rule": "python:S8572",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_rutas/services/traccar_service.py",
+      "line": 444,
+      "message": "Use \"logging.exception()\" instead.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "rule": "python:S5332",
+      "severity": "MINOR",
+      "type": "VULNERABILITY",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_traccar/models/res_config_settings.py",
+      "line": 10,
+      "message": "Using HTTP protocol is insecure. Use HTTPS instead.",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "LOW"
+        }
+      ]
+    },
+    {
+      "rule": "xml:S2068",
+      "severity": "MAJOR",
+      "type": "VULNERABILITY",
+      "component": "fleet-rutas-transporte-universitario:addons/fleet_traccar/views/res_config_settings_views.xml",
+      "line": 34,
+      "message": "\"password\" detected here, make sure this is not a hard-coded credential.",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    }
+  ],
+  "hotspots": null
+}

@@ -1,0 +1,497 @@
+{
+ "pruebas": {
+  "passed": 593,
+  "failed": 0,
+  "skipped": 0
+ },
+ "archivos_de_prueba_no_cargados": [],
+ "python_sloc": 7666,
+ "lineas_no_vacias": {
+  "js": 6297,
+  "css": 3326,
+  "xml": 2283
+ },
+ "cobertura_aprox_pct": 96.3,
+ "lineas_ejecutables": 6839,
+ "lineas_cubiertas": 6583,
+ "funciones": 417,
+ "cc_media": 5.17,
+ "funciones_cc_mayor_15": [
+  {
+   "archivo": "addons/fleet_rutas/controllers/mapa.py",
+   "funcion": "FleetMapa.importar_ruta",
+   "linea": 104,
+   "cc": 62
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_metricas.py",
+   "funcion": "FleetMetricasRecorrido.calcular_para_recorrido",
+   "linea": 167,
+   "cc": 34
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/mapa.py",
+   "funcion": "FleetMapa.crear_ruta",
+   "linea": 412,
+   "cc": 33
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_traccar_sync.py",
+   "funcion": "FleetTraccarSync.sincronizar_dispositivos",
+   "linea": 715,
+   "cc": 29
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_eta.py",
+   "funcion": "FleetRecorridoLlegadas.estimar_llegadas",
+   "linea": 86,
+   "cc": 27
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_asignacion.py",
+   "funcion": "FleetRecorridoAsignacion._leer_horario",
+   "linea": 91,
+   "cc": 22
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_mobile_reports.py",
+   "funcion": "FleetMobileReports._report",
+   "linea": 73,
+   "cc": 22
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_traccar_sync.py",
+   "funcion": "FleetTraccarSync.sincronizar_historial",
+   "linea": 484,
+   "cc": 22
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_algoritmos.py",
+   "funcion": "calcular_metricas_recorrido",
+   "linea": 678,
+   "cc": 19
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/mapa.py",
+   "funcion": "FleetMapa.exportar_ruta",
+   "linea": 29,
+   "cc": 18
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_mobile_reports.py",
+   "funcion": "report_summary",
+   "linea": 20,
+   "cc": 17
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_traccar_sync.py",
+   "funcion": "FleetTraccarSync.sincronizar_ultima_posicion",
+   "linea": 263,
+   "cc": 17
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_traccar_sync.py",
+   "funcion": "FleetTraccarSync._procesar_posicion_ultima",
+   "linea": 405,
+   "cc": 17
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/traccar_webhook.py",
+   "funcion": "TraccarWebhookController._process_positions",
+   "linea": 190,
+   "cc": 16
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_asignacion.py",
+   "funcion": "FleetRecorridoAsignacion.guardar_asignacion",
+   "linea": 37,
+   "cc": 16
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_trazado.py",
+   "funcion": "ajustar_paradas_a_calzada",
+   "linea": 36,
+   "cc": 16
+  }
+ ],
+ "archivos": [
+  {
+   "archivo": "addons/fleet_reports/__init__.py",
+   "sloc": 1,
+   "mi": 100.0,
+   "ejecutables": 1,
+   "cubiertas": 1
+  },
+  {
+   "archivo": "addons/fleet_reports/models/__init__.py",
+   "sloc": 2,
+   "mi": 100.0,
+   "ejecutables": 2,
+   "cubiertas": 2
+  },
+  {
+   "archivo": "addons/fleet_reports/models/fleet_reports_dashboard.py",
+   "sloc": 55,
+   "mi": 68.8,
+   "ejecutables": 49,
+   "cubiertas": 49
+  },
+  {
+   "archivo": "addons/fleet_reports/models/res_config_settings.py",
+   "sloc": 44,
+   "mi": 100.0,
+   "ejecutables": 25,
+   "cubiertas": 25
+  },
+  {
+   "archivo": "addons/fleet_rutas/__init__.py",
+   "sloc": 5,
+   "mi": 100.0,
+   "ejecutables": 5,
+   "cubiertas": 5
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/__init__.py",
+   "sloc": 5,
+   "mi": 100.0,
+   "ejecutables": 5,
+   "cubiertas": 5
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/analytics_pdf.py",
+   "sloc": 329,
+   "mi": 6.5,
+   "ejecutables": 328,
+   "cubiertas": 324
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/horario_pdf.py",
+   "sloc": 55,
+   "mi": 52.0,
+   "ejecutables": 55,
+   "cubiertas": 55
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/mapa.py",
+   "sloc": 912,
+   "mi": 0.0,
+   "ejecutables": 552,
+   "cubiertas": 527
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/mobile.py",
+   "sloc": 264,
+   "mi": 23.5,
+   "ejecutables": 263,
+   "cubiertas": 263
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/quality_pdf.py",
+   "sloc": 219,
+   "mi": 12.0,
+   "ejecutables": 217,
+   "cubiertas": 217
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/reports_pdf.py",
+   "sloc": 196,
+   "mi": 21.5,
+   "ejecutables": 196,
+   "cubiertas": 196
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/tema.py",
+   "sloc": 7,
+   "mi": 71.3,
+   "ejecutables": 8,
+   "cubiertas": 8
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/traccar_webhook.py",
+   "sloc": 289,
+   "mi": 46.5,
+   "ejecutables": 251,
+   "cubiertas": 234
+  },
+  {
+   "archivo": "addons/fleet_rutas/controllers/trazado.py",
+   "sloc": 66,
+   "mi": 50.4,
+   "ejecutables": 66,
+   "cubiertas": 44
+  },
+  {
+   "archivo": "addons/fleet_rutas/migrations/16.0.2.1.0/post-migrate.py",
+   "sloc": 3,
+   "mi": 100.0,
+   "ejecutables": 3,
+   "cubiertas": 0
+  },
+  {
+   "archivo": "addons/fleet_rutas/migrations/16.0.2.2.0/pre-migrate.py",
+   "sloc": 22,
+   "mi": 100.0,
+   "ejecutables": 7,
+   "cubiertas": 0
+  },
+  {
+   "archivo": "addons/fleet_rutas/migrations/16.0.2.3.0/post-migrate.py",
+   "sloc": 6,
+   "mi": 100.0,
+   "ejecutables": 3,
+   "cubiertas": 0
+  },
+  {
+   "archivo": "addons/fleet_rutas/migrations/16.0.2.6.0/post-migrate.py",
+   "sloc": 5,
+   "mi": 100.0,
+   "ejecutables": 6,
+   "cubiertas": 0
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/__init__.py",
+   "sloc": 24,
+   "mi": 100.0,
+   "ejecutables": 24,
+   "cubiertas": 24
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_algoritmos.py",
+   "sloc": 385,
+   "mi": 32.1,
+   "ejecutables": 375,
+   "cubiertas": 343
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_alta.py",
+   "sloc": 114,
+   "mi": 46.0,
+   "ejecutables": 113,
+   "cubiertas": 111
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_alta_reglas.py",
+   "sloc": 73,
+   "mi": 57.8,
+   "ejecutables": 74,
+   "cubiertas": 73
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_asignacion.py",
+   "sloc": 178,
+   "mi": 35.0,
+   "ejecutables": 174,
+   "cubiertas": 170
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_asignacion_reglas.py",
+   "sloc": 24,
+   "mi": 76.4,
+   "ejecutables": 25,
+   "cubiertas": 25
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_automatico.py",
+   "sloc": 136,
+   "mi": 46.8,
+   "ejecutables": 136,
+   "cubiertas": 133
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_conexion.py",
+   "sloc": 39,
+   "mi": 59.5,
+   "ejecutables": 40,
+   "cubiertas": 40
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_cuentas.py",
+   "sloc": 77,
+   "mi": 51.6,
+   "ejecutables": 78,
+   "cubiertas": 78
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_cumplimiento_parada.py",
+   "sloc": 97,
+   "mi": 63.4,
+   "ejecutables": 85,
+   "cubiertas": 85
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_eta.py",
+   "sloc": 119,
+   "mi": 49.3,
+   "ejecutables": 118,
+   "cubiertas": 113
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_idioma.py",
+   "sloc": 22,
+   "mi": 100.0,
+   "ejecutables": 23,
+   "cubiertas": 20
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_incidencia.py",
+   "sloc": 169,
+   "mi": 61.7,
+   "ejecutables": 135,
+   "cubiertas": 135
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_metricas.py",
+   "sloc": 248,
+   "mi": 48.0,
+   "ejecutables": 216,
+   "cubiertas": 208
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_mobile.py",
+   "sloc": 173,
+   "mi": 31.1,
+   "ejecutables": 171,
+   "cubiertas": 170
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_mobile_app.py",
+   "sloc": 174,
+   "mi": 43.3,
+   "ejecutables": 167,
+   "cubiertas": 163
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_mobile_driver.py",
+   "sloc": 275,
+   "mi": 22.4,
+   "ejecutables": 269,
+   "cubiertas": 269
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_mobile_parada.py",
+   "sloc": 62,
+   "mi": 46.4,
+   "ejecutables": 63,
+   "cubiertas": 60
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_mobile_reports.py",
+   "sloc": 146,
+   "mi": 35.2,
+   "ejecutables": 140,
+   "cubiertas": 140
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_paso.py",
+   "sloc": 82,
+   "mi": 59.9,
+   "ejecutables": 78,
+   "cubiertas": 78
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_posicion_gps.py",
+   "sloc": 331,
+   "mi": 36.8,
+   "ejecutables": 295,
+   "cubiertas": 286
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_ruta.py",
+   "sloc": 593,
+   "mi": 15.6,
+   "ejecutables": 509,
+   "cubiertas": 493
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_seguridad.py",
+   "sloc": 20,
+   "mi": 76.5,
+   "ejecutables": 21,
+   "cubiertas": 21
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_tiempo.py",
+   "sloc": 9,
+   "mi": 84.7,
+   "ejecutables": 10,
+   "cubiertas": 10
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_traccar_sync.py",
+   "sloc": 763,
+   "mi": 14.6,
+   "ejecutables": 673,
+   "cubiertas": 616
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_trazado.py",
+   "sloc": 165,
+   "mi": 39.3,
+   "ejecutables": 162,
+   "cubiertas": 161
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/fleet_unicos.py",
+   "sloc": 106,
+   "mi": 53.3,
+   "ejecutables": 105,
+   "cubiertas": 104
+  },
+  {
+   "archivo": "addons/fleet_rutas/models/res_config_settings.py",
+   "sloc": 143,
+   "mi": 51.6,
+   "ejecutables": 133,
+   "cubiertas": 133
+  },
+  {
+   "archivo": "addons/fleet_rutas/services/__init__.py",
+   "sloc": 1,
+   "mi": 100.0,
+   "ejecutables": 1,
+   "cubiertas": 0
+  },
+  {
+   "archivo": "addons/fleet_rutas/services/traccar_service.py",
+   "sloc": 324,
+   "mi": 47.0,
+   "ejecutables": 296,
+   "cubiertas": 281
+  },
+  {
+   "archivo": "addons/fleet_traccar/__init__.py",
+   "sloc": 1,
+   "mi": 100.0,
+   "ejecutables": 1,
+   "cubiertas": 1
+  },
+  {
+   "archivo": "addons/fleet_traccar/migrations/16.0.1.1.0/pre-migrate.py",
+   "sloc": 2,
+   "mi": 100.0,
+   "ejecutables": 3,
+   "cubiertas": 0
+  },
+  {
+   "archivo": "addons/fleet_traccar/models/__init__.py",
+   "sloc": 2,
+   "mi": 100.0,
+   "ejecutables": 2,
+   "cubiertas": 2
+  },
+  {
+   "archivo": "addons/fleet_traccar/models/fleet_vehicle.py",
+   "sloc": 79,
+   "mi": 68.4,
+   "ejecutables": 62,
+   "cubiertas": 62
+  },
+  {
+   "archivo": "addons/fleet_traccar/models/res_config_settings.py",
+   "sloc": 25,
+   "mi": 100.0,
+   "ejecutables": 20,
+   "cubiertas": 20
+  }
+ ]
+}

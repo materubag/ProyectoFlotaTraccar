@@ -1,0 +1,6 @@
+# Forzar fin de línea LF para scripts de shell que corren dentro de contenedores Linux
+*.sh text eol=lf
+*.template text eol=lf
+
+# Librerías con hash de integridad: se guardan y extraen byte a byte
+addons/fleet_rutas/static/lib/** -text

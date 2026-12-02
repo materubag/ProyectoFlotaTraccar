@@ -24,6 +24,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.venv/
 
 # Archivos del sistema operativo
 .DS_Store
@@ -36,3 +37,23 @@ desktop.ini
 .vscode/
 *.swp
 *~
+
+# Generadores de datos de prueba locales
+scripts/generar_datos_completos.py
+scripts/generar_datos_demo.py
+scripts/data_generator.py
+
+# Contexto y documentación para agentes IA locales
+agent_context/
+.agent_context/
+
+# Reporte de cobertura generado
+coverage.xml
+
+# Temporales de sonar-scanner
+.scannerwork/
+
+# Archivos temporales
+tmp/
+pytest-report.xml
+.coverage

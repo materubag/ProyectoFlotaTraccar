@@ -1,0 +1,29 @@
+
+id   ok         esperado         obtenido caso
+--   --         --------         -------- ----
+R1 True                2                2 Sin trazado usa las rectas entre paradas
+R2 True            False            False La propuesta OSRM no se guarda sola
+R3 True {-1.247, -78.62} {-1.247, -78.62} La propuesta convierte lon,lat a lat,lon
+R4 True        {True, 4}        {True, 4} Guardar activa el trazado
+R5 True             1.78             1.78 Actualiza la distancia estimada
+R6 True     {True, True}     {True, True} Error de OSRM avisa y conserva el trazado
+R7 True       {False, 2}       {False, 2} Cambiar una parada deja el trazado sin vigencia
+R8 True            False            False Quitar trazado
+R9 True             True             True Rechaza coordenadas inválidas
+G1 True                4                4 Trazado desde GPS conserva las esquinas
+G2 True             True             True Marca que proviene de datos simulados
+G3 True             True             True Rechaza un recorrido que no llega a todas las paradas
+G4 True               20               20 Guarda el recorrido de referencia
+G5 True        {True, 0}        {True, 0} Un viaje por la calle: falsos desvíos solo sin trazado
+G6 True             True             True Rechaza un recorrido de otra ruta
+
+
+{
+  "metricas_ms_1000_posiciones_500_vertices": 585
+}
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

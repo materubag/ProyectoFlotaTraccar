@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inicio de sesión de Odoo y de la aplicación móvil (usan la misma página). -->
+    <template id="login_trazabus" inherit_id="web.login_layout" name="Inicio de sesión Traza bus">
+        <xpath expr="//t[@t-set='body_classname']" position="attributes">
+            <attribute name="t-value">'bg-100 o_trazabus_login'</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='body_classname']" position="before">
+            <t t-set="title" t-value="'Traza bus'"/>
+            <t t-set="x_icon" t-value="'/fleet_rutas/static/mobile/icon.svg'"/>
+        </xpath>
+        <xpath expr="//div[hasclass('card-body')]/div[1]/img" position="replace">
+            <img src="/fleet_rutas/static/mobile/icon.svg" alt="" width="96" height="96"/>
+            <div style="margin-top: 4px; font-size: 28px; font-weight: 700; color: #385072;">Traza bus</div>
+        </xpath>
+    </template>
+
+    <!-- Odoo 16 solo declara la etiqueta antigua y el navegador avisa en la consola. -->
+    <template id="webclient_mobile_capable" inherit_id="web.webclient_bootstrap" name="Etiqueta de aplicación web">
+        <xpath expr="//meta[@name='apple-mobile-web-app-capable']" position="after">
+            <meta name="mobile-web-app-capable" content="yes"/>
+        </xpath>
+    </template>
+</odoo>

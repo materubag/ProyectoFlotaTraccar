@@ -1,0 +1,28 @@
+
+id    ok esperado          obtenido          caso
+--    -- --------          --------          ----
+P5  True {P1, P2, P3, P4.} {P1, P2, P3, P4.} Pasa por las 6 paradas enviando cada 5 s
+P30 True {P1, P2, P3, P4.} {P1, P2, P3, P4.} Pasa por las 6 paradas enviando cada 30 s
+P60 True {P1, P2, P3, P4.} {P1, P2, P3, P4.} Pasa por las 6 paradas enviando cada 60 s
+P90 True {P1, P2, P3, P4.} {P1, P2, P3, P4.} Pasa por las 6 paradas enviando cada 90 s
+H1  True True              True              Hora interpolada de una parada cruzada (error máximo 5 s)
+H2  True True              True              Se marca como estimada
+H3  True False             False             La primera lectura dentro del radio es medida
+H4  True 0                 0                 Sin incidencias de parada omitida
+L1  True {P1, P5}          {P1, P5}          Un hueco de 200 s no se rellena
+F1  True {P1, P4}          {P1, P4}          Con una lectura fuera de la ruta no se dan por visitadas las intermedias
+A1  True {P1, P2, P3, P4}  {P1, P2, P3, P4}  Una lectura atrasada completa los dos tramos
+A2  True {True, 0}         {True, 0}         Se resuelven las omisiones que había alertado
+Z1  True {P1}              {P1}              Pasar junto a una parada posterior no la marca
+Z2  True 0                 0                 Ni da por omitidas las intermedias
+Z3  True {P1, P2, P3, P4.} {P1, P2, P3, P4.} Al recorrer la ruta se marca en su turno
+R1  True {P1, P2}          {P1, P2}          Reprocesar no cambia las visitas
+
+
+16 de 16 correctas
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

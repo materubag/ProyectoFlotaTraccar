@@ -1,0 +1,473 @@
+{
+ "pruebas": [
+  {
+   "prueba": "analisis",
+   "ok": true,
+   "resumen": "OK: sin retrasos ficticios, novedades contadas y paradas homónimas distinguidas."
+  },
+  {
+   "prueba": "asignaciones",
+   "ok": true,
+   "resumen": "16 de 16 correctas"
+  },
+  {
+   "prueba": "dashboard",
+   "ok": true,
+   "resumen": "13 de 13 correctas"
+  },
+  {
+   "prueba": "historial",
+   "ok": true,
+   "resumen": "19/19 pruebas aprobadas"
+  },
+  {
+   "prueba": "monitor",
+   "ok": true,
+   "resumen": "11 de 11 correctas"
+  },
+  {
+   "prueba": "movil",
+   "ok": true,
+   "resumen": "11 de 11 correctas"
+  },
+  {
+   "prueba": "placa",
+   "ok": true,
+   "resumen": "7 de 7 correctas"
+  },
+  {
+   "prueba": "pantallas",
+   "ok": true,
+   "resumen": "24 de 24 correctas"
+  },
+  {
+   "prueba": "panel",
+   "ok": true,
+   "resumen": "30 de 30 correctas"
+  },
+  {
+   "prueba": "app_pantallas",
+   "ok": true,
+   "resumen": "19 de 19 correctas"
+  },
+  {
+   "prueba": "mapas",
+   "ok": true,
+   "resumen": "11 de 11 correctas"
+  }
+ ],
+ "medidos": {
+  "pct_lineas": 99.5,
+  "lineas": [
+   5232,
+   5257
+  ],
+  "pct_funciones": 98.3
+ },
+ "sin_medir": [],
+ "archivos": [
+  {
+   "ruta": "addons/fleet_reports/static/src/js/fleet_reports_widget.js",
+   "lineas": [
+    190,
+    190
+   ],
+   "funciones": [
+    14,
+    14
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/app.js",
+   "lineas": [
+    394,
+    397
+   ],
+   "funciones": [
+    91,
+    93
+   ],
+   "pct_lineas": 99.2,
+   "pct_funciones": 97.8
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/driver.js",
+   "lineas": [
+    185,
+    185
+   ],
+   "funciones": [
+    49,
+    52
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 94.2
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/driver_history.js",
+   "lineas": [
+    119,
+    119
+   ],
+   "funciones": [
+    24,
+    24
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/driver_map.js",
+   "lineas": [
+    65,
+    67
+   ],
+   "funciones": [
+    15,
+    16
+   ],
+   "pct_lineas": 97,
+   "pct_funciones": 93.8
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/driver_week.js",
+   "lineas": [
+    42,
+    42
+   ],
+   "funciones": [
+    10,
+    10
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/logic.js",
+   "lineas": [
+    84,
+    90
+   ],
+   "funciones": [
+    31,
+    31
+   ],
+   "pct_lineas": 93.3,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/reports.js",
+   "lineas": [
+    296,
+    298
+   ],
+   "funciones": [
+    63,
+    63
+   ],
+   "pct_lineas": 99.3,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/mobile/sw.js",
+   "lineas": [
+    28,
+    28
+   ],
+   "funciones": [
+    13,
+    13
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/monitor/monitor.js",
+   "lineas": [
+    206,
+    210
+   ],
+   "funciones": [
+    50,
+    52
+   ],
+   "pct_lineas": 98.1,
+   "pct_funciones": 96.2
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/monitor/monitor_logic.js",
+   "lineas": [
+    61,
+    61
+   ],
+   "funciones": [
+    22,
+    22
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/analytics_data.js",
+   "lineas": [
+    145,
+    145
+   ],
+   "funciones": [
+    51,
+    52
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 98.1
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/app_accounts.js",
+   "lineas": [
+    124,
+    124
+   ],
+   "funciones": [
+    19,
+    19
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/assignment_logic.js",
+   "lineas": [
+    90,
+    90
+   ],
+   "funciones": [
+    32,
+    32
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/color_picker_field.js",
+   "lineas": [
+    71,
+    71
+   ],
+   "funciones": [
+    7,
+    7
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/dashboard_metrics.js",
+   "lineas": [
+    163,
+    163
+   ],
+   "funciones": [
+    60,
+    60
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/fleet_analytics.js",
+   "lineas": [
+    250,
+    251
+   ],
+   "funciones": [
+    67,
+    69
+   ],
+   "pct_lineas": 99.6,
+   "pct_funciones": 97.1
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/fleet_dashboard.js",
+   "lineas": [
+    1041,
+    1046
+   ],
+   "funciones": [
+    95,
+    98
+   ],
+   "pct_lineas": 99.5,
+   "pct_funciones": 96.9
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/fleet_sidebar.js",
+   "lineas": [
+    147,
+    148
+   ],
+   "funciones": [
+    33,
+    36
+   ],
+   "pct_lineas": 99.3,
+   "pct_funciones": 91.7
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/fleet_ui_fields.js",
+   "lineas": [
+    30,
+    30
+   ],
+   "funciones": [
+    7,
+    7
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/history_logic.js",
+   "lineas": [
+    124,
+    124
+   ],
+   "funciones": [
+    22,
+    22
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/plate_field.js",
+   "lineas": [
+    19,
+    19
+   ],
+   "funciones": [
+    5,
+    5
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/plate_logic.js",
+   "lineas": [
+    17,
+    17
+   ],
+   "funciones": [
+    3,
+    3
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/quality_charts.js",
+   "lineas": [
+    118,
+    118
+   ],
+   "funciones": [
+    26,
+    26
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/quality_data.js",
+   "lineas": [
+    58,
+    58
+   ],
+   "funciones": [
+    28,
+    28
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/theme_service.js",
+   "lineas": [
+    176,
+    176
+   ],
+   "funciones": [
+    5,
+    5
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/transport_data.js",
+   "lineas": [
+    150,
+    151
+   ],
+   "funciones": [
+    75,
+    75
+   ],
+   "pct_lineas": 99.3,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/trip_assignments.js",
+   "lineas": [
+    260,
+    260
+   ],
+   "funciones": [
+    44,
+    44
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/trip_history.js",
+   "lineas": [
+    287,
+    287
+   ],
+   "funciones": [
+    36,
+    37
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 97.3
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/src/js/trip_timetable.js",
+   "lineas": [
+    182,
+    182
+   ],
+   "funciones": [
+    29,
+    29
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  },
+  {
+   "ruta": "addons/fleet_rutas/static/trazado/trazado.js",
+   "lineas": [
+    110,
+    110
+   ],
+   "funciones": [
+    24,
+    24
+   ],
+   "pct_lineas": 100,
+   "pct_funciones": 100
+  }
+ ]
+}

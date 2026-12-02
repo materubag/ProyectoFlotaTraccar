@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_ruta_mobile_users" model="ir.ui.view">
+        <field name="name">fleet.ruta.mobile.users</field>
+        <field name="model">fleet.ruta</field>
+        <field name="inherit_id" ref="view_fleet_ruta_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Aplicación móvil" groups="fleet_rutas.group_fleet_admin">
+                    <group><field name="publicada_app" widget="boolean_toggle"/></group>
+                    <p>Cada usuario elige en la app las rutas que sigue. Aquí puede revisarlas o corregirlas.</p>
+                    <field name="mobile_user_ids" widget="many2many_tags"
+                        domain="[('share', '=', True), ('active', '=', True)]"
+                        options="{'no_create': True}"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <data noupdate="1">
+        <record id="cron_mobile_push" model="ir.cron">
+            <field name="name">Flota: enviar notificaciones móviles</field>
+            <field name="model_id" ref="model_fleet_mobile_delivery"/>
+            <field name="state">code</field>
+            <field name="code">model._send_pending()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="user_id" ref="base.user_root"/>
+        </record>
+    </data>
+</odoo>

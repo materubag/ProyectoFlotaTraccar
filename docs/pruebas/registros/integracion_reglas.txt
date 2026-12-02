@@ -1,0 +1,32 @@
+
+id   ok           esperado           obtenido caso
+--   --           --------           -------- ----
+D1 True                  0                  0 Un punto aislado no genera incidencia
+D2 True                  0                  0 Dos puntos en 15 s todavía no
+D3 True          {1, True}          {1, True} El tercero crea una incidencia desde el inicio del episodio
+D4 True     {1, 450, alta}     {1, 450, alta} Se actualiza la distancia máxima y la severidad
+D5 True                  1                  1 Reprocesar no duplica
+D6 True                  1                  1 Una incidencia resuelta no se vuelve a crear
+D7 True               True               True El recorrido figura con desvío
+D8 True                  2                  2 Un segundo episodio crea otra incidencia
+O1 True                  1                  1 Posiciones que llegan desordenadas: una incidencia
+O2 True                  1                  1 Una posición tardía anterior no duplica
+C1 True {100, False, True} {100, False, True} Un punto erróneo no quita el cumplimiento
+I1 True             {0, 1}             {0, 1} Omite una intermedia y llega: sin "incompleto"
+I2 True             {1, 1}             {1, 1} No llega al destino: incompleto
+I3 True             {1, 4}             {1, 4} Sin posiciones: incompleto
+K1 True              False              False Ruta circular: al salir no se da por llegado
+K2 True       {True, True}       {True, True} Al volver se registra la llegada
+K3 True                  0                  0 Circular completa: sin "incompleto"
+
+
+{
+  "ingesta_ms_max_10000_dentro": 236,
+  "ingesta_ms_max_10000_fuera": 284
+}
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

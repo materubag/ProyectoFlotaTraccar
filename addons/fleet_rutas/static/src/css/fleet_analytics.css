@@ -1,0 +1,131 @@
+/* Tableros de análisis dentro de Indicadores. Estilos aislados del resto de Odoo. */
+.o_fleet_rutas_dashboard .fleet_sections { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 16px; padding:4px; background:var(--card); border:1px solid var(--bd); border-radius:0 !important; }
+.o_fleet_rutas_dashboard .fleet_sections button { flex:1 1 140px; min-height:38px; padding:8px 10px; border:0; border-radius:0 !important; background:transparent; color:var(--mu); font-size:13px; font-weight:600; cursor:pointer; }
+.o_fleet_rutas_dashboard .fleet_sections button:hover:not(.active) { background:var(--bls); color:var(--bl); }
+.o_fleet_rutas_dashboard .fleet_sections button.active { background:var(--bl); color:#fff; }
+.o_fleet_rutas_dashboard .fleet_sections button:focus-visible { outline:2px solid var(--bl); outline-offset:2px; }
+.o_fleet_rutas_dashboard .analytics_bi { --chart-blue:#0057ff; min-width:0; color:var(--tx); }
+.o_fleet_rutas_dashboard .analytics_bi * { box-sizing:border-box; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_commandbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:12px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_header_sub { font-size:12px; color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_commands { margin-left:auto; display:flex; flex-wrap:wrap; gap:6px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_commands .btn { display:inline-flex; align-items:center; gap:7px; height:34px; min-height:34px; font-size:12px; padding:6px 10px; border-radius:0 !important; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_selection { display:flex; gap:8px; align-items:center; color:var(--mu); font-size:12px; margin:12px 0; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_selection_text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.o_fleet_rutas_dashboard .analytics_bi .pill { flex:none; background:var(--bls); color:var(--bl); padding:4px 9px; font-size:11px; border-radius:12px !important; }
+.o_fleet_rutas_dashboard .analytics_bi .pill.is_warning { background:#fff4ce; color:#684e00; }
+.o_fleet_rutas_dashboard .analytics_bi .card { margin:0; padding:16px; min-width:0; border:1px solid var(--bd); background:var(--card); border-radius:0 !important; box-shadow:none; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_metric { display:flex; flex-direction:column; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_metric_header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; color:var(--mu); font-size:12px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_status { font-size:10px; display:flex; align-items:center; gap:4px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_status i { width:6px; height:6px; border-radius:50% !important; background:currentColor; }
+.o_fleet_rutas_dashboard .analytics_bi .met,.o_fleet_rutas_dashboard .analytics_bi .positive { color:#107c41; }
+.o_fleet_rutas_dashboard .analytics_bi .risk { color:#8a6500; }
+.o_fleet_rutas_dashboard .analytics_bi .missed,.o_fleet_rutas_dashboard .analytics_bi .negative { color:#c42b34; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_metric_value { display:flex; align-items:center; gap:6px; margin:8px 0; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_metric_value b { font-size:36px; font-weight:300; line-height:1.1; letter-spacing:0; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_metric_value small { font-size:13px; color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_spark { width:80px; height:27px; margin-left:auto; flex-shrink:1; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_metric_goal,.o_fleet_rutas_dashboard .analytics_bi .analytics_evolution { font-size:11px; margin-top:5px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_metric_goal,.o_fleet_rutas_dashboard .analytics_bi .neutral { color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_facts { display:flex; flex-wrap:wrap; gap:8px 24px; font-size:12px; margin:14px 0; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_facts div { display:flex; gap:8px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_facts span { color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_facts > small { margin-left:auto; color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:stretch; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_chart { display:flex; flex-direction:column; min-height:290px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_chart header { display:flex; gap:8px; align-items:center; margin-bottom:10px; padding-bottom:9px; border-bottom:1px solid var(--bd); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_chart h3 { font-size:14px; font-weight:600; line-height:1.4; margin:0; color:var(--tx); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_chart h3 small { font-size:12px; font-weight:400; color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_zoom { margin-left:auto; border:0; width:28px; height:28px; flex:none; color:#475569; background:#edf4ff; cursor:pointer; border-radius:0 !important; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_visual { min-width:0; display:flex; flex-direction:column; flex:1; overflow:auto; max-height:440px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cartesian { width:100%; height:auto; max-height:310px; display:block; flex:1 0 auto; }
+.o_fleet_rutas_dashboard .analytics_bi svg text { font-family:inherit; fill:var(--mu); font-size:12px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_gridline { stroke:#e1e7ef; stroke-width:1; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_series_legend,.o_fleet_rutas_dashboard .analytics_bi .quality_status_legend { display:flex; flex-wrap:wrap; gap:5px 14px; font-size:11px; margin:8px 0; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_series_legend span,.o_fleet_rutas_dashboard .analytics_bi .quality_series_legend button { display:inline-flex; align-items:center; gap:5px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_series_legend button { border:0; background:none; color:var(--tx); padding:0; font:inherit; cursor:pointer; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_series_legend i { width:9px; height:9px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_chart_note,.o_fleet_rutas_dashboard .analytics_bi .analytics_footnote { color:var(--mu); font-size:11px; line-height:1.45; margin:8px 0 0; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_evidence_notice { background:#fff4ce; color:#684e00; border-left:3px solid #b28600; padding:9px 12px; margin:10px 0; font-size:12px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_donut_wrap { display:flex; align-items:center; flex-wrap:wrap; gap:16px; flex:1; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_donut { width:180px; max-width:50%; height:200px; flex:1 1 150px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_donut .donut_value { fill:var(--tx); font-size:26px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_legend { flex:1 1 120px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_legend button { display:flex; align-items:center; gap:6px; width:100%; padding:5px 0; border:0; background:none; color:var(--tx); font-size:12px; text-align:left; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_legend button:disabled { opacity:1; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_legend i { width:9px; height:9px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_legend b { margin-left:auto; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_bar { display:grid; grid-template-columns:minmax(80px,37%) minmax(0,1fr) 76px; gap:10px; align-items:center; width:100%; border:0; background:none; padding:10px 0; text-align:left; font-size:12px; color:var(--tx); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_bar_label { overflow-wrap:anywhere; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_bar > b { white-space:nowrap; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_track { height:13px; background:#edf2f8; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_track i { display:block; height:100%; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_scale { display:flex; justify-content:space-between; font-size:11px; color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_gauge { display:block; height:220px; width:100%; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_goal_preview { max-width:420px; margin-top:12px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_matrix { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:3px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_matrix th { height:40px; font-size:10px; padding:4px; font-weight:500; color:var(--mu); white-space:normal !important; overflow-wrap:anywhere; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_matrix th:first-child { width:20%; text-align:left; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_matrix th button { color:var(--tx); font:inherit; background:none; border:0; padding:0; text-align:left; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_matrix td { padding:0; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell { width:100%; min-height:48px; border:0; display:flex; flex-direction:column; gap:4px; justify-content:center; align-items:center; padding:5px 2px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell b { font-size:15px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell small { font-size:10px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell.met { background:#dcf7ed; color:#107c41; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell.risk { background:#fff4ce; color:#806300; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell.missed { background:#ffe2e5; color:#a2191f; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell.unknown { background:#edf1f5; color:#475569; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_cell.unknown b { font-size:10px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_stack_scale { font-size:11px; color:var(--mu); text-align:right; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_stack_row { display:grid; grid-template-columns:minmax(80px,28%) minmax(0,1fr) 30px; gap:9px; align-items:center; width:100%; border:0; background:none; padding:9px 0; text-align:left; color:var(--tx); font-size:12px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_stack_track { display:block; background:#edf2f8; height:22px; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_stack_fill { display:flex; height:100%; }
+.o_fleet_rutas_dashboard .analytics_bi .quality_stack_fill i { display:flex; align-items:center; justify-content:center; height:100%; font-size:10px; font-style:normal; overflow:hidden; color:#161616; }
+.o_fleet_rutas_dashboard .analytics_bi .integration_facts { display:flex; flex-wrap:wrap; gap:10px 18px; margin-bottom:8px; }
+.o_fleet_rutas_dashboard .analytics_bi .integration_facts div { display:flex; flex-direction:column; font-size:10px; color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi .integration_facts b { font-size:18px; color:var(--tx); }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_filter_panel { border:1px solid #e1e7ef; border-top:2px solid var(--bl); background:var(--card); padding:16px; margin:12px 0; border-radius:0 !important; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_filter_heading { display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_filter_grid,.o_fleet_rutas_dashboard .analytics_bi .analytics_goal_inputs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.o_fleet_rutas_dashboard .analytics_bi label { min-width:0; display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--mu); }
+.o_fleet_rutas_dashboard .analytics_bi select,.o_fleet_rutas_dashboard .analytics_bi input { min-width:0; width:100%; height:36px; border:1px solid #dce4ee; background:var(--card); color:var(--tx); padding:6px 8px; border-radius:0 !important; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_text_btn { border:0; background:none; color:var(--bl); font-size:12px; padding:3px 5px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_goals { border-top:1px solid #e1e7ef; margin-top:16px; padding-top:10px; }
+.o_fleet_rutas_dashboard .analytics_bi .analytics_goal_inputs { margin-top:10px; }
+.o_fleet_rutas_dashboard .analytics_bi button { cursor:pointer; }
+.o_fleet_rutas_dashboard .analytics_bi [role=button]:focus-visible,.o_fleet_rutas_dashboard .analytics_bi button:focus-visible { outline:2px solid var(--bl); outline-offset:2px; }
+@media(max-width:1150px) { .o_fleet_rutas_dashboard .analytics_bi .analytics_kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:850px) { .o_fleet_rutas_dashboard .analytics_bi .analytics_charts { grid-template-columns:minmax(0,1fr); } .o_fleet_rutas_dashboard .analytics_bi .analytics_filter_grid,.o_fleet_rutas_dashboard .analytics_bi .analytics_goal_inputs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { .o_fleet_rutas_dashboard .analytics_bi .analytics_kpis { grid-template-columns:minmax(0,1fr); } .o_fleet_rutas_dashboard .analytics_bi .analytics_chart { padding:12px; min-height:260px; } .o_fleet_rutas_dashboard .analytics_bi .quality_matrix th { font-size:9px; } .o_fleet_rutas_dashboard .analytics_bi .quality_cell b { font-size:12px; } .o_fleet_rutas_dashboard .analytics_bi .analytics_facts > small { margin-left:0; } }
+
+.o_fleet_rutas_dashboard .analytics_bi .quality_cartesian [role=button] { cursor:pointer; }
+
+
+.o_fleet_rutas_dashboard .analytics_bi .analytics_view_limit { display:block; font-size:10px; color:var(--mu); margin:0 0 8px; }
+
+/* Ampliación en modal: fondo atenuado, márgenes visibles y scroll propio. */
+.analytics_modal_shell .modal { display:flex !important; align-items:center; justify-content:center; padding:24px; background:rgba(21,36,58,.55); }
+.analytics_modal_shell .modal .modal-dialog { position:relative; width:100%; max-width:1180px; height:auto !important; min-height:0 !important; margin:0 !important; transform:none !important; }
+.analytics_modal_shell .analytics_chart_dialog { display:flex; flex-direction:column; height:auto !important; max-height:calc(100dvh - 48px); border:1px solid #dce4ef; border-radius:0 !important; background:var(--card,#fff); box-shadow:0 18px 60px #14243b55; }
+.analytics_chart_dialog > .modal-header { flex:none; display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid #e1e7ef; }
+.analytics_chart_dialog .modal-title { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; flex:1; min-width:0; font-size:18px; line-height:1.4; font-weight:600; color:var(--tx,#385072); }
+.analytics_chart_dialog .modal-title small { font-size:13px; font-weight:400; }
+.analytics_chart_dialog .analytics_modal_close { flex:none; width:34px; height:34px; border:0; border-radius:0 !important; background:var(--bls,#edf4ff); color:var(--tx,#385072); cursor:pointer; }
+.analytics_chart_dialog .analytics_modal_close:focus-visible { outline:2px solid var(--bl,#0057ff); }
+.analytics_chart_dialog > .modal-body { flex:1; min-height:0; padding:18px 20px; overflow:auto; overscroll-behavior:contain; }
+.analytics_chart_dialog .analytics_modal_host { display:block; height:auto; min-height:0; overflow:visible; background:transparent; }
+.analytics_chart_dialog .analytics_bi .analytics_chart { min-height:0; border:0; box-shadow:none; padding:0; }
+.analytics_chart_dialog .analytics_bi .quality_visual { max-height:none; overflow:visible; }
+.analytics_chart_dialog .analytics_bi .quality_cartesian { max-height:65dvh; min-height:0; }
+.analytics_chart_dialog .analytics_bi .analytics_donut { height:min(55dvh,460px); max-width:55%; }
+@media(max-width:767.98px) {
+ .analytics_modal_shell .modal { padding:12px; }
+ .analytics_modal_shell .analytics_chart_dialog { max-height:calc(100dvh - 24px); }
+ .analytics_chart_dialog > .modal-header,.analytics_chart_dialog > .modal-body { padding:12px; }
+ .analytics_chart_dialog .modal-title { font-size:15px; }
+ .analytics_chart_dialog .analytics_bi .quality_cartesian text { font-size:18px; }
+}
+
+.o_fleet_rutas_dashboard .analytics_bi .analytics_evolution > i { margin-right:6px; }

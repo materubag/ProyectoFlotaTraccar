@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- ═════════════════════════════════════════════════════════════════ -->
+        <!-- 1. MODELO Y VEHÍCULOS DE TRANSPORTE UNIVERSITARIO                 -->
+        <!-- ═════════════════════════════════════════════════════════════════ -->
+        <record id="brand_universitario" model="fleet.vehicle.model.brand">
+            <field name="name">Mercedes-Benz Transporte</field>
+        </record>
+
+        <record id="model_bus_universitario" model="fleet.vehicle.model">
+            <field name="name">Autobús Intercampus 40P</field>
+            <field name="brand_id" ref="brand_universitario"/>
+            <field name="vehicle_type">car</field>
+        </record>
+
+        <record id="vehicle_bus_01" model="fleet.vehicle">
+            <field name="model_id" ref="model_bus_universitario"/>
+            <field name="license_plate">UNI-BUS-01</field>
+            <field name="vin_sn">1HGCR2F83HA001001</field>
+            <field name="traccar_tracking_enabled">True</field>
+            <field name="traccar_device_id">1</field>
+            <field name="traccar_unique_id">BUS01_GPS</field>
+            <field name="traccar_marker_color">#1E7A4C</field>
+        </record>
+
+        <record id="vehicle_bus_02" model="fleet.vehicle">
+            <field name="model_id" ref="model_bus_universitario"/>
+            <field name="license_plate">UNI-BUS-02</field>
+            <field name="vin_sn">1HGCR2F83HA001002</field>
+            <field name="traccar_tracking_enabled">True</field>
+            <field name="traccar_device_id">2</field>
+            <field name="traccar_unique_id">BUS02_GPS</field>
+            <field name="traccar_marker_color">#2563EB</field>
+        </record>
+
+        <!-- ═════════════════════════════════════════════════════════════════ -->
+        <!-- 2. RUTAS UNIVERSITARIAS (Mínimo 3 rutas)                         -->
+        <!-- ═════════════════════════════════════════════════════════════════ -->
+
+        <!-- RUTA 1: NORTE -->
+        <record id="ruta_norte" model="fleet.ruta">
+            <field name="name">[DEMO] Ficoa - UTA</field>
+            <field name="code">RN-01</field>
+            <field name="estado">activa</field>
+            <field name="origen">[DEMO] Ficoa</field>
+            <field name="destino">[DEMO] Campus UTA</field>
+            <field name="distancia_estimada_km">2.740</field>
+            <field name="duracion_estimada_min">35</field>
+            <field name="notas">Ruta de demostración con coordenadas aproximadas en Ambato.</field>
+        </record>
+
+        <!-- Paradas Ruta Norte (4 puntos de control) -->
+        <record id="parada_rn_1" model="fleet.parada">
+            <field name="name">[DEMO] Punto 1</field>
+            <field name="ruta_id" ref="ruta_norte"/>
+            <field name="secuencia">10</field>
+            <field name="latitud">-1.242000</field>
+            <field name="longitud">-78.639000</field>
+            <field name="radio_proximidad_m">60.0</field>
+            <field name="minutos_desde_salida">0</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">origen</field>
+            <field name="descripcion">Andén central de salida.</field>
+        </record>
+
+        <record id="parada_rn_2" model="fleet.parada">
+            <field name="name">[DEMO] Punto 2</field>
+            <field name="ruta_id" ref="ruta_norte"/>
+            <field name="secuencia">20</field>
+            <field name="latitud">-1.248000</field>
+            <field name="longitud">-78.635000</field>
+            <field name="radio_proximidad_m">50.0</field>
+            <field name="minutos_desde_salida">9</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">intermedia</field>
+            <field name="descripcion">Parada frente al Hospital Universitario.</field>
+        </record>
+
+        <record id="parada_rn_3" model="fleet.parada">
+            <field name="name">[DEMO] Punto 3</field>
+            <field name="ruta_id" ref="ruta_norte"/>
+            <field name="secuencia">30</field>
+            <field name="latitud">-1.255000</field>
+            <field name="longitud">-78.630000</field>
+            <field name="radio_proximidad_m">50.0</field>
+            <field name="minutos_desde_salida">15</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">intermedia</field>
+            <field name="descripcion">Bahía de buses acceso norte.</field>
+        </record>
+
+        <record id="parada_rn_4" model="fleet.parada">
+            <field name="name">[DEMO] Punto 4</field>
+            <field name="ruta_id" ref="ruta_norte"/>
+            <field name="secuencia">40</field>
+            <field name="latitud">-1.263000</field>
+            <field name="longitud">-78.626000</field>
+            <field name="radio_proximidad_m">70.0</field>
+            <field name="minutos_desde_salida">21</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">destino</field>
+            <field name="descripcion">Terminal de residencias.</field>
+        </record>
+
+        <!-- RUTA 2: SUR -->
+        <record id="ruta_sur" model="fleet.ruta">
+            <field name="name">[DEMO] Centro - UTA</field>
+            <field name="code">RS-02</field>
+            <field name="estado">activa</field>
+            <field name="origen">[DEMO] Centro</field>
+            <field name="destino">[DEMO] Campus UTA</field>
+            <field name="distancia_estimada_km">2.570</field>
+            <field name="duracion_estimada_min">45</field>
+            <field name="notas">Ruta de demostración con coordenadas aproximadas en Ambato.</field>
+        </record>
+
+        <!-- Paradas Ruta Sur (4 puntos de control) -->
+        <record id="parada_rs_1" model="fleet.parada">
+            <field name="name">[DEMO] Punto 1</field>
+            <field name="ruta_id" ref="ruta_sur"/>
+            <field name="secuencia">10</field>
+            <field name="latitud">-1.241000</field>
+            <field name="longitud">-78.620000</field>
+            <field name="radio_proximidad_m">60.0</field>
+            <field name="minutos_desde_salida">0</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">origen</field>
+        </record>
+
+        <record id="parada_rs_2" model="fleet.parada">
+            <field name="name">[DEMO] Punto 2</field>
+            <field name="ruta_id" ref="ruta_sur"/>
+            <field name="secuencia">20</field>
+            <field name="latitud">-1.248000</field>
+            <field name="longitud">-78.620000</field>
+            <field name="radio_proximidad_m">50.0</field>
+            <field name="minutos_desde_salida">9</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">intermedia</field>
+        </record>
+
+        <record id="parada_rs_3" model="fleet.parada">
+            <field name="name">[DEMO] Punto 3</field>
+            <field name="ruta_id" ref="ruta_sur"/>
+            <field name="secuencia">30</field>
+            <field name="latitud">-1.255000</field>
+            <field name="longitud">-78.622000</field>
+            <field name="radio_proximidad_m">60.0</field>
+            <field name="minutos_desde_salida">18</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">intermedia</field>
+        </record>
+
+        <record id="parada_rs_4" model="fleet.parada">
+            <field name="name">[DEMO] Punto 4</field>
+            <field name="ruta_id" ref="ruta_sur"/>
+            <field name="secuencia">40</field>
+            <field name="latitud">-1.263000</field>
+            <field name="longitud">-78.626000</field>
+            <field name="radio_proximidad_m">75.0</field>
+            <field name="minutos_desde_salida">27</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">destino</field>
+        </record>
+
+        <!-- RUTA 3: CENTRO -->
+        <record id="ruta_centro" model="fleet.ruta">
+            <field name="name">[DEMO] Huachi - UTA</field>
+            <field name="code">RC-03</field>
+            <field name="estado">activa</field>
+            <field name="origen">[DEMO] Huachi</field>
+            <field name="destino">[DEMO] Campus UTA</field>
+            <field name="distancia_estimada_km">2.380</field>
+            <field name="duracion_estimada_min">25</field>
+            <field name="notas">Ruta de demostración con coordenadas aproximadas en Ambato.</field>
+        </record>
+
+        <!-- Paradas Ruta Centro (4 puntos de control) -->
+        <record id="parada_rc_1" model="fleet.parada">
+            <field name="name">[DEMO] Punto 1</field>
+            <field name="ruta_id" ref="ruta_centro"/>
+            <field name="secuencia">10</field>
+            <field name="latitud">-1.282000</field>
+            <field name="longitud">-78.616000</field>
+            <field name="radio_proximidad_m">50.0</field>
+            <field name="minutos_desde_salida">0</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">origen</field>
+        </record>
+
+        <record id="parada_rc_2" model="fleet.parada">
+            <field name="name">[DEMO] Punto 2</field>
+            <field name="ruta_id" ref="ruta_centro"/>
+            <field name="secuencia">20</field>
+            <field name="latitud">-1.276000</field>
+            <field name="longitud">-78.619000</field>
+            <field name="radio_proximidad_m">50.0</field>
+            <field name="minutos_desde_salida">6</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">intermedia</field>
+        </record>
+
+        <record id="parada_rc_3" model="fleet.parada">
+            <field name="name">[DEMO] Punto 3</field>
+            <field name="ruta_id" ref="ruta_centro"/>
+            <field name="secuencia">30</field>
+            <field name="latitud">-1.270000</field>
+            <field name="longitud">-78.622000</field>
+            <field name="radio_proximidad_m">50.0</field>
+            <field name="minutos_desde_salida">11</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">intermedia</field>
+        </record>
+
+        <record id="parada_rc_4" model="fleet.parada">
+            <field name="name">[DEMO] Punto 4</field>
+            <field name="ruta_id" ref="ruta_centro"/>
+            <field name="secuencia">40</field>
+            <field name="latitud">-1.263000</field>
+            <field name="longitud">-78.626000</field>
+            <field name="radio_proximidad_m">60.0</field>
+            <field name="minutos_desde_salida">15</field>
+            <field name="tolerancia_min">5</field>
+            <field name="tipo">destino</field>
+        </record>
+
+        <!-- ═════════════════════════════════════════════════════════════════ -->
+        <!-- 3. RECORRIDOS DE ASIGNACIÓN (Mínimo 2 recorridos)                 -->
+        <!-- ═════════════════════════════════════════════════════════════════ -->
+        <record id="recorrido_demo_01" model="fleet.recorrido">
+            <field name="simulado">True</field>
+            <field name="ruta_id" ref="ruta_norte"/>
+            <field name="vehicle_id" ref="vehicle_bus_01"/>
+            <field name="conductor_id" ref="base.user_admin"/>
+            <field name="estado">en_curso</field>
+            <field name="fecha_inicio" eval="(datetime.now() - timedelta(minutes=20)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="fecha_inicio_real" eval="(datetime.now() - timedelta(minutes=18)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="fecha_fin_estimada" eval="(datetime.now() + timedelta(minutes=15)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="distancia_real_km">4.850</field>
+            <field name="velocidad_promedio_real">35.40</field>
+            <field name="notas">Servicio matutino en operación normal.</field>
+        </record>
+
+        <record id="recorrido_demo_02" model="fleet.recorrido">
+            <field name="simulado">True</field>
+            <field name="ruta_id" ref="ruta_sur"/>
+            <field name="vehicle_id" ref="vehicle_bus_02"/>
+            <field name="conductor_id" ref="base.user_admin"/>
+            <field name="estado">programado</field>
+            <field name="fecha_inicio" eval="(datetime.now() + timedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="fecha_fin_estimada" eval="(datetime.now() + timedelta(hours=1, minutes=45)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="notas">Asignado para el turno vespertino de prácticas de laboratorio.</field>
+        </record>
+    </data>
+</odoo>

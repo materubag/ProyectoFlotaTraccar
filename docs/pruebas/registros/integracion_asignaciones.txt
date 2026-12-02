@@ -1,0 +1,43 @@
+
+id    ok esperado                                       obtenido                                       caso
+--    -- --------                                       --------                                       ----
+A01 True {, programado}                                 {, programado}                                 Crea el recorrido programado
+A02 True 30                                             30                                             El fin cubre el horario de las paradas (30 min > 20 de la ruta)
+A03 True {False, True}                                  {False, True}                                  Rechaza el cruce de horario del vehículo
+A04 True {False, True}                                  {False, True}                                  Rechaza el cruce de horario del conductor
+A05 True {True, }                                       {True, }                                       Permite salir justo cuando termina el anterior
+A06 True {20, , 12}                                     {20, , 12}                                     Modificar no se cruza consigo mismo
+A07 True {False, True}                                  {False, True}                                  Modificar tampoco puede crear un cruce
+A08 True True                                           True                                           Rechaza salidas pasadas
+A09 True True                                           True                                           Rechaza vehículos sin seguimiento GPS
+A10 True True                                           True                                           Rechaza rutas con menos de dos paradas
+A11 True True                                           True                                           Exige ruta, vehículo y salida
+A12 True {True, }                                       {True, }                                       Un recorrido anulado libera el horario
+A13 True True                                           True                                           No modifica un recorrido iniciado
+A14 True False                                          False                                          Un recorrido en curso ocupa el vehículo
+H01 True {4, 0, 23}                                     {4, 0, 23}                                     Revisar cuenta días elegidos sin el feriado y no crea nada
+H02 True {4, programado}                                {4, programado}                                Crea un recorrido programado por salida y día
+H03 True {2026-12-14, 12}                               {2026-12-14, 12}                               La hora es local de la ruta (07:00 Ecuador = 12:00 UTC)
+H04 True {0, 4, True}                                   {0, 4, True}                                   Repetirlo informa los cruces y no duplica
+H05 True True                                           True                                           No crea si nada es válido
+H06 True {2, 2}                                         {2, 2}                                         Detecta cruces entre las propias salidas
+H07 True True                                           True                                           El conductor no puede estar en dos buses a la vez
+H08 True 0                                              0                                              No crea salidas pasadas
+H09 True {True, True, True}                             {True, True, True}                             Limita periodo, salidas y total
+H10 True {True, True}                                   {True, True}                                   Exige días y vehículo
+H11 True {2, programado programado cancelado cancelado} {2, programado programado cancelado cancelado} Anula este y los siguientes, conserva los anteriores
+H12 True True                                           True                                           Un recorrido suelto no tiene horario que anular
+H13 True {True, True, True}                             {True, True, True}                             El rechazo indica fecha, horas, ruta y bus que ocupan
+H14 True True                                           True                                           Tampoco se puede crear un cruce desde la ficha
+H15 True {1, True}                                      {1, True}                                      La revisión marca el cruce como horario ocupado
+H16 True True                                           True                                           Con cruces no crea nada sin confirmarlo
+H17 True 1                                              1                                              Confirmado, crea solo las salidas libres
+
+
+31 de 31 correctas
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================

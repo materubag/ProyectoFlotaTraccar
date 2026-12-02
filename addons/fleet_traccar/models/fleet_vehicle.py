@@ -16,10 +16,21 @@ class FleetVehicle(models.Model):
         help='Identificador único reportado por el rastreador GPS (ej. IMEI o ID de Traccar Client).',
         copy=False
     )
+    traccar_device_name = fields.Char(
+        string='Nombre en Traccar',
+        readonly=True,
+        copy=False,
+        help='Nombre del dispositivo según la última sincronización.'
+    )
     traccar_tracking_enabled = fields.Boolean(
         string='Seguimiento GPS Habilitado',
         default=False,
         help='Indica si el vehículo tiene activo el seguimiento en tiempo real mediante Traccar.'
+    )
+    traccar_marker_color = fields.Char(
+        string='Color del vehículo en el mapa',
+        default='#714b67',
+        help='Color hexadecimal usado por el marcador de este vehículo.'
     )
     traccar_last_latitude = fields.Float(
         string='Última Latitud',
@@ -46,12 +57,14 @@ class FleetVehicle(models.Model):
     traccar_device_status = fields.Selection([
         ('unknown', 'Desconocido'),
         ('online', 'En línea'),
-        ('offline', 'Fuera de línea')
+        ('offline', 'Fuera de línea'),
+        ('removed', 'No disponible en Traccar'),
     ], string='Estado en Traccar', default='unknown', readonly=True)
 
     _sql_constraints = [
-        ('traccar_device_id_unique',
-         'unique(traccar_device_id)',
+        # Sin dispositivo el formulario guarda 0: la unicidad solo se exige a los ID reales.
+        ('traccar_dispositivo_unico',
+         'EXCLUDE (traccar_device_id WITH =) WHERE (traccar_device_id > 0)',
          'El ID de dispositivo Traccar debe ser único por vehículo.')
     ]
 

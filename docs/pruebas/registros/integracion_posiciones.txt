@@ -1,0 +1,18 @@
+
+id    ok  esperado  obtenido caso
+--    --  --------  -------- ----
+C1  True        10        10 10 posiciones reenviadas con id=0
+C2  True        10        10 Reenviar las mismas 10 no duplica
+C3  True        10        10 El cron trae la última con id real: no duplica
+C3b True    700010    700010 La fila conserva el id real de Traccar
+C4  True        10        10 Importar historial de las otras 9: no duplica
+C4b True         9         9 Las 9 quedan asignadas al recorrido
+C5  True         1         1 Primero el cron y luego el reenvío: una sola
+C6  True         1         1 La misma lectura reintentada con otro id: una sola
+C6b True         2         2 Mismo segundo en otro lugar: es otra lectura
+C7  True         2         2 Misma hora y distinto lugar sin id: se conservan
+V1  True  consulta  consulta La consulta periódica queda identificada
+V2  True {reenvio} {reenvio} Si luego llega por reenvío, se registra esa vía
+V3  True        ok        ok El diagnóstico reconoce el reenvío
+
+

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Fleet Traccar GPS Integration',
-    'version': '16.0.1.0.0',
+    'version': '16.0.1.1.0',
     'category': 'Fleet',
     'summary': 'Integración de seguimiento GPS vehicular con Traccar Server para Odoo 16',
     'description': """

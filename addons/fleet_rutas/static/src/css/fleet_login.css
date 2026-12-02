@@ -1,0 +1,11 @@
+/* Inicio de sesión con los colores de Traza bus. */
+body.o_trazabus_login { background: #edf4ff !important; color: #385072; }
+.o_trazabus_login .o_database_list { background: #fff !important; border: 1px solid #e0e0e0 !important; border-radius: 0; }
+.o_trazabus_login .form-label,
+.o_trazabus_login label { color: #385072; }
+.o_trazabus_login .form-control { border-radius: 0; }
+.o_trazabus_login .form-control:focus { border-color: #0057ff; box-shadow: 0 0 0 2px rgba(0, 87, 255, .2); }
+.o_trazabus_login .btn-primary { background: #0057ff !important; border-color: #0057ff !important; color: #fff !important; border-radius: 0; }
+.o_trazabus_login .btn-primary:hover,
+.o_trazabus_login .btn-primary:focus { background: #0046cc !important; border-color: #0046cc !important; }
+.o_trazabus_login a:not(.btn) { color: #0057ff; }

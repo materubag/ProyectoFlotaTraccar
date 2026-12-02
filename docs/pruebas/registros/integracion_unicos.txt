@@ -1,0 +1,28 @@
+
+id    ok           esperado           obtenido caso
+--    --           --------           -------- ----
+U01 True              False              False Un vehículo nuevo no conserva conductor
+U02 True     {False, False}     {False, False} Tampoco al editarlo
+U03 True               True               True Placa repetida con otro formato
+U04 True               True               True Chasis repetido
+U05 True               True               True Identificador GPS repetido
+U06 True               True               True Un vehículo archivado también reserva su placa
+U07 True              False              False Guardar el propio registro no se considera repetido
+U15 True              False              False Dos vehículos sin dispositivo se pueden guardar
+U16 True               True               True Un dispositivo real no se repite
+U08 True               True               True Nombre de ruta repetido
+U09 True               True               True Código de ruta repetido
+U10 True Única Sur (copia) Única Sur (copia) La copia de una ruta recibe un nombre libre
+U11 True               True               True El formulario permite una placa libre
+U12 True {True, True, True} {True, True, True} El formulario oculta los campos de conductor
+U13 True               True               True La puntualidad por parada coincide con la regla de tolerancia
+U14 True               True               True El PDF del Resumen se genera en el servidor
+
+
+16 de 16 correctas
+
+--- errores ---
+<string>:3: (WARNING/2) Title underline too short.
+
+Módulo de Integración de Flota con Servidor GPS Traccar
+======================================================
